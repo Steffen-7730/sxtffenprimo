@@ -1249,6 +1249,18 @@ const TEAM = [
    talks:'Kontrolle, Loader Fahrer', safety:'Nur auf Fahrwegen fahren. Abstand zu laufenden Triebwerken.'}
 ];
 const TEAM_BY = Object.fromEntries(TEAM.map(w => [w.id, w]));
+// Ort und Aufgaben passend zum Flugzeug. Name und Rolle bleiben immer gleich
+function rolleHier(w){
+  const r = Object.assign({}, w), AC = curAC(), vorn = w.id === 'ldlFOp', reihe = c => { const l = POS.filter(p => p.deck === 'lower' && p.comp === c && p.id !== 'BULK').map(p => p.id); return l.length > 1 ? `die Positionen ${l[0]} ${l.length === 2 ? "und" : "bis"} ${l[l.length - 1]}` : `die Position ${l[0]}`; };
+  if (vorn || w.id === 'ldlAOp') r.tasks = [w.tasks[0], `Lädt ${reihe(vorn ? 'lfwd' : 'laft')} ${vorn ? 'vorne' : 'hinten'}`, w.tasks[2]];
+  if (vorn && AC.id !== 'A300F') r.safety = 'Kopf einziehen. Das Unterdeck ist niedrig.';
+  if (AC.cargoMain) return r;
+  if (w.id === 'lm') r.where = 'Vorne rechts am Loader vom Unterdeck';
+  if (w.id === 'tugR') r.tasks = ['Bringt AKH und lose Fracht für das Unterdeck', w.tasks[1]];
+  const platz = {mdlOp:'Wartet links am geparkten Loader.', inMain:'Wartet links am geparkten Loader.', tugL:'Wartet im Schlepper auf dem Stellplatz.'}[w.id];
+  if (platz){ r.kurz = platz + ' Im Hauptdeck sitzen hier Passagiere.'; r.where = r.kurz + ' Die Aufgaben gelten am Frachter.'; }
+  return r;
+}
 const PHASES = {arr:'Ankunft', turn:'Abfertigung', dep:'Abflug'};
 const PHASE_COL = {arr:'#FF7A1A', turn:'#4F86E8', dep:'#9B6BD3'};
 const PHASE_TXT = {
@@ -1272,6 +1284,8 @@ const TIMELINE = [
   ['Türen zu, Loader weg',72,80,'dep','mdlOp'],
   ['Pushback',82,88,'dep','push']
 ];
+// Im A320 und A319 gibt es oben keine Fracht. Dann fallen die Zeilen vom Hauptdeck weg
+const tlZeile = i => { const r = TIMELINE[i]; if (curAC().cargoMain) return r; return /Hauptdeck/.test(r[0]) ? null : r[4] === 'mdlOp' ? r.slice(0, 4).concat('ldlFOp') : r; };
 
 function setPhase(ph, instant, quiet){
   state.phase = ph; state.doors = ph === 'turn'; if (T) T.setPhase(ph, instant); if (quiet) return;
@@ -1295,13 +1309,13 @@ function renderTeamTab(){
   const ticks = [0,15,30,45,60,75,90].map(m => `<span style="left:${m / 90 * 100}%;transform:translateX(${m === 0 ? '0' : m === 90 ? '-100%' : '-50%'})">${m}</span>`).join('');
   box.innerHTML = `<div class="card" style="display:flex;flex-direction:column;gap:12px">
     <h3 style="font-size:24px">Team auf dem Vorfeld</h3>
-    <p class="lead">Rund um den A300F arbeiten viele Leute zusammen. Tippe im Modell auf eine Person oder hier auf eine Rolle. Du kannst die Namen von deinen Kollegen eintragen. Sie bleiben nur in deinem Browser.</p>
+    <p class="lead">Rund um das Flugzeug arbeiten viele Leute zusammen. Tippe im Modell auf eine Person oder hier auf eine Rolle. Du kannst die Namen von deinen Kollegen eintragen. Sie bleiben nur in deinem Browser.</p>
     <div class="field"><span class="flabel">Phase</span>${phaseSeg}</div>
     <div class="explain" style="--c:${PHASE_COL[state.phase]}"><i></i><span><b>${PHASES[state.phase]}.</b> ${PHASE_TXT[state.phase]}</span></div>
     ${state.apron ? '' : '<div><button class="btn primary" data-team="show">Vorfeld zeigen</button></div>'}
   </div>
   ${processHtml()}
-  <div class="team-list">${TEAM.map(w => { const nm = state.names[w.id] || ''; return `<details class="wcard" data-w="${w.id}"${sel === w.id ? ' open' : ''}>
+  <div class="team-list">${TEAM.map(rolleHier).map(w => { const nm = state.names[w.id] || ''; return `<details class="wcard" data-w="${w.id}"${sel === w.id ? ' open' : ''}>
     <summary><span class="wdot" style="--c:${w.vest}"></span><span class="wrole"><b>${esc(nm || w.name || '')} · ${esc(w.role)}</b><small>${esc(w.en)}</small></span><button class="btn sm" data-wshow="${w.id}">Zeigen</button></summary>
     <div class="wbody">
       <p><b>Wo</b> ${esc(w.where)}</p>
@@ -1312,11 +1326,11 @@ function renderTeamTab(){
     </div></details>`; }).join('')}</div>
   <div class="card" style="display:flex;flex-direction:column;gap:10px">
     <div class="sec-title">Ablauf einer Abfertigung</div>
-    <p class="lead" style="font-size:14px">Beispiel für einen Frachter mit etwa 90 Minuten Bodenzeit. Tippe auf eine Zeile, dann springt das Modell zur Phase und zur Person.</p>
+    <p class="lead" style="font-size:14px">Beispiel für einen Frachter mit etwa 90 Minuten Bodenzeit. ${curAC().cargoMain ? '' : 'Hier sitzen oben Passagiere, darum fehlen die Zeilen für das Hauptdeck. '}Tippe auf eine Zeile, dann springt das Modell zur Phase und zur Person.</p>
     <div class="g-legend">${Object.entries(PHASES).map(([k,v]) => `<span><i style="--c:${PHASE_COL[k]}"></i>${v}</span>`).join('')}</div>
     <div class="gantt">
       <div class="g-axis"><span class="g-spacer"></span><div class="g-ticks">${ticks}</div></div>
-      ${TIMELINE.map((r, i) => `<div class="g-row${state.phase === r[3] ? ' cur' : ''}" data-tl="${i}" role="button" tabindex="0"><span class="g-label">${esc(r[0])} <small class="mono">${r[1]} bis ${r[2]} min</small></span><div class="g-track"><span class="g-bar" style="--c:${PHASE_COL[r[3]]};left:${r[1] / 90 * 100}%;width:${(r[2] - r[1]) / 90 * 100}%"></span></div></div>`).join('')}
+      ${TIMELINE.map((q, i) => [tlZeile(i), i]).filter(q => q[0]).map(([r, i]) => `<div class="g-row${state.phase === r[3] ? ' cur' : ''}" data-tl="${i}" role="button" tabindex="0"><span class="g-label">${esc(r[0])} <small class="mono">${r[1]} bis ${r[2]} min</small></span><div class="g-track"><span class="g-bar" style="--c:${PHASE_COL[r[3]]};left:${r[1] / 90 * 100}%;width:${(r[2] - r[1]) / 90 * 100}%"></span></div></div>`).join('')}
     </div>
   </div>
   <div class="card" style="display:flex;flex-direction:column;gap:10px">
@@ -1605,10 +1619,10 @@ function renderLegend(){
 let hinweisWeg = false; // der Hinweis geht weg, sobald jemand das Modell angefasst hat
 function renderQuick(){
   const q = $('#quick'), hint = $('#hint'), reihe = $('#filmrow'); const p = state.selected && BYID[state.selected]; reihe.hidden = !T || !!anim;
-  const wd = state.selWorker && TEAM_BY[state.selWorker];
+  const wd = state.selWorker && rolleHier(TEAM_BY[state.selWorker]);
   if (wd && !anim && T){
     q.hidden = false; hint.hidden = reihe.hidden = true; const nm = state.names[wd.id];
-    q.innerHTML = `<div class="quick-head"><span class="wdot lg" style="--c:${wd.vest}"></span><span class="quick-id">${esc(nm || wd.name || wd.role)}</span><span class="quick-sub">${esc(wd.role)}</span><button class="quick-x" data-q="close" aria-label="Auswahl schließen">✕</button></div><p class="quick-text">${esc(wd.tasks[0])}. ${esc(wd.tasks[1])}.</p><div class="quick-chips"><button class="qchip" data-q="team">Mehr im Reiter Team</button></div>`;
+    q.innerHTML = `<div class="quick-head"><span class="wdot lg" style="--c:${wd.vest}"></span><span class="quick-id">${esc(nm || wd.name || wd.role)}</span><span class="quick-sub">${esc(wd.role)}</span><button class="quick-x" data-q="close" aria-label="Auswahl schließen">✕</button></div><p class="quick-text">${wd.kurz ? esc(wd.kurz) : `${esc(wd.tasks[0])}. ${esc(wd.tasks[1])}.`}</p><div class="quick-chips"><button class="qchip" data-q="team">Mehr im Reiter Team</button></div>`;
     return;
   }
   if (!T || !p || anim || !schnellAuf){ q.hidden = true; hint.hidden = !!anim || hinweisWeg || !T; return; }
@@ -1969,7 +1983,7 @@ teamBox.addEventListener('click', e => {
   if (sh){ e.preventDefault(); if (!state.apron){ state.apron = true; state.doors = state.phase === 'turn'; renderToolbar(); } selectWorker(sh.dataset.wshow, true); zurBuehne(); return; }
   const sb = e.target.closest('.seg button'); if (sb){ if (anim) stopAnim(); setPhase(sb.dataset.val); zurBuehne(); return; }
   const tl = e.target.closest('[data-tl]');
-  if (tl){ const r = TIMELINE[+tl.dataset.tl]; if (anim) stopAnim(); if (!state.apron){ state.apron = true; } setPhase(r[3]); selectWorker(r[4], true); zurBuehne(); return; }
+  if (tl){ const r = tlZeile(+tl.dataset.tl); if (anim) stopAnim(); if (!state.apron){ state.apron = true; } setPhase(r[3]); selectWorker(r[4], true); zurBuehne(); return; }
   if (e.target.closest('[data-team="show"]')){ state.apron = true; state.doors = state.phase === 'turn'; save(); renderToolbar(); apply3D(); renderTeamTab(); goView('apron'); zurBuehne(); }
 });
 teamBox.addEventListener('keydown', e => { const tl = e.target.closest && e.target.closest('[data-tl]'); if (tl && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); tl.click(); } });

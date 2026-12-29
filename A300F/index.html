@@ -1,4 +1,5 @@
 <title>A300F Ladeplan</title>
+<meta name="claude:search" content="Schulungssimulator für Luftfracht mit den Flugzeugen A300-600F, 777F, A320 und A319. Man plant ULD Positionen auf Haupt und Unterdeck, baut Paletten und Container auf, spielt Beladung, Entladung und den Weg vom Lager bis zum Flugzeug ab und übt mit einem Quiz. Links steht ein drehbares 3D Vorfeld mit Flugzeug und Mitarbeitern, rechts das Ladeblatt mit Reitern, dazu ein Film der Beladung und ein Modell zum Selberdrücken. Auch bekannt als Ladeplan Trainer oder ULD Simulator.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -137,6 +138,18 @@ h2,h3,h4{font-family:var(--f-display);font-weight:700;letter-spacing:.01em;text-
 
 /* Panel */
 .panel{min-width:0;background:var(--bg)}
+/* Reiter Animation in voller Breite, die große Bühne macht so lange Pause */
+.app.film{grid-template-columns:minmax(0,1fr)}
+.app.film .viewer{display:none}
+.film-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px}
+.film-head h3{margin:0;font-family:var(--f-display);font-size:24px;letter-spacing:.02em}
+.film-head p{margin:0;color:var(--muted);max-width:64ch}
+.film-wahl{display:inline-flex;border:1px solid var(--line-strong);border-radius:9px;overflow:hidden}
+.film-wahl button{appearance:none;border:0;background:transparent;color:var(--ink);min-height:44px;padding:0 16px;font-family:var(--f-display);font-weight:600;font-size:17px;cursor:pointer}
+.film-wahl button[aria-pressed="true"]{background:var(--hazard);color:#141B22}
+.film-wahl button:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
+.film-bild{height:max(440px,calc(100dvh - var(--top-h) - 220px))}
+.film-bild[hidden]{display:none}
 .tabs{display:flex;gap:2px;background:var(--surface);border-bottom:1px solid var(--line);padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:max(10px,env(safe-area-inset-right,0px));position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--top-h));z-index:6;overflow-x:auto}
 @media (min-width:1000px){.tabs{top:calc(env(safe-area-inset-top,0px) + var(--top-h))}}
 .tab{appearance:none;border:0;background:transparent;padding:12px 12px 10px;font-family:var(--f-display);font-weight:600;font-size:18px;letter-spacing:.03em;color:var(--muted);border-bottom:4px solid transparent;white-space:nowrap}
@@ -410,6 +423,7 @@ tbody tr.sel td{background:var(--info-bg)}
       <button class="tab" role="tab" id="t-pos" data-tab="pos" aria-controls="tab-pos">Position</button>
       <button class="tab" role="tab" id="t-plan" data-tab="plan" aria-controls="tab-plan">Ladeplan</button>
       <button class="tab" role="tab" id="t-build" data-tab="build" aria-controls="tab-build">Aufbau</button>
+      <button class="tab" role="tab" id="t-film" data-tab="film" aria-controls="tab-film">Animation</button>
       <button class="tab" role="tab" id="t-team" data-tab="team" aria-controls="tab-team">Team</button>
       <button class="tab" role="tab" id="t-info" data-tab="info" aria-controls="tab-info">Wissen</button>
       <button class="tab" role="tab" id="t-quiz" data-tab="quiz" aria-controls="tab-quiz">Quiz</button>
@@ -417,6 +431,14 @@ tbody tr.sel td{background:var(--info-bg)}
     <div class="tab-body" id="tab-pos" role="tabpanel" aria-labelledby="t-pos"></div>
     <div class="tab-body" id="tab-plan" role="tabpanel" aria-labelledby="t-plan" hidden></div>
     <div class="tab-body" id="tab-build" role="tabpanel" aria-labelledby="t-build" hidden></div>
+    <div class="tab-body" id="tab-film" role="tabpanel" aria-labelledby="t-film" hidden>
+      <div class="film-head"><h3>Beladung durch die Frachttür</h3>
+        <div class="film-wahl" role="group" aria-label="Ansicht wählen"><button type="button" data-fansicht="video" aria-pressed="true">Als Video</button><button type="button" data-fansicht="selbst" aria-pressed="false">Selber drücken</button></div>
+        <p id="filmText">Der Film läuft von allein. Sieben PMCs kommen nacheinander an Bord.</p></div>
+      <div class="film-bild" id="film-video" title="A300F Beladung Film"><a href="https://claude.ai/artifact/1aS123Ztc6285wrcFnMgXX" target="_blank" rel="noopener">Film A300F Beladung öffnen</a></div>
+      <div class="film-bild" id="film-selbst" title="A300F Beladung" hidden><a href="https://claude.ai/artifact/4pjRvaqDJvFGZB2XKrG9cm" target="_blank" rel="noopener">3D Modell A300F Beladung öffnen</a></div>
+      <p class="src">Nur für Schulung. Das Modell ist vereinfacht und ersetzt keine freigegebenen Ladeverfahren.</p>
+    </div>
     <div class="tab-body" id="tab-team" role="tabpanel" aria-labelledby="t-team" hidden></div>
     <div class="tab-body info" id="tab-info" role="tabpanel" aria-labelledby="t-info" hidden>
 
@@ -1542,9 +1564,11 @@ function renderTop(){
   const st = stats();
   $('#topStats').innerHTML = `<span><b>${st.used}</b> von ${POS.length} Positionen</span><span><b>${kg(st.total)}</b> kg</span>${state.isExample ? '<span class="pill example">Beispieldaten</span>' : ''}`;
 }
+// Schiebt eine Leiste so weit zur Seite, dass der gewählte Knopf ganz zu sehen ist
+function leisteZeigt(box, an, rand){ if (!an || box.scrollWidth <= box.clientWidth) return; const l = an.offsetLeft - 8, r = an.offsetLeft + an.offsetWidth + rand; if (l < box.scrollLeft) box.scrollLeft = l; else if (r > box.scrollLeft + box.clientWidth) box.scrollLeft = r - box.clientWidth; }
 function renderViews(){
   const box = $('#views'); let an = null; $$('.gbtn', box).forEach(b => { const j = b.dataset.view === state.view; b.classList.toggle('on', j); b.setAttribute('aria-pressed', j); if (j) an = b; });
-  if (an && box.scrollWidth > box.clientWidth){ const l = an.offsetLeft - 8, r = an.offsetLeft + an.offsetWidth + 34; if (l < box.scrollLeft) box.scrollLeft = l; else if (r > box.scrollLeft + box.clientWidth) box.scrollLeft = r - box.clientWidth; }
+  leisteZeigt(box, an, 34);
 }
 function renderToolbar(){
   $$('#toolbar .seg').forEach(s => { const k = s.dataset.key; $$('button', s).forEach(b => { const on = state[k] === b.dataset.val; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); });
@@ -1772,10 +1796,31 @@ function renderInfoStatic(){
   $('#segTable').innerHTML = h + '</tbody>';
 }
 
+/* Reiter Animation. Als Video läuft der Film von allein, Selber drücken zeigt das 3D Modell mit Knöpfen.
+   Beide sind eigene Artifacts und werden erst geladen, wenn man sie zum ersten Mal öffnet. */
+const FILME = {
+  video:{url:'https://claude.ai/artifact/1aS123Ztc6285wrcFnMgXX', text:'Der Film läuft von allein. Sieben PMCs kommen nacheinander an Bord.'},
+  selbst:{url:'https://claude.ai/artifact/4pjRvaqDJvFGZB2XKrG9cm', text:'Hier steuerst du selbst. Öffne im Bild die Demo und drücke die Knöpfe. Ziehen dreht die Ansicht.'}
+};
+let filmArt = 'video'; const filmDa = {};
+async function showFilm(art){
+  if (FILME[art]) filmArt = art; art = filmArt;
+  Object.keys(FILME).forEach(k => { $('#film-' + k).hidden = k !== art; $(`[data-fansicht="${k}"]`).setAttribute('aria-pressed', k === art); });
+  $('#filmText').textContent = FILME[art].text;
+  if (filmDa[art]) return; filmDa[art] = true;
+  try {
+    const embed = window.claude && window.claude.use ? await window.claude.use('embed') : null;
+    if (!embed || !embed.render){ filmDa[art] = false; return; }
+    await embed.render($('#film-' + art), {server:'Artifacts', tool:'render_artifact', input:{slug:FILME[art].url}});
+  } catch (e) { filmDa[art] = false; }
+}
+$$('[data-fansicht]').forEach(b => b.addEventListener('click', () => showFilm(b.dataset.fansicht)));
 function setTab(t){
   state.tab = t; save();
   $$('.tab').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t));
-  ['pos','plan','build','team','info','quiz'].forEach(k => $('#tab-' + k).hidden = k !== t);
+  ['pos','plan','build','film','team','info','quiz'].forEach(k => $('#tab-' + k).hidden = k !== t);
+  $('.app').classList.toggle('film', t === 'film'); leisteZeigt($('.tabs'), $(`.tab[data-tab="${t}"]`), 34);
+  if (t === 'film') showFilm();
   if (t === 'build' && A300F.Builder){ A300F.Builder.refresh(); requestAnimationFrame(() => A300F.Builder.resize()); }
   if (t === 'quiz') renderQuiz();
 }
@@ -1830,7 +1875,12 @@ $('#caption').addEventListener('input', e => { if (e.target.id !== 'cap-range' |
 $('#quick').addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (!b) return; const a = b.dataset.q; if (a === 'close'){ select(null); return; }
   if (a === 'team'){ setTab('team'); const c = $(`[data-w="${state.selWorker}"]`); if (c) c.scrollIntoView({block:'nearest', behavior:reduced ? 'auto' : 'smooth'}); return; }
   setCat(state.selected, a); });
-$$('.tab').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
+// Die Leiste mit den Reitern bleibt beim Wechsel an ihrem Platz. War man tief im Text, beginnt der neue Reiter oben
+$$('.tab').forEach(b => b.addEventListener('click', () => {
+  const tafel = $('.panel'), kante = parseFloat(getComputedStyle($('.tabs')).top) || 0, vor = tafel.getBoundingClientRect().top;
+  setTab(b.dataset.tab);
+  const d = tafel.getBoundingClientRect().top - Math.max(vor, kante); if (Math.abs(d) > 1) window.scrollBy(0, d);
+}));
 
 const posBox = $('#tab-pos');
 posBox.addEventListener('click', e => {

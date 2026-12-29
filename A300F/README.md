@@ -17,6 +17,7 @@ Nur für Schulung. Er ersetzt keine freigegebenen Ladeverfahren, keine LIR, kein
 * Ankunft und Abflug mit allen Geräten. Mit Vorfeld folgen die Türen der Phase. Bei Ankunft und Abflug sind sie zu, in der Abfertigung offen. Ohne Vorfeld gibt es dafür einen eigenen Schalter.
 * Ein Team aus 23 Personen mit Name und Rolle. Die Namen kann man ändern.
 * ULD Aufbau mit Packstücken, Kontur, Netz, Gurten und Prüfung.
+* Reiter Animation. Er zeigt den Film A300F Beladung und das Modell zum Selberdrücken. Beide sind eigene Seiten auf claude.ai. Lokal geöffnet steht dort nur der Link.
 * Vier Stimmungen (Tag, Abend, Nacht, Regen) und zwei Qualitäten (Hoch, Sparsam für das Handy). Ohne Vorfeld gibt es ein dunkles Studio.
 
 ## Aufbau

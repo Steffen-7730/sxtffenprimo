@@ -350,7 +350,7 @@
      Last: 1 = liegt fest bei x y z. Füße je 8, Hände je 16 Werte */
   const PX = 0, PY = 1, PZ = 2, PG = 3, PN = 4, PR = 5, BN = 6, BG = 7, BR = 8, LX = 9, LY = 10, LZ = 11, LR = 12, KG = 13, KO = 14, FU = 18, HA = 34, NZ = 66;
   const feld = () => new Float64Array(NZ), ZA = feld(), ZB = feld(), ZW = feld(), Z0 = feld();
-  const R = new Float64Array(9 * NB + 9), T = new Float64Array(3 * NB), M1 = new Float64Array(9), H1 = new Float64Array(16), H2 = new Float64Array(16), H3 = new Float64Array(16), SO = new Float64Array(3), QA = new Float64Array(4), QB = new Float64Array(4);
+  const R = new Float64Array(9 * NB + 9), T = new Float64Array(3 * NB), M1 = new Float64Array(9), H1 = new Float64Array(16), H2 = new Float64Array(16), H3 = new Float64Array(16), H4 = new Float64Array(16), SO = new Float64Array(3), QA = new Float64Array(4), QB = new Float64Array(4);
 
   // Drehung aus Gieren (nach links positiv), Heben (vorne hoch positiv), Rollen. Spaltenweise
   function rot(a, o, g, h, r) {
@@ -537,6 +537,8 @@
       for (let i = 0; i < 2; i++) hand(Z, D, i, 0, 0.62, 1.24, 0.19, 0.40, 0.90, -0.10, 0.05, 0.05, -1, 0.06, 0.04, 0, -0.4, -0.75, 0.55);
     },
     tragen(Z, D, o, t) { grund(Z, D); ruhe(Z, D, t, 0.4); Z[PN] -= 0.03; Z[BN] -= 0.07; schau(Z, D, t, 0.25, -0.08); halten(Z, D, 1, LAST[0], LAST[1]); },
+    // Wie tragen, aber für ein echtes Stück. Wo die Hände sind, sagen hl und hr
+    fassen(Z, D, o, t) { AKT.tragen(Z, D, o, t); },
     heben(Z, D, o) {
       const k = D.k, s = D.s, d = k < 0.45 ? auf(0, 0.42, k) : 1 - auf(0.50, 0.92, k), h = auf(0.50, 0.94, k), bx = 0.45, by = 0.165 / s; grund(Z, D); buecken(Z, D, d); Z[PN] -= 0.03 * h; Z[BN] -= 0.07 * h; blickW(Z, 0, mix(-0.04, -0.75, max(d, 1 - h) * smooth(0, 0.25, k)));
       const x = mix(bx, LAST[0], h) + 0.03 * sin(PI * h), y = mix(by, LAST[1], h); halten(Z, D, 0, x, y); if (k < 0.42) { greif(Z, D, auf(0.04, 0.42, k)); }
@@ -573,7 +575,7 @@
     },
     daumen(Z, D, o, t) { grund(Z, D); ruhe(Z, D, t, 0.7); blickW(Z, 0, 0); hand(Z, D, 1, 1, 0.40, 1.27 + 0.008 * sin(t * 3), 0.15, 0.74, 0.06, -0.62, -0.05, 1, 0.02, 1, 1, -1, -0.5, -0.8, 0.5); }
   };
-  Object.assign(ANTEIL, {fahren:[0, 0], mitfahren:[0, 0], stapler:[0, 0], knien:[0, 0], stehen:[1, 1], warten:[1, 1], tablet:[0, 1], klemmbrett:[0, 1], reden:[1, 0], headset:[0, 0], einwinken:[0, 0], stopp:[0, 0], fluegel:[1, 0], pult:[1, 1], schieben:[0, 0], tragen:[0, 0], hocken:[0, 0], heben:[0, 0], ablegen:[0, 0], riegel:[1, 1], gurt:[1, 1], netz:[1, 1], tanken:[1, 1], pruefen:[1, 0], winken:[1, 0], zeigen:[1, 0], daumen:[1, 0]});
+  Object.assign(ANTEIL, {fahren:[0, 0], mitfahren:[0, 0], stapler:[0, 0], knien:[0, 0], stehen:[1, 1], warten:[1, 1], tablet:[0, 1], klemmbrett:[0, 1], reden:[1, 0], headset:[0, 0], einwinken:[0, 0], stopp:[0, 0], fluegel:[1, 0], pult:[1, 1], schieben:[0, 0], tragen:[0, 0], fassen:[0, 0], hocken:[0, 0], heben:[0, 0], ablegen:[0, 0], riegel:[1, 1], gurt:[1, 1], netz:[1, 1], tanken:[1, 1], pruefen:[1, 0], winken:[1, 0], zeigen:[1, 0], daumen:[1, 0]});
   const SITZT = {fahren:1, mitfahren:1, stapler:1, knien:1};
 
   // Weg der Hände vom Hängen zum Ziel (a = 1)
@@ -601,7 +603,7 @@
     const tx = -sa * cw * vz, ty = -sa * sw * vz, tz = ca * vz; hand(Z, D, sd, 0, x + r * ca * cw, y + r * ca * sw, g * (z + r * sa), 0.90, 0.20, -0.25, tx, ty, g * tz, 0.92, 0.9, 0.85, -0.35, -0.75, 0.55);
   }
   const G1P = new Float64Array(3), G2P = new Float64Array(3);
-  function lehnen(Z, D) { for (let k = 0; k < 3; k++) { G1P[k] = Z[HA + k]; G2P[k] = Z[HA + 16 + k]; } rumpfFK(D, Z); reichen(D, Z, G1P, G2P, 1, 1); } // Oberkörper kommt mit, wenn der Arm nicht reicht
+  function lehnen(Z, D) { for (let k = 0; k < 3; k++) { G1P[k] = Z[HA + k]; G2P[k] = Z[HA + 16 + k]; } rumpfFK(D, Z); reichen(D, Z, G1P, G2P, 1, 1, 1); } // Oberkörper kommt mit, wenn der Arm nicht reicht
   const LENK = 0.9;
 
   /* ---------- Gehen und Laufen ---------- */
@@ -615,16 +617,17 @@
     const v = tempo / sqrt(s); return v < 0.75 ? G1(D, 0.95, 0.66, 0.24) : v < 1.75 ? G1(D, 1.38, 0.62, 0.305) : v < 2.3 ? G1(D, 1.66, 0.58, 0.34) : v < 3.1 ? {C:2.25 * s, b:0.38, x0:0.32, lauf:1} : {C:2.7 * s, b:0.34, x0:0.33, lauf:1};
   }
   const G1 = (D, C, b, x0) => ({C:C * D.s, b, x0, lauf:0});
-  function schritt(Z, D, weg, tempo, act) {
-    const s = D.s, g = gang(D, act, tempo), C = g.C / s, p0 = weg / g.C + g.x0 / C, lauf = g.lauf, gross = C / 1.38, tief = act === 'hocken'; Z.fill(0);
+  // be: Richtung vom Weg im Vergleich zum Körper. 0 vorwärts, positiv nach links, PI rückwärts
+  function schritt(Z, D, weg, tempo, act, be) {
+    const s = D.s, g = gang(D, act, tempo), C = g.C / s, p0 = weg / g.C + g.x0 / C, lauf = g.lauf, gross = C / 1.38, tief = act === 'hocken', cb = be ? cos(be) : 1, sb = be ? sin(be) : 0, hb = be ? 0.35 + 0.65 * max(0, cb) : 1; Z.fill(0);
     let pl = 0;
     for (let i = 0; i < 2; i++) {
       let p = p0 + i * 0.5; p -= Math.floor(p); if (!i) pl = p; const xr = -(1 - g.b) * C, x1 = g.x0 - g.b * C, u = (p - g.b) / (1 - g.b); let x, y = 0;
       if (p <= g.b) x = g.x0 - C * p; else { const u2 = u * u, u3 = u2 * u; x = (2 * u3 - 3 * u2 + 1) * x1 + (u3 - 2 * u2 + u) * xr + (-2 * u3 + 3 * u2) * g.x0 + (u3 - u2) * xr; const w = sin(PI * Math.pow(u, 0.75)); y = lauf ? 0.17 * w * sqrt(w) : (tief ? 0.07 : 0.045 * min(1, gross)) * w * w; }
       // Phase auf die Kurve abbilden (Standende bei 0.62 bzw. 0.36)
-      const e = lauf ? 0.36 : 0.62, pk = p <= g.b ? p / g.b * e : e + u * (1 - e), h = kurve(lauf ? NL : NG, pk) * (lauf ? 1 : tief ? 0.6 : min(1.05, 0.35 + 0.65 * gross)); const fl = p <= g.b ? 1 : max(0, 1 - u * 3);
+      const e = lauf ? 0.36 : 0.62, pk = p <= g.b ? p / g.b * e : e + u * (1 - e), h = kurve(lauf ? NL : NG, pk) * (lauf ? 1 : tief ? 0.6 : min(1.05, 0.35 + 0.65 * gross)) * hb; const fl = p <= g.b ? 1 : max(0, 1 - u * 3);
       if (p > g.b) { const q = sin(PI * u), m = 0.016 * q - y - tiefP(h, fl), e2 = 0.012 * q; y += (m + sqrt(m * m + e2 * e2)) / 2; } // Spitze schleift nicht
-      fuss(Z, D, i, x, lauf ? 0.055 : 0.068, h, 0.09, 0, fl, y);
+      fuss(Z, D, i, x * cb, (lauf ? 0.055 : 0.068) + 0.04 * abs(sb) - (i ? 1 : -1) * x * sb, h, 0.09, 0, fl, y);
     }
     const c1 = cos(2 * PI * pl), c2 = cos(4 * PI * (pl - (lauf ? g.b / 2 : 0.05))), sq = cos(2 * PI * (pl - g.b / 2)); // Stand links in der Mitte: sq = 1
     Z[PY] = lauf ? (-0.062 - 0.032 * c2) * s : (-0.030 * gross - 0.021 * gross * c2) * s; Z[PZ] = (lauf ? -0.008 : -0.020) * s * sq; Z[PR] = (lauf ? 0.05 : 0.055) * sq; Z[PG] = -0.10 * c1 * min(1.2, gross); Z[PN] = lauf ? 0.10 : 0.03; Z[BN] = (lauf ? 0.12 : 0.04) + 0.015 * c2; Z[BG] = (lauf ? 0.26 : 0.20) * c1 * min(1.2, gross); Z[BR] = -0.06 * sq; blickW(Z, 0, lauf ? -0.02 : -0.05);
@@ -668,15 +671,20 @@
   // Eine Handlung mit Gehen: Körper und Füße fertig in Z, Gang für die Arme in W. Gibt den Anteil Gehen zurück
   function lage(D, Z, W, o, act, t, k) {
     D.k = klemm(k || 0); AKT[act](Z, D, o, t); const g = SITZT[act] ? 0 : kit.smooth(0, 1, klemm(o.gehen || 0)), s = D.s; if (g <= 0) return 0;
-    schritt(W, D, o.weg || 0, o.tempo == null ? 1.3 : o.tempo, act); const hock = act === 'hocken', schub = act === 'schieben', trag = ANTEIL[act][0] === 0 && ANTEIL[act][1] === 0;
+    schritt(W, D, o.weg || 0, o.tempo == null ? 1.3 : o.tempo, act, o.richt || 0); const hock = act === 'hocken', schub = act === 'schieben', trag = ANTEIL[act][0] === 0 && ANTEIL[act][1] === 0;
     if (hock || schub) { W[PY] = Z[PY] + W[PY] * 0.4 + (schub ? -0.02 * s : 0); W[PX] = Z[PX]; W[PN] = Z[PN]; W[BN] = Z[BN]; W[BG] *= 0.3; for (let i = LX; i <= LR; i++) W[i] = Z[i]; if (hock) W[FU + 2] = W[FU + 10] = 0.13 * s; }
     else if (trag) { W[BN] += Z[BN] - 0.03; W[PN] += Z[PN]; W[BG] *= 0.4; for (let i = LX; i <= LR; i++) W[i] = Z[i]; }
     for (let i = KG; i < KO + 4; i++) W[i] = Z[i]; const v = 1 - g; for (let i = 0; i < HA; i++) Z[i] = Z[i] * v + W[i] * g; return g;
   }
   // Hand einer Handlung im Raum von root, mit Armschwung und Ziel hl oder hr
-  function handLage(D, Z, W, g, act, i, ziel, H) {
+  // gf ist der Anteil Weg zum Ziel: 0 die Hand ist frei, 1 sie ist am Ziel
+  function handLage(D, Z, W, g, act, i, ziel, H, gf) {
     const off = HA + i * 16, an = g * ANTEIL[act][i]; inRoot(D, Z, off, i, H); if (an > 0) { inRoot(D, W, off, i, H2); mischHand(H, H2, an, i); }
-    if (!ziel || i && act === 'ablegen') return; H[0] = ziel[0]; H[1] = ziel[1]; H[2] = ziel[2]; if (ANTEIL[act][i] !== 1) return;
+    if (!ziel || gf <= 0 || i && act === 'ablegen') return; if (gf >= 1) { anZiel(D, act, i, ziel, H); return; }
+    for (let k = 0; k < 16; k++) H4[k] = H[k]; anZiel(D, act, i, ziel, H4); mischHand(H, H4, gf, i, 0);
+  }
+  function anZiel(D, act, i, ziel, H) {
+    H[0] = ziel[0]; H[1] = ziel[1]; H[2] = ziel[2]; if (ANTEIL[act][i] !== 1) return;
     H[9] = H[10] = H[11] = 0; H[12] = H[13] = 0.32; H[14] = 0.3; polAuto(H, i); zwei(SO[0], SO[1], SO[2], H[0], H[1], H[2], D.l1 * D.s, (D.l2 + 0.085) * D.s, H[9], H[10], H[11], false);
     H[3] = K[6]; H[4] = K[7]; H[5] = K[8]; H[6] = K[10] * K[8] - K[11] * K[7]; H[7] = K[11] * K[6] - K[9] * K[8]; H[8] = K[9] * K[7] - K[10] * K[6];
   }
@@ -689,27 +697,34 @@
 
   function pose(P, o) {
     o = o || {}; const D = P.D, s = D.s, t = o.t || 0; let act = AKT[o.act] ? o.act : 'stehen', act2 = o.act2 && AKT[o.act2] ? o.act2 : null; const lin = act2 ? klemm(o.mix || 0) : 0, mi = lin * lin * (3 - 2 * lin); if (P.an.karton) { if (ANTEIL[act][0] === 1) act = 'tragen'; if (act2 && ANTEIL[act2][0] === 1) act2 = 'tragen'; }
+    const gf = o.griff == null ? 1 : klemm(o.griff), bk = o.blickK == null ? 1 : klemm(o.blickK); // Anteil für Hände und Blick
     const Z = Z0, gA = lage(D, ZA, WA, o, act, t, o.k), gB = mi > 0 ? lage(D, ZB, WB, o, act2, t, o.k2 == null ? o.k : o.k2) : 0, sitzt = mix(SITZT[act] || 0, act2 ? SITZT[act2] || 0 : 0, mi); Z.set(ZA); if (mi > 0) mischLage(D, Z, ZB, mi, lin);
     for (let i = FU; i < FU + 16; i += 8) if (!sitzt) { const q = Z[i + 1] / s + tiefP(Z[i + 3], Z[i + 6]); if (q < 0) Z[i + 1] -= q * s; }
-    if (o.beuge) { Z[PN] += 0.42 * o.beuge; Z[BN] += 0.58 * o.beuge; Z[PX] -= 0.13 * s * sin(o.beuge) * (1 - sitzt); if (!o.blick) Z[LY] -= 0.5 * sin(o.beuge); }
+    if (o.beuge) { Z[PN] += 0.42 * o.beuge; Z[BN] += 0.58 * o.beuge; Z[PX] -= 0.13 * s * sin(o.beuge) * (1 - sitzt); Z[LY] -= 0.5 * sin(o.beuge) * (o.blick ? 1 - bk : 1); }
     const hl = o.hl || null, hr = o.hr || null, wr = (act === 'ablegen' ? 0 : 1 - mi) + (act2 && act2 !== 'ablegen' ? mi : 0); let bx = 0, by = 0, bz = 0;
     if (o.blick) { // Oberkörper dreht etwas mit, hinter dem Rücken wieder weniger
-      bx = o.blick[0]; by = o.blick[1]; bz = o.blick[2]; const y = Math.atan2(-bz, bx), w = y * smooth(PI, 2.3, abs(y)); Z[BG] += clamp(w * 0.26, -0.40, 0.40);
+      bx = o.blick[0]; by = o.blick[1]; bz = o.blick[2]; const y = Math.atan2(-bz, bx), w = y * smooth(PI, 2.3, abs(y)); Z[BG] += clamp(w * 0.26, -0.40, 0.40) * bk;
     }
-    rumpfFK(D, Z); if (hl || hr && wr > 0) reichen(D, Z, hl, wr > 0 ? hr : null, wr, sitzt);
+    rumpfFK(D, Z); if (gf > 0 && (hl || hr && wr > 0)) reichen(D, Z, hl, wr > 0 ? hr : null, wr, sitzt, gf);
     for (let i = 0; i < 2; i++) {
-      const H = i ? P.hr : P.hl, ziel = i ? hr : hl; schulter(D, i); handLage(D, ZA, WA, gA, act, i, ziel, H); if (mi > 0) { handLage(D, ZB, WB, gB, act2, i, ziel, H1); mischHand(H, H1, mi, i, !ziel && gA * ANTEIL[act][i] < 0.5 && gB * ANTEIL[act2][i] < 0.5 ? drehsinn(HA + i * 16) : 0); } arm(D, H, i);
+      const H = i ? P.hr : P.hl, ziel = i ? hr : hl; schulter(D, i); handLage(D, ZA, WA, gA, act, i, ziel, H, gf); if (mi > 0) { handLage(D, ZB, WB, gB, act2, i, ziel, H1, gf); mischHand(H, H1, mi, i, !ziel && gA * ANTEIL[act][i] < 0.5 && gB * ANTEIL[act2][i] < 0.5 ? drehsinn(HA + i * 16) : 0); } arm(D, H, i);
     }
-    if (o.blick) { ort(D.b, HALS, BRUST); Z[LX] = bx - T[9]; Z[LY] = by - T[10] - 0.18 * s; Z[LZ] = bz - T[11]; const y = Math.atan2(-Z[LZ], Z[LX]), w = smooth(PI, 2.3, abs(y)), h = sqrt(Z[LX] * Z[LX] + Z[LZ] * Z[LZ]); if (w < 1) { Z[LX] = cos(y * w) * h; Z[LZ] = -sin(y * w) * h; } }
+    if (o.blick && bk > 0) {
+      ort(D.b, HALS, BRUST); let gx = bx - T[9], gy = by - T[10] - 0.18 * s, gz = bz - T[11]; const y = Math.atan2(-gz, gx), w = smooth(PI, 2.3, abs(y)), h = sqrt(gx * gx + gz * gz); if (w < 1) { gx = cos(y * w) * h; gz = -sin(y * w) * h; }
+      if (bk < 1) { const l0 = (1 - bk) / (sqrt(Z[LX] * Z[LX] + Z[LY] * Z[LY] + Z[LZ] * Z[LZ]) || 1), l1 = bk / (sqrt(gx * gx + gy * gy + gz * gz) || 1); gx = Z[LX] * l0 + gx * l1; gy = Z[LY] * l0 + gy * l1; gz = Z[LZ] * l0 + gz * l1; }
+      Z[LX] = gx; Z[LY] = gy; Z[LZ] = gz;
+    }
     kopfFK(D, Z); boden(D, Z); bein(D, Z, 0); bein(D, Z, 1); schreibe(P, Z);
   }
   // Reicht der Arm nicht, hilft der Körper: vorbeugen, in die Knie, strecken
-  function reichen(D, Z, hl, hr, wr, sitzt) {
+  function reichen(D, Z, hl, hr, wr, sitzt, gf) {
     const s = D.s, L = (D.l1 + D.l2 + 0.080) * s;
     for (let n = 0; n < 3; n++) {
-      let e = 0, tief = 0; for (let i = 0; i < 2; i++) { const h = i ? hr : hl; if (!h) continue; schulter(D, i); const x = h[0] - SO[0], y = h[1] - SO[1], z = h[2] - SO[2], d = (sqrt(x * x + y * y + z * z) - L) * (i ? wr : 1); if (d > e) { e = d; tief = clamp(-y / (d + L), -1, 1); } }
-      if (e <= 0) return; if (tief < 0) { Z[PY] += min(0.05 * s, e * 0.4) * -tief; Z[BN] -= e * 0.2; Z[PN] += e * 0.35 * (1 + tief); }
-      else { const q = min(e, 0.35); Z[BN] += q * 0.95; Z[PN] += q * 0.95; Z[PY] -= (1 - sitzt) * q * 0.75 * tief * smooth(-0.62, -0.30, Z[PY] / s); Z[PX] -= (1 - sitzt) * q * 0.20 * tief; } rumpfFK(D, Z);
+      let e = 0, tief = 0, su = 0; for (let i = 0; i < 2; i++) { const h = i ? hr : hl; if (!h) continue; schulter(D, i); const x = h[0] - SO[0], y = h[1] - SO[1], z = h[2] - SO[2], d = (sqrt(x * x + y * y + z * z) - L) * (i ? wr : 1) * gf; if (d > 0) { if (d > e) e = d; su += d; tief += d * clamp(-y / (d + L), -1, 1); } }
+      // hoch 1: das Ziel liegt über der Schulter, strecken. hoch 0: vorbeugen. Dazwischen weich gemischt, sonst springt der Kopf
+      if (e <= 0) return; tief /= su; const hoch = smooth(0.12, -0.30, tief), vor = 1 - hoch, ab = max(0, tief), q = min(e, 0.35);
+      Z[PY] += hoch * min(0.05 * s, e * 0.4) * max(0, -tief) - vor * (1 - sitzt) * q * 0.75 * ab * smooth(-0.62, -0.30, Z[PY] / s); Z[PX] -= vor * (1 - sitzt) * q * 0.20 * ab;
+      Z[BN] += vor * q * 0.95 - hoch * e * 0.2; Z[PN] += vor * q * 0.95 + hoch * e * 0.35 * (1 + min(0, tief)); rumpfFK(D, Z);
     }
   }
   // Becken nur so hoch, dass beide Füße ihr Ziel erreichen

@@ -152,7 +152,7 @@
       fracht.forEach((o, id) => { if (film && (film.geist || im[id] != null)) return; o.root.visible = (o.pl.d ? st.showLower : st.showMain) && (!lack || naheTuer(o.pl)); if (o.root.visible) amPlatz(o); setFrei(o.pl, false); setRiegel(o.pl, 1); });
       if (film && film.geist) fracht.forEach(o => { o.root.visible = false; }); geister.forEach(o => { if (!film || !film.geist) o.root.visible = false; });
       if (film) film.items.forEach((it, i) => { const o = Z.get(it.id), s = S.uld[i], q = PL[it.id]; if (!o || !s || !q) return; o.root.visible = s.vis && ((q.d ? st.showLower : st.showMain) || Math.abs(s.z) > AC.R);
-        if (o.B) { const l = s.lage; o.heim = false; stell(o, 0, 0, 0, 0); let zu = 0; if (l) for (let n = 0, nn = Math.min(o.B.n, l.length); n < nn; n++) { const a = l[n]; o.B.set(n, a.x, a.y, a.z, a.ry, a.rz); if (a.phase === 4 || (film.f.mode === 'unload' && s.stk > 1e5)) zu++; } setFrei(q, !s.vis || zu < o.B.n); return; }
+        if (o.B) { const l = s.lage; o.heim = false; stell(o, 0, 0, 0, 0); let zu = 0; if (l) for (let n = 0, nn = Math.min(o.B.n, l.length); n < nn; n++) { const a = l[n]; o.B.set(n, a.x, a.y, a.z, a.ry, a.rz); if (a.phase === 4) zu++; } setFrei(q, !s.vis || zu < o.B.n); return; }
         o.gleich = false; stell(o, s.x, s.y, s.z, s.ry); if (o.bk !== s.bau) { o.C.setBuild(s.bau); o.bk = s.bau; } if (o.sk !== s.sich) { o.C.setSecure(s.sich); o.sk = s.sich; }
         const da = s.vis && Math.abs(s.x - it.x) + Math.abs(s.y - it.y) + Math.abs(s.z - it.z) < 0.04, lo = it.segs[it.segs.length - 1], l1 = film.f.mode === 'unload' ? it.segs[0] : lo; setFrei(q, !da); const e = clamp((filmU - l1.t0) / l1.d * 1.5 - 0.25, 0, 1); setRiegel(q, !da ? 0 : film.f.mode === 'unload' ? 1 - e : e); });
       for (const id in PL) if (!Z.has(id) && !(film && im[id] != null)) { setFrei(PL[id], true); setRiegel(PL[id], 0); }
@@ -201,8 +201,11 @@
       for (const id in X.leute) {
         const p = X.leute[id], o = S.leute[id], Q = p.P, r = Q.root, t = uhr + p.t, da = !!o && o.vis !== false; p.da = da; if (r.visible !== da) r.visible = da; if (!da) continue;
         if (o.sitzt) { const g = sitzGeraet(o.sitzt); if (p.auf !== g) { g.root.add(r); p.auf = g; p.blob.off = true; r.rotation.set(0, 0, 0); } const q = A.people.sitzPose(g, g._l || 0, t); r.position.set(q.pos[0], q.pos[1], q.pos[2]); if (p.ding) { Q.prop(p.ding, false); p.ding = null; } Q.pose(q.pose); continue; }
-        if (p.auf) { vf.add(r); p.auf = null; p.blob.off = false; } r.position.set(o.x, o.y, o.z); r.rotation.y = o.h; const d = ding(id, o); if (d !== p.ding) { if (p.ding) Q.prop(p.ding, false); if (d) Q.prop(d, true); p.ding = d; }
-        _o.act = o.act; _o.act2 = o.act2; _o.mix = o.mix; _o.k = o.k; _o.k2 = o.k2; _o.t = t; _o.gehen = o.gehen; _o.weg = o.weg; _o.tempo = o.tempo; _o.hl = o.hl; _o.hr = o.hr; _o.blick = o.blick; _o.beuge = o.beuge; Q.pose(_o);
+        if (p.auf) { vf.add(r); p.auf = null; p.blob.off = false; } r.position.set(o.x, o.y, o.z); r.rotation.y = o.h; const d = o.steigt ? null : ding(id, o); if (d !== p.ding) { if (p.ding) Q.prop(p.ding, false); if (d) Q.prop(d, true); p.ding = d; }
+        _o.act = o.act; _o.act2 = o.act2; _o.mix = o.mix; _o.k = o.k; _o.k2 = o.k2; _o.t = t; _o.gehen = o.gehen; _o.weg = o.weg; _o.tempo = o.tempo; _o.hl = o.hl; _o.hr = o.hr; _o.griff = o.griff; _o.blick = o.blick; _o.blickK = o.blickK; _o.beuge = o.beuge; _o.richt = o.richt;
+        // Ein und aussteigen: vom Sitz weich an den Boden daneben
+        if (o.steigt) { const g = sitzGeraet(o.steigt), f = S.fz[o.steigt], q = A.people.sitzPose(g, g._l || 0, t), l = R.lok(f, q.pos[0], q.pos[2]), k = M.weich(o.steigK); r.position.set(lerp(l[0], o.x, k), lerp(BODEN + q.pos[1], o.y, k), lerp(l[1], o.z, k)); r.rotation.y = M.lerpA(f.h, o.h, k); Object.assign(_o, q.pose); _o.act = o.act; _o.act2 = q.pose.act; _o.mix = 1 - o.steigK; }
+        Q.pose(_o);
       }
       const w = st.selWorker && X.leute[st.selWorker]; ring.visible = !!(w && w.da && !w.auf); if (ring.visible) { ring.position.copy(w.P.root.position); ring.position.y += 0.025; }
     }

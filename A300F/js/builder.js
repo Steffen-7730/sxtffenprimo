@@ -336,7 +336,7 @@ window.A300F = window.A300F || {};
     // Tabelle
     root.querySelector('#b-table').innerHTML = b.pieces.length ? `<table><thead><tr><th>#</th><th>AWB</th><th class="r">L × B × H cm</th><th class="r">kg</th><th>Art</th><th>Verp.</th><th>Stapel</th><th>Status</th><th></th></tr></thead><tbody>${b.pieces.map(p => {
       const ms = res.piece[p.id] || [], bad = ms.some(m => m.lvl === 'bad'), warn = ms.some(m => m.lvl === 'warn'); const c = ctx.cats[p.cat];
-      return `<tr data-pid="${p.id}" class="${sel === p.id ? 'sel' : ''}"><td class="mono"><b>${p.id}</b></td><td class="mono">${esc(p.awb || '')}</td><td class="r num">${f1(p.l)} × ${f1(p.w)} × ${f1(p.h)}</td><td class="r num">${kg(p.kg)}</td><td><span class="tchip" style="--c:${c.color};--ci:${c.ink}">${c.code}${p.dg ? ' ' + esc(p.dg) : ''}</span></td><td>${esc(p.pack)}</td><td>${p.stack ? 'ja' : 'nein'}${p.up ? ', oben' : ''}</td><td><span class="dotst ${bad ? 'bad' : warn ? 'warn' : 'ok'}">${bad ? 'Fehler' : warn ? 'Achtung' : 'OK'}</span></td><td><button class="btn sm" data-del="${p.id}" aria-label="Packstück ${p.id} löschen">✕</button></td></tr>`; }).join('')}</tbody></table>` : '<p class="lead" style="padding:12px">Noch keine Packstücke. Unten hinzufügen oder eine Übung im Lernmodus starten.</p>';
+      return `<tr data-pid="${p.id}" tabindex="0"${sel === p.id ? ' class="sel" aria-current="true"' : ''}><td class="mono"><b>${p.id}</b></td><td class="mono">${esc(p.awb || '')}</td><td class="r num">${f1(p.l)} × ${f1(p.w)} × ${f1(p.h)}</td><td class="r num">${kg(p.kg)}</td><td><span class="tchip" style="--c:${c.color};--ci:${c.ink}">${c.code}${p.dg ? ' ' + esc(p.dg) : ''}</span></td><td>${esc(p.pack)}</td><td>${p.stack ? 'ja' : 'nein'}${p.up ? ', oben' : ''}</td><td><span class="dotst ${bad ? 'bad' : warn ? 'warn' : 'ok'}">${bad ? 'Fehler' : warn ? 'Achtung' : 'OK'}</span></td><td><button class="btn sm" data-del="${p.id}" aria-label="Packstück ${p.id} löschen">✕</button></td></tr>`; }).join('')}</tbody></table>` : '<p class="lead" style="padding:12px">Noch keine Packstücke. Unten hinzufügen oder eine Übung im Lernmodus starten.</p>';
     // Auswahl Werkzeug
     const bs = root.querySelector('#b-sel'); const sp = b.pieces.find(p => p.id === sel);
     if (sp){ bs.hidden = false; bs.innerHTML = `<span class="bsel-id">#${sp.id}</span><button class="gbtn" data-mv="-x" aria-label="nach vorne">◀</button><button class="gbtn" data-mv="+x" aria-label="nach hinten">▶</button><button class="gbtn" data-mv="-z" aria-label="nach links">▲</button><button class="gbtn" data-mv="+z" aria-label="nach rechts">▼</button><button class="gbtn" data-mv="rot">Drehen</button><button class="gbtn" data-mv="tilt"${sp.up ? ' disabled' : ''}>Kippen</button><button class="gbtn" data-mv="del">Löschen</button>`; }
@@ -393,6 +393,7 @@ window.A300F = window.A300F || {};
   }
 
   function bind(){
+    root.addEventListener('keydown', e => { if (e.key !== 'Escape' || sel == null || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return; e.stopPropagation(); sel = null; refresh(); });
     root.addEventListener('click', e => {
       const t = e.target, b = B();
       const u = t.closest('[data-buld]'); if (u){ if (b.uld !== u.dataset.buld){ b.uld = u.dataset.buld; b.contour = contoursFor(b.uld)[0][0]; R().autoPlace(b); sel = null; changed(); } return; }

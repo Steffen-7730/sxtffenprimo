@@ -244,6 +244,7 @@ td.r,th.r{text-align:right}
 tbody tr{cursor:pointer}
 tbody tr:hover td{background:var(--surface-2)}
 tbody tr.sel td{background:var(--info-bg)}
+tbody tr:focus-visible{outline-offset:-2px}
 .tchip{display:inline-flex;align-items:center;gap:5px;font-family:var(--f-mono);font-size:12px;font-weight:600;padding:1px 7px;border-radius:5px;background:var(--c);color:var(--ci)}
 .tchip.free{background:transparent;color:var(--muted);border:1px dashed var(--line-strong)}
 .deckrow td{background:var(--surface-2);font-weight:700;cursor:default;font-family:var(--f-display);font-size:15px;letter-spacing:.03em}
@@ -1117,6 +1118,8 @@ function animTick(dt){
 const planSchluessel = () => T ? POS.map(p => { const e = entry(p.id); return e ? T.schluessel(p, p.id === 'BULK' ? {uld:e.uld, cat:e.cat, note:e.note, dg:e.dg} : {uld:e.uld, cat:e.cat, build:e.build}) : ''; }).join('|') : '';
 function filmPruefen(){ if (anim && planSchluessel() !== anim.plan) stopAnim(true); }
 function stopAnim(sofort){ if (!anim) return; anim = null; if (T) T.filmStop(sofort); $('#caption').hidden = true; animButtons(); apply3D(); renderQuick(); }
+// Film schließen. Wer in der Leiste war, steht danach wieder auf dem Knopf, der den Film startet
+function filmZu(){ const k = anim.mode, drin = $('#caption').contains(document.activeElement); stopAnim(); if (!drin) return; const z = [$({load:'#playBtn', unload:'#unloadBtn', chain:'#chainBtn'}[k]), ...$$(`[data-film="${k}"]`)].find(q => q && q.getClientRects().length); if (z) z.focus({preventScroll:true}); }
 function animButtons(){
   const a = anim && anim.mode; [['#playBtn','load','Beladung abspielen'],['#unloadBtn','unload','Entladung abspielen'],['#chainBtn','chain','Lager bis Flugzeug']].forEach(([s, m, t]) => { const b = $(s); b.classList.toggle('stop', a === m); b.textContent = a === m ? 'Stopp' : t; });
 }
@@ -1741,7 +1744,7 @@ function renderPlanTab(){
     const dn = p.deck === 'main' ? 'Hauptdeck' : 'Unterdeck und Bulk';
     if (dn !== lastDeck){ rows.push(`<tr class="deckrow"><td colspan="5">${dn}</td></tr>`); lastDeck = dn; }
     const e = entry(p.id);
-    rows.push(`<tr data-id="${p.id}" class="${state.selected === p.id ? 'sel' : ''}"><td class="mono"><b>${esc(p.label || p.id)}</b></td><td>${e ? `<span class="tchip" style="${chipStyle(CATS[e.cat])}">${CATS[e.cat].code}${e.cat === 'dgr' && e.dg && e.dg.length ? ' ' + e.dg.join('/') : ''}${e.cao ? ' CAO' : ''}</span>` : '<span class="tchip free">FREI</span>'}</td><td class="mono">${e ? esc(e.num || e.uld || '') : ''}</td><td class="r num">${e && e.kg ? kg(e.kg) : ''}</td><td>${e ? esc(e.note || e.un || '') : ''}</td></tr>`);
+    rows.push(`<tr data-id="${p.id}" tabindex="0"${state.selected === p.id ? ' class="sel" aria-current="true"' : ''}><td class="mono"><b>${esc(p.label || p.id)}</b></td><td>${e ? `<span class="tchip" style="${chipStyle(CATS[e.cat])}">${CATS[e.cat].code}${e.cat === 'dgr' && e.dg && e.dg.length ? ' ' + e.dg.join('/') : ''}${e.cao ? ' CAO' : ''}</span>` : '<span class="tchip free">FREI</span>'}</td><td class="mono">${e ? esc(e.num || e.uld || '') : ''}</td><td class="r num">${e && e.kg ? kg(e.kg) : ''}</td><td>${e ? esc(e.note || e.un || '') : ''}</td></tr>`);
   }
   box.innerHTML = `<div class="card">
     <div class="sum-top"><span class="big-num">${kg(st.total)}</span><span class="big-unit">kg von ${kg(PAYLOAD)} kg Nutzlast</span></div>
@@ -1891,7 +1894,7 @@ $('#tab-plan').addEventListener('input', e => { const k = e.target.dataset && e.
 $('#legendToggle').addEventListener('click', () => { const L = $('#legend'); L.hidden = !L.hidden; $('#legendToggle').setAttribute('aria-expanded', !L.hidden); $('#legendToggle').classList.toggle('on', !L.hidden); });
 $('#caption').addEventListener('click', e => {
   const b = e.target.closest('[data-cap]'); if (!b || !anim) return; const a = b.dataset.cap, A = anim;
-  if (a === 'stop'){ stopAnim(); return; }
+  if (a === 'stop'){ filmZu(); return; }
   if (a === 'play'){ if (!A.playing){ if (A.dir > 0 && A.t >= A.T) A.t = 0; if (A.dir < 0 && A.t <= 0) A.t = A.T; } A.playing = !A.playing; }
   if (a === 'back'){ A.dir = -1; if (A.t <= 0) A.t = A.T; A.playing = true; }
   if (a === 'fwd'){ A.dir = 1; if (A.t >= A.T) A.t = 0; A.playing = true; }
@@ -1972,13 +1975,18 @@ $('#tab-quiz').addEventListener('click', e => {
   renderQuiz();
 });
 // Viele Knöpfe zeichnen ihren Reiter neu. Wer mit der Tastatur drückt, steht danach wieder auf demselben Knopf, sonst auf dem nächsten passenden
-document.addEventListener('click', e => {
-  const a = document.activeElement, box = a && a.closest && a.closest('[role="tabpanel"],#quick'); if (e.detail || !box) return;
+function fokusHalten(){
+  const a = document.activeElement, box = a && a.closest && a.closest('[role="tabpanel"],#quick'); if (!box) return;
   const s = a.id ? '#' + CSS.escape(a.id) : a.localName + [...a.attributes].filter(t => t.name.startsWith('data-')).map(t => `[${t.name}="${CSS.escape(t.value)}"]`).join('');
   setTimeout(() => { const n = document.activeElement; if (n && n !== document.body && n.getClientRects().length) return;
     const z = [...box.querySelectorAll(s), ...box.querySelectorAll('.btn.primary:not(:disabled),.q-opt:not(:disabled)'), $('.tab[aria-selected="true"]')].find(q => q && !q.disabled && q.getClientRects().length); if (z) z.focus({preventScroll:true}); });
-}, true);
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && (state.selected || state.selWorker) && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) select(null); });
+}
+document.addEventListener('click', e => { if (!e.detail) fokusHalten(); }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') fokusHalten(); }, true);
+// Escape schließt zuerst den Film, dann die Auswahl
+document.addEventListener('keydown', e => { const a = document.activeElement; if (e.key !== 'Escape' || a.id !== 'cap-range' && /INPUT|SELECT|TEXTAREA/.test(a.tagName)) return; if (anim) filmZu(); else if (state.selected || state.selWorker) select(null); });
+// Zeilen in Listen gehen auch mit der Tastatur. Pfeile wechseln die Zeile, Enter und Leertaste wählen sie
+document.addEventListener('keydown', e => { const z = e.target; if (!z.matches || !z.matches('tr[tabindex]')) return; const d = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0; if (!d && e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); if (!d){ z.click(); return; } const l = [...z.parentNode.querySelectorAll('tr[tabindex]')], n = l[l.indexOf(z) + d]; if (n) n.focus(); });
 const teamBox = $('#tab-team');
 teamBox.addEventListener('click', e => {
   const pr = e.target.closest('[data-proc]'); if (pr){ runProc(pr.dataset.proc); return; }

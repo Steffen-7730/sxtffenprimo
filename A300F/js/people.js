@@ -699,7 +699,7 @@
     o = o || {}; const D = P.D, s = D.s, t = o.t || 0; let act = AKT[o.act] ? o.act : 'stehen', act2 = o.act2 && AKT[o.act2] ? o.act2 : null; const lin = act2 ? klemm(o.mix || 0) : 0, mi = lin * lin * (3 - 2 * lin);
     const gf = o.griff == null ? 1 : klemm(o.griff), bk = o.blickK == null ? 1 : klemm(o.blickK); // Anteil für Hände und Blick
     const sw = o.schwung == null ? 1 : klemm(o.schwung); // Anteil vom Armschwung beim Gehen
-    const Z = Z0, gA = sw * lage(D, ZA, WA, o, act, t, o.k), gB = mi > 0 ? sw * lage(D, ZB, WB, o, act2, t, o.k2 == null ? o.k : o.k2) : 0, sitzt = mix(SITZT[act] || 0, act2 ? SITZT[act2] || 0 : 0, mi); Z.set(ZA); if (mi > 0) mischLage(D, Z, ZB, mi, lin);
+    const Z = Z0, gA = sw * lage(D, ZA, WA, o, act, t, o.k), gB = mi > 0 ? sw * lage(D, ZB, WB, o, act2, t, o.k2 == null ? o.k : o.k2) : 0, sitzt = mix(SITZT[act] || 0, act2 ? SITZT[act2] || 0 : 0, mi); Z.set(ZA); if (mi > 0) { mischLage(D, Z, ZB, mi, lin); if ((act === 'knien') !== (act2 === 'knien')) Z[PY] += 0.22 * mi * (1 - mi) * s; } // beim Hinknien bleibt das Knie über dem Boden
     for (let i = FU; i < FU + 16; i += 8) if (!sitzt) { const q = Z[i + 1] / s + tiefP(Z[i + 3], Z[i + 6]); if (q < 0) Z[i + 1] -= q * s; }
     if (o.beuge) { Z[PN] += 0.42 * o.beuge; Z[BN] += 0.58 * o.beuge; Z[PX] -= 0.13 * s * sin(o.beuge) * (1 - sitzt); Z[LY] -= 0.5 * sin(o.beuge) * (o.blick ? 1 - bk : 1); }
     const hl = o.hl || null, hr = o.hr || null, wr = (act === 'ablegen' ? 0 : 1 - mi) + (act2 && act2 !== 'ablegen' ? mi : 0); let bx = 0, by = 0, bz = 0;

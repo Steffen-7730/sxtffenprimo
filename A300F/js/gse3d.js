@@ -432,16 +432,22 @@
 
   /* ---------- 9. Bodenstrom Wagen mit Kabel ---------- */
   // Seile und Schläuche: n Rohre in einem Netz, deren Mittellinie bei jedem Setzen neu berechnet wird
-  function seile(n, seg, rad, r, c, m) {
-    const W = rad + 1, N = n * (seg + 1) * W, g = new THREE.BufferGeometry(), pos = new Float32Array(N * 3), nor = new Float32Array(N * 3), col = new Float32Array(N * 3), uv = new Float32Array(N * 2), aM = new Float32Array(N * 4), ix = [], f = new THREE.Color(c), cl = kit.CLS[m || 'rubber'];
-    for (let q = 0; q < n; q++) for (let k = 0; k <= seg; k++) for (let j = 0; j <= rad; j++) { const i = (q * (seg + 1) + k) * W + j; col.set([f.r, f.g, f.b], i * 3); uv.set([j / rad * 0.3, k * 0.2], i * 2); aM.set(cl, i * 4); if (k < seg && j < rad) ix.push(i, i + 1, i + W, i + W, i + 1, i + W + 1); }
+  // kopf [Radius, Farbe, Länge] setzt eine Kupplung auf das Ende
+  const KOPF = [[-1, 0, -1], [-1, 1, -1], [-1, 1, 0], [0, 1, 0], [0, 1, 1], [0, 0, 1]]; // Lage, Radius und Richtung der Ringe
+  function seile(n, seg, rad, r, c, m, kopf) {
+    const W = rad + 1, M = seg + 1 + (kopf ? KOPF.length : 0), N = n * M * W, g = new THREE.BufferGeometry(), pos = new Float32Array(N * 3), nor = new Float32Array(N * 3), col = new Float32Array(N * 3), uv = new Float32Array(N * 2), aM = new Float32Array(N * 4), ix = [], f0 = new THREE.Color(c), f1 = new THREE.Color(kopf ? kopf[1] : c);
+    for (let q = 0; q < n; q++) for (let k = 0; k < M; k++) for (let j = 0; j <= rad; j++) { const i = (q * M + k) * W + j, f = k > seg ? f1 : f0; col.set([f.r, f.g, f.b], i * 3); uv.set([j / rad * 0.3, k * 0.2], i * 2); aM.set(kit.CLS[k > seg ? 'metal' : m || 'rubber'], i * 4); if (k !== seg && k < M - 1 && j < rad) ix.push(i, i + 1, i + W, i + W, i + 1, i + W + 1); }
     [['position', pos, 3], ['normal', nor, 3], ['color', col, 3], ['uv', uv, 2], ['aM', aM, 4]].forEach(a => g.setAttribute(a[0], new THREE.BufferAttribute(a[1], a[2]))); g.setIndex(ix);
     const netz = new THREE.Mesh(g, kit.solidMat()); netz.castShadow = netz.receiveShadow = true; netz.frustumCulled = false; netz.visible = false; const p = [0, 0, 0], a = [0, 0, 0], e = [0, 0, 0];
-    // bahn(q, k, p) schreibt den Punkt der Mittellinie von Seil q bei k 0..1 nach p
-    netz.setze = bahn => { for (let q = 0; q < n; q++) for (let k = 0; k <= seg; k++) {
-      bahn(q, Math.max(0, k - 0.5) / seg, a); bahn(q, Math.min(seg, k + 0.5) / seg, e); bahn(q, k / seg, p); let tx = e[0] - a[0], ty = e[1] - a[1], tz = e[2] - a[2], l = Math.hypot(tx, ty, tz) || 1; tx /= l; ty /= l; tz /= l;
+    // Ein Ring um p quer zur Richtung von a nach e, um ab verschoben. art 0 rund nach außen, -1 und 1 flach nach hinten und vorn
+    function ring(nr, ab, R, art) {
+      let tx = e[0] - a[0], ty = e[1] - a[1], tz = e[2] - a[2], l = Math.hypot(tx, ty, tz) || 1; tx /= l; ty /= l; tz /= l;
       let bx = -tz, bz = tx; l = Math.hypot(bx, bz); if (l < 1e-3) { bx = 0; bz = 1; } else { bx /= l; bz /= l; } const nx = -bz * ty, ny = bz * tx - bx * tz, nz = bx * ty; // b steht waagerecht, n senkrecht dazu
-      for (let j = 0; j <= rad; j++) { const w = j / rad * 2 * PI, u = Math.cos(w), v = Math.sin(w), i = ((q * (seg + 1) + k) * W + j) * 3, x = nx * u + bx * v, y = ny * u, z = nz * u + bz * v; pos[i] = p[0] + x * r; pos[i + 1] = p[1] + y * r; pos[i + 2] = p[2] + z * r; nor[i] = x; nor[i + 1] = y; nor[i + 2] = z; } }
+      for (let j = 0; j <= rad; j++) { const w = j / rad * 2 * PI, u = Math.cos(w), v = Math.sin(w), i = (nr * W + j) * 3, x = nx * u + bx * v, y = ny * u, z = nz * u + bz * v; pos[i] = p[0] + tx * ab + x * R; pos[i + 1] = p[1] + ty * ab + y * R; pos[i + 2] = p[2] + tz * ab + z * R; nor[i] = art ? tx * art : x; nor[i + 1] = art ? ty * art : y; nor[i + 2] = art ? tz * art : z; }
+    }
+    // bahn(q, k, p) schreibt den Punkt der Mittellinie von Seil q bei k 0..1 nach p
+    netz.setze = bahn => { for (let q = 0; q < n; q++) { for (let k = 0; k <= seg; k++) { bahn(q, Math.max(0, k - 0.5) / seg, a); bahn(q, Math.min(seg, k + 0.5) / seg, e); bahn(q, k / seg, p); ring(q * M + k, 0, r, 0); }
+        if (kopf) KOPF.forEach((z, k) => ring(q * M + seg + 1 + k, z[0] * kopf[2], z[1] * kopf[0], z[2])); }
       g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = true; };
     return netz;
   }
@@ -461,7 +467,7 @@
       [-1, 1].forEach(s => { b.zy(0.34, 0.03, 0.86, 0.9, s * 0.42, GELB, {seg:16}); b.beam([0.6, 0.5, s * 0.5], [0.86, 0.9, s * 0.5], 0.03, 0.05, DUNKEL, {b:0}); b.beam([1.12, 0.5, s * 0.5], [0.86, 0.9, s * 0.5], 0.03, 0.05, DUNKEL, {b:0}); }); b.zy(0.06, 1.06, 0.86, 0.9, 0, STAHL, {seg:8, m:'steel'}); b.zy(0.215, 0.81, 0.86, 0.9, 0, SCHWARZ, {seg:12, cap:0, m:'rubber'}); [-0.3, -0.18, -0.06, 0.06, 0.18, 0.3].forEach((z, i) => b.lathe([[0.2, -0.06], [0.265, -0.035], [0.265, 0.035], [0.2, 0.06]], 0.86, 0.9, z, i % 2 ? 0x1c1f22 : 0x202428, {axis:'z', seg:14, m:'rubber', smooth:0.2}));
       b.tube([[0.86, 0.64, 0], [1.02, 0.6, 0], [1.24, 0.6, 0], [1.44, 0.62, 0]], 0.032, 0x16181a, {m:'rubber', seg:8}); b.kl(0.1, 0.16, 0.16, 1.3, 0.6, 0, DUNKEL, {m:'steel'}); b.rohr([[1.27, 0.46, -0.28], [1.34, 1.0, -0.2], [1.38, 1.24, -0.2], [1.38, 1.24, 0.2], [1.34, 1.0, 0.2], [1.27, 0.46, 0.28]], 0.022, GELB); return {kabelAb:AB, laenge:2.6, breite:1.5, hoehe:1.62};
     }, Object.assign({nr:'G 05'}, o));
-    const seil = seile(1, 30, 6, 0.032, 0x16181a), A0 = [AB[0], AB[1], AB[2]]; P.root.add(seil); P.kabelNetz = seil;
+    const seil = seile(1, 30, 8, 0.032, 0x16181a, null, [0.052, 0x3a4046, 0.17]), A0 = [AB[0], AB[1], AB[2]]; P.root.add(seil); P.kabelNetz = seil;
     P.kabel = q => { if (!q) { seil.visible = false; return; } seil.visible = true; const d = Math.hypot(q[0] - A0[0], q[2] - A0[2]); seil.setze((i, k, p) => hang(A0, q, k, 0.35 + d * 0.16, 0.034, p)); }; return P;
   };
 
@@ -488,12 +494,12 @@
       b.auf(2, () => { b.box(1.86, 0.1, 2.1, xb, -0.055, 0, GELB, {b:0.015}); b.band('riffel', 1.78, 0.8, xb, 0.003, 0.5, '+y', {c:0xb4bcc2, m:'steel'}); b.band('riffel', 1.78, 0.8, xb, 0.003, -0.5, '+y', {c:0xb4bcc2, m:'steel'}); [-1, 1].forEach(s => b.band('warn', 1.8, 0.08, xb, -0.055, s * 1.054, s > 0 ? '+z' : '-z')); b.band('warn', 2.0, 0.08, xb - 0.934, -0.055, 0, '-x');
         const u = xb - 0.88, v = xb + 0.88; gelaender(b, [[u, 0.4], [u, 1.0], [xb, 1.0], [v, 1.0], [v, 0], [v, -1.0], [xb, -1.0], [u, -1.0], [u, -0.2]], 0, 1.1, GELB, {leiste:1}); b.rohr([[u, 1.0, -0.2], [u, 0.88, 0.1], [u, 1.0, 0.4]], 0.01, ROT, {rad:4});
         // Zählerkasten und Schlauchanschlüsse
-        b.box(0.42, 0.62, 0.7, v - 0.28, 0.33, 0, WEISS, {b:0.03}); b.bild('zaehler', 0.44, 0.176, v - 0.494, 0.46, 0, '-x', {m:'lamp', glow:0.35}); b.bild('jet', 0.36, 0.13, v - 0.494, 0.24, 0, '-x'); [-0.62, 0.62].forEach(z => { b.zy(0.05, 0.3, xb + 0.1, 0.86, z * 1.5, STAHL, {axis:'y', seg:8, m:'metal'}); b.zy(0.24, 0.12, v - 0.32, 0.3, z * 1.1, 0x1c1f22, {seg:14, m:'rubber'}); b.zy(0.12, 0.13, v - 0.32, 0.3, z * 1.1, ROT, {seg:10}); }); b.at(v, 0.96, 0.7, {rz:0.4}, () => lampe(b, 0, 0, 0, 0.16, 0.1, -1)); });
-      return {sitz:[2.42, 1.42, -0.52], rad:[2.86, 1.69, -0.52], radR:0.22, radNeig:0.55, lk:1, bodenY:1.0, stand:[xb - 0.25, 0.1], buehne:{x0:xb - 0.93, x1:xb + 0.93, z0:-1.05, z1:1.05}, schlauchAb:[xb + 0.1, 1.0, 0.93], laenge:7.2, breite:2.4, hoehe:2.6, hub:[1.0, 3.4]};
+        b.box(0.42, 0.62, 0.7, v - 0.28, 0.33, 0, WEISS, {b:0.03}); b.bild('zaehler', 0.44, 0.176, v - 0.494, 0.46, 0, '-x', {m:'lamp', glow:0.35}); b.bild('jet', 0.36, 0.13, v - 0.494, 0.24, 0, '-x'); [-0.62, 0.62].forEach(z => { const s = z < 0 ? -1 : 1, xh = xb + 0.28, zh = s * 0.93; b.kl(0.2, 0.02, 0.16, xh, 0.012, s * 0.91, GRAU, {m:'steel'}); b.zy(0.034, 0.88, xh, 0.45, zh, STAHL, {axis:'y', seg:8, m:'metal'}); b.zy(0.045, 0.5, xh, 0.9, zh, STAHL, {axis:'x', seg:10, m:'metal'}); [-0.16, 0.16].forEach(q => { b.zy(0.05, 0.05, xh + q, 0.935, zh, ROT, {axis:'y', seg:10, m:'gloss'}); b.ball(0.06, xh + q, 0.98, zh, STAHL, {m:'metal', seg:10, rows:6}); }); b.tube([[v - 0.32, 0.5, s * 0.69], [v - 0.34, 0.72, s * 0.77], [xh + 0.3, 0.88, s * 0.9], [xh + 0.22, 0.9, zh]], 0.03, 0x17191b, {m:'rubber', rad:7}); b.zy(0.24, 0.12, v - 0.32, 0.3, z * 1.1, 0x1c1f22, {seg:14, m:'rubber'}); b.zy(0.12, 0.13, v - 0.32, 0.3, z * 1.1, ROT, {seg:10}); }); b.at(v, 0.96, 0.7, {rz:0.4}, () => lampe(b, 0, 0, 0, 0.16, 0.1, -1)); });
+      return {sitz:[2.42, 1.42, -0.52], rad:[2.86, 1.69, -0.52], radR:0.22, radNeig:0.55, lk:1, bodenY:1.0, stand:[xb - 0.25, 0.1], buehne:{x0:xb - 0.93, x1:xb + 0.93, z0:-1.05, z1:1.05}, schlauchAb:[xb + 0.28, 0.98, 0.93], laenge:7.2, breite:2.4, hoehe:2.6, hub:[1.0, 3.4]};
     }, Object.assign({nr:'F 08'}, o));
-    const K = P.K, S = seile(2, 26, 6, 0.036, 0x17191b), S0 = [0, 0, 0], S1 = [0, 0, 0]; let H = 1, Z = null, k0 = 0; P.root.add(S); P.schlauchNetz = S;
+    const K = P.K, S = seile(2, 26, 8, 0.036, 0x17191b, null, [0.062, 0xb9c1c7, 0.15]), S0 = [0, 0, 0], S1 = [0, 0, 0]; let H = 1, Z = null, k0 = 0; P.root.add(S); P.schlauchNetz = S;
     // Zwei Schläuche von der Bühne zum Flügel. k ist der Anteil, der schon ausgezogen ist
-    const setz = () => { S.visible = !!Z && k0 > 0.001; if (!S.visible) return; const s = Z[2] < 0 ? -1 : 1; S.setze((i, k, p) => { S0[0] = xb + 0.1 + (i ? 0.16 : -0.16); S0[1] = H + 0.98; S0[2] = s * 0.93; S1[0] = Z[0] + (i ? 0.17 : -0.17); S1[1] = Z[1]; S1[2] = Z[2]; const d = Math.hypot(S1[0] - S0[0], S1[1] - S0[1], S1[2] - S0[2]), t = 0.3 + 0.1 * d, e = k * k0; hang(S0, S1, e, t, 0.04, p); }); };
+    const setz = () => { S.visible = !!Z && k0 > 0.001; if (!S.visible) return; const s = Z[2] < 0 ? -1 : 1; S.setze((i, k, p) => { S0[0] = xb + 0.28 + (i ? 0.16 : -0.16); S0[1] = H + 0.98; S0[2] = s * 0.93; S1[0] = Z[0] + (i ? 0.17 : -0.17); S1[1] = Z[1]; S1[2] = Z[2]; const d = Math.hypot(S1[0] - S0[0], S1[1] - S0[1], S1[2] - S0[2]), t = 0.3 + 0.1 * d, e = k * k0; hang(S0, S1, e, t, 0.04, p); }); };
     P.setBuehne = h => { H = h = clamp(h, 1.0, 3.4); K[2].position.y = h; schere(K, 3, 2, L, x0, 0.83, h - 0.17); setz(); };
     P.schlauch = (z, k) => { Z = z || null; k0 = k == null ? 1 : clamp(k, 0, 1); setz(); }; P.halter = {buehne:K[2]}; P.setBuehne(1.0); return P;
   };

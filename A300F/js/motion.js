@@ -62,11 +62,11 @@
     add:function (t0, t1, f) { this.p.push({t0, t1:Math.max(t1, t0 + 1e-4), f}); this.sorted = false; return this; },
     at:function (t, o) { const p = this.p; if (!p.length) return null; if (!this.sorted) { p.forEach((q, i) => { q.i = i; }); p.sort((a, b) => a.t0 - b.t0 || a.i - b.i); this.sorted = true; } let a = 0, b = p.length - 1; while (a < b) { const m = (a + b + 1) >> 1; if (p[m].t0 <= t) a = m; else b = m - 1; } const q = p[a]; return q.f(clamp((t - q.t0) / (q.t1 - q.t0), 0, 1), o, t); }
   };
-  // Zahlenspur mit weichen Übergängen: keys [[t, wert, art], ...]. art 'fahr' oder 'weich' gilt für den Weg zum Schlüssel
+  // Zahlenspur mit weichen Übergängen: keys [[t, wert, art], ...]. art 'fahr', 'weich', 'lin' oder eine Zahl (Anteil Anfahren) gilt für den Weg zum Schlüssel
   M.Zahl = function (v0) { this.k = [[-1e9, v0]]; };
   M.Zahl.prototype = {
     von:function (t) { this.k.push([t, this.k[this.k.length - 1][1]]); return this; },
     zu:function (t0, t1, v, art) { const l = this.k[this.k.length - 1]; this.k.push([Math.max(t0, l[0]), l[1]]); this.k.push([Math.max(t1, t0 + 1e-4), v, art || 'weich']); return this; },
-    at:function (t) { const k = this.k; let a = 0, b = k.length - 1; while (a < b) { const m = (a + b + 1) >> 1; if (k[m][0] <= t) a = m; else b = m - 1; } if (a >= k.length - 1) return k[a][1]; const p = k[a], q = k[a + 1]; if (p[1] === q[1] || !q[2]) return p[1]; const e = (t - p[0]) / (q[0] - p[0]); return p[1] + (q[1] - p[1]) * (q[2] === 'fahr' ? M.fahr(e, 0.25) : q[2] === 'lin' ? clamp(e, 0, 1) : M.weich(e)); }
+    at:function (t) { const k = this.k; let a = 0, b = k.length - 1; while (a < b) { const m = (a + b + 1) >> 1; if (k[m][0] <= t) a = m; else b = m - 1; } if (a >= k.length - 1) return k[a][1]; const p = k[a], q = k[a + 1]; if (p[1] === q[1] || !q[2]) return p[1]; const e = (t - p[0]) / (q[0] - p[0]); return p[1] + (q[1] - p[1]) * (typeof q[2] === 'number' ? M.fahr(e, q[2]) : q[2] === 'fahr' ? M.fahr(e, 0.25) : q[2] === 'lin' ? clamp(e, 0, 1) : M.weich(e)); }
   };
 })(typeof window !== 'undefined' ? window : this);

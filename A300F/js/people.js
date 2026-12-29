@@ -16,7 +16,7 @@
 
   function masse(def) {
     const h = def.h || H0, s = h / H0, br = clamp(def.breit || 1, 0.85, 1.2), w = def.figur ? def.figur === 'w' : !def.bart && /zopf|dutt|lang/.test(def.frisur || '');
-    const sz = 0.178 * (0.45 + 0.55 * br) * (w ? 0.945 : 1), hz = 0.092 * (0.6 + 0.4 * br), hs = Math.pow(1 / s, 0.45) * (w ? 0.975 : 1);
+    const sz = 0.178 * (0.45 + 0.55 * br) * (w ? 0.945 : 1), hz = 0.092 * (0.6 + 0.4 * br), hs = 1.04 * Math.pow(1 / s, 0.45) * (w ? 0.975 : 1);
     const D = {h, s, br, w, sz, hz, hs, kinn:H0 - 0.2335 * hs, l1:0.285, l2:0.25, l3:0.42, l4:0.41, knoechel:0.085};
     // Bindelage: Arme 45 Grad abgespreizt, Beine gerade. zo nach außen positiv
     const J = D.J = [];
@@ -92,7 +92,7 @@
     const oben = (y, a, f, b) => { const r = OUT.map(w => { const c = cos(w * G2R), q = sin(w * G2R); return [c > 0 ? f * dk * Math.pow(c, 0.85) : -b * dk * Math.pow(-c, 0.85), y, a * bk * Math.pow(q, 0.85)]; }); r.push([-b * 0.5, y, 0], [0, y, 0], [f * 0.5, y, 0]); return r; };
     const ring = (y, cx, rf, rb, ro, ri, dz) => BW.map(w => { const c = cos(w * G2R), q = sin(w * G2R); return [cx + (c > 0 ? rf : rb) * c * dk, y, hz + (dz || 0) + (q > 0 ? ro : ri) * q * dk]; });
     const P = [
-      oben(1.0, 0.156, 0.102, 0.106), oben(0.93, 0.168, 0.106, 0.124), oben(0.865, 0.175, 0.103, 0.130), null,
+      oben(1.0, 0.156, 0.102, 0.106), oben(0.93, 0.166, 0.104, 0.117), oben(0.865, 0.172, 0.103, 0.124), null,
       ring(0.735, 0, 0.090, 0.092, 0.080, 0.080), ring(0.63, 0.003, 0.082, 0.080, 0.074, 0.070), ring(0.55, 0.005, 0.072, 0.068, 0.067, 0.062), ring(0.495, 0.007, 0.070, 0.062, 0.063, 0.058), ring(0.44, 0.002, 0.064, 0.063, 0.061, 0.056),
       ring(0.33, -0.006, 0.062, 0.069, 0.060, 0.055), ring(0.28, -0.007, 0.060, 0.066, 0.058, 0.054), ring(0.17, -0.004, 0.058, 0.060, 0.055, 0.053), ring(0.07, 0.004, 0.072, 0.064, 0.058, 0.056), ring(0.074, 0.002, 0.052, 0.050, 0.045, 0.045)
     ];
@@ -105,12 +105,12 @@
       W[3][s] = mitte ? M : [BECKEN, 1 - 0.88 * rand, OSA, 0.56 * rand, OSB, 0.32 * rand]; W[4][s] = mitte ? [OSA, 0.35, OSB, 0.65] : [OSA, 0.2, OSB, 0.8];
     }
     const ao = (r, s, a) => (s >= 7 || s === 0 ? 0.8 : 1) * (r < 3 ? 0.82 : r === 3 ? 0.9 : 1) * (r >= 12 ? 0.85 : 1);
-    beide(m => N.gitter(P, W, (r, s) => r < 3 ? (s < 7 ? S.hose : null) : r === 9 ? S.refl : r === 12 ? S.innen : (r === 6 || r === 7) && (s <= 2 || s === 10) ? S.knie : S.hose, {zu:true, um:true, m, ao, gr:1}));
+    beide(m => N.gitter(P, W, (r, s) => r < 3 ? (s < 7 ? S.hose : null) : r === 9 && !D.uni ? S.refl : r === 12 ? S.innen : (r === 6 || r === 7) && (s <= 2 || s === 10) ? S.knie : S.hose, {zu:true, um:true, m, ao, gr:1}));
     // Seitentasche am Oberschenkel
     if (!D.uni) beide(m => {
-      const x0 = -0.045, x1 = 0.055, y0 = 0.60, y1 = 0.735, z = v => hz + (v > 0.67 ? 0.080 : 0.073) * dk, e = 0.013;
+      const x0 = -0.045, x1 = 0.055, y0 = 0.60, y1 = 0.735, z = v => hz + (v > 0.67 ? 0.080 : 0.073) * dk, e = 0.009;
       const Q = [[[x1 + 0.004, y0 - 0.004, z(y0) - 0.012], [x1 + 0.004, y1 + 0.004, z(y1) - 0.014], [x0 - 0.004, y1 + 0.004, z(y1) - 0.012], [x0 - 0.004, y0 - 0.004, z(y0) - 0.012]], [[x1, y0, z(y0) + e], [x1, y1, z(y1) + e - 0.004], [x0, y1, z(y1) + e - 0.004], [x0, y0, z(y0) + e]]];
-      N.gitter(Q, [[OSB, 1], [OSB, 1]], S.hoseD, {zu:true, um:true, m, gr:9}); N.gitter([[Q[1][0], Q[1][1]], [Q[1][3], Q[1][2]]].map(r => r), [[OSB, 1], [OSB, 1]], S.hose, {m, um:false, gr:10});
+      N.gitter(Q, [[OSB, 1], [OSB, 1]], S.hoseD, {zu:true, um:true, m, gr:9}); N.gitter([[Q[1][0], Q[1][1]], [Q[1][3], Q[1][2]]].map(r => r), [[OSB, 1], [OSB, 1]], S.hose, {m, um:true, gr:10});
     });
   }
 
@@ -137,7 +137,7 @@
     const u = D.uni, bz = D.sz / 0.178, bd = 0.25 + 0.75 * D.br, bauch = max(0, D.br - 1.02) * 0.35;
     // Schnitt in der Höhe y: halbe Breite, Tiefe vorne, Tiefe hinten, Mitte
     const SY = u ? [[0.80, 0.190, 0.124, 0.140, 0], [0.87, 0.187, 0.122, 0.140, 0], [0.96, 0.176, 0.117, 0.122, 0], [1.08, 0.164, 0.113, 0.110, 0], [1.20, 0.172, 0.126, 0.118, -0.003], [1.30, 0.176, 0.128, 0.122, -0.006]]
-      : [[0.86, 0.194, 0.128, 0.143, 0], [0.96, 0.188, 0.126, 0.128, 0], [1.08, 0.180, 0.124, 0.116, 0], [1.20, 0.181, 0.130, 0.120, -0.003], [1.30, 0.180, 0.130, 0.124, -0.006]];
+      : [[0.86, 0.197, 0.130, 0.152, 0], [0.96, 0.189, 0.127, 0.134, 0], [1.08, 0.180, 0.124, 0.116, 0], [1.20, 0.181, 0.130, 0.120, -0.003], [1.30, 0.180, 0.130, 0.124, -0.006]];
     const sec = y => { let k = 0; while (k < SY.length - 2 && y > SY[k + 1][0]) k++; const a = SY[k], b = SY[k + 1], q = clamp((y - a[0]) / (b[0] - a[0]), 0, 1), r = a.map((v, i) => mix(v, b[i], q)); if (D.w) { r[1] *= 1 - 0.05 * smooth(0.95, 1.08, y) * (1 - smooth(1.12, 1.3, y)); r[2] += 0.012 * smooth(1.12, 1.24, y); } r[2] += bauch * smooth(0.86, 1.02, y) * (1 - smooth(1.1, 1.3, y)); return r; };
     const zv = u ? y => [0.017, mix(0.020, 0.046, smooth(1.10, 1.32, y)), 0.086, 0.135] : () => [0.008, 0.044, 0.084, 0.133];
     const reihe = y => { const q = sec(y), a = q[1] * bz, n = 2.7, vx = z => q[4] + q[2] * bd * Math.pow(1 - Math.pow(min(1, z / a), n), 1 / n), hx = z => q[4] - q[3] * bd * Math.pow(1 - Math.pow(min(1, z / a), n), 1 / n), Z = zv(y), R = [];
@@ -145,7 +145,7 @@
       R.push(e(56 * G2R), e(PI / 2), e(124 * G2R)); [0.133, 0.084, 0].forEach(z => R.push([hx(z * bz), y, z * bz])); return R; };
     const Y = u ? [0.80, 0.88, 0.97, 1.08, 1.16, 1.235] : [0.862, 0.935, 0.985, 1.112, 1.162, 1.235], U = Y.map(reihe), w = a => wRumpf(a);
     const naht = S.weste;
-    const farbe = u ? () => S.weste : (r, s) => r === 1 || r === 3 ? S.refl : naht;
+    const farbe = u ? (r, s) => r === 4 && s === 0 ? S.hemd : S.weste : (r, s) => r === 1 || r === 3 ? S.refl : naht;
     const ao = (r, s, a) => (s === 5 ? 0.84 : s === 4 || s === 6 ? 0.93 : 1) * (a[1] < 0.9 ? 0.93 : 1);
     // Oberteil vorne und hinten: Spalten wie unten, oben bis zur Schulter
     const X = (x, y, z) => [x > 0 ? x * bd : x * bd, y, z < 0.03 && !u ? z : z * bz], r5 = U[5];
@@ -168,15 +168,15 @@
       N.gitter([A1, A2], [wa, wa], S.kante, {zu:true, m, um:true, gr:5});
     });
     // Reißverschluss in der Mitte (Uniform: Hemd und Krawatte)
-    const mitte = [].concat(U.map(r => r[0]), [V[1][0], V[2][0], V[3][0]]), zP = mitte.map(a => [[a[0] + 0.003, a[1], -a[2]], [a[0] + 0.003, a[1], a[2]]]), zW = mitte.map(a => [w(a), w(a)]);
+    const mitte = [].concat(U.map(r => r[0]), [V[1][0], V[2][0], V[3][0]], u ? [[0.068, 1.385, 0.015], [0.050, 1.432, 0.012]] : []), zP = mitte.map(a => [[a[0] + 0.002, a[1], -a[2] - 0.0025], [a[0] + 0.002, a[1], a[2] + 0.0025]]), zW = mitte.map(a => [w(a), w(a)]);
     N.gitter(zP, zW, u ? r => r < 4 ? S.weste : S.krawatte : S.reiss, {m:1, gr:6});
     // Kragen: stehendes Band um den Halsausschnitt
-    const K = [V[3][0], V[3][1], V[4][1], V[4][2], X(-0.056, 1.470, 0.050), HI[4][3]], kw = K.map(a => w(a)), auf = K.map((a, k) => { const h = k ? 0.026 : 0.004, r = k ? 1.05 : 1; return [-0.02 + (a[0] + 0.02) * r + (k < 3 && k ? 0.008 : 0), a[1] + h, a[2] * r]; }), inn = K.map((a, k) => [-0.02 + (a[0] + 0.02) * 0.93, a[1] + (k ? 0.012 : 0.002), a[2] * 0.93]);
+    const K = [V[3][0], V[3][1], V[4][1], V[4][2], X(-0.056, 1.470, 0.050), HI[4][3]], kw = K.map(a => w(a)), auf = K.map((a, k) => { const h = k > 3 ? 0.036 : k ? 0.026 : 0.004, r = k ? 1.05 : 1; return [-0.02 + (a[0] + 0.02) * r + (k < 3 && k ? 0.008 : 0), a[1] + h, a[2] * r]; }), inn = K.map((a, k) => [-0.02 + (a[0] + 0.02) * 0.93, a[1] + (k ? 0.012 : 0.002), a[2] * 0.93]);
     beide(m => { N.gitter([K, auf, inn], [kw, kw, kw], r => r ? S.kante : S.kragen, {m, gr:7}); });
     // Unterlage: Jacke oder T Shirt im Ausschnitt, bis an den Hals
     const HW = [0, 32, 62, 90, 122, 152, 180].map(x => x * G2R), rg = (y, cx, f, b, z, ne) => HW.map(q => { const c = cos(q); return [cx + (c > 0 ? f : b) * c, y + ne * c, z * sin(q)]; });
-    const UL = [rg(1.33, -0.012, 0.108, 0.10, 0.10, -0.03), rg(1.425, -0.018, 0.074, 0.064, 0.082, -0.022), rg(1.458, -0.02, 0.060 * (D.w ? 0.94 : 1), 0.058, 0.064, -0.018), rg(S.stehkragen ? 1.487 : 1.462, -0.02, S.stehkragen ? 0.062 : 0.052, S.stehkragen ? 0.060 : 0.052, S.stehkragen ? 0.062 : 0.052, S.stehkragen ? -0.016 : -0.018)];
-    if (S.stehkragen) UL.push(rg(1.482, -0.02, 0.050, 0.050, 0.050, -0.016));
+    const UL = [rg(1.33, -0.012, 0.108, 0.10, 0.10, -0.03), rg(1.420, -0.018, 0.074, 0.056, 0.074, -0.020), rg(1.456, -0.02, 0.060 * (D.w ? 0.94 : 1), 0.049, 0.057, -0.014), rg(S.stehkragen ? 1.487 : 1.462, -0.02, S.stehkragen ? 0.062 : 0.052, S.stehkragen ? 0.057 : 0.046, S.stehkragen ? 0.060 : 0.050, S.stehkragen ? -0.006 : -0.018)];
+    if (S.stehkragen) UL.push(rg(1.480, -0.02, 0.050, 0.050, 0.050, -0.006));
     beide(m => N.gitter(UL, UL.map((r, k) => r.map(a => k < 1 ? w(a) : k < 2 ? [BRUST, 1] : [BRUST, 0.8, HALS, 0.2])), S.unten, {m, gr:8, ao:r => r < 2 ? 0.8 : 1}));
   }
 
@@ -227,41 +227,41 @@
   /* Kopf: Reihen von unten nach oben. [y vorne, y Seite, y hinten, x vorne, halbe Breite, x hinten, Form]. Nullpunkt: Kinn unten, Ohrachse */
   const KR = [[0.016, 0.046, 0.052, 0.034, 0.036, -0.045, 2], [0.002, 0.032, 0.045, 0.074, 0.050, -0.058, 2], [0.015, 0.044, 0.056, 0.0885, 0.0575, -0.070, 2], [0.034, 0.057, 0.066, 0.0835, 0.0620, -0.080, 2.1], [0.0445, 0.065, 0.074, 0.0905, 0.0640, -0.085, 2.15],
     [0.0515, 0.071, 0.080, 0.0880, 0.0655, -0.088, 2.2], [0.0595, 0.077, 0.087, 0.0935, 0.0665, -0.091, 2.2], [0.073, 0.087, 0.097, 0.0900, 0.0685, -0.094, 2.25], [0.083, 0.095, 0.106, 0.0905, 0.0700, -0.0965, 2.3], [0.101, 0.108, 0.118, 0.0905, 0.0710, -0.098, 2.35],
-    [0.118, 0.121, 0.130, 0.0905, 0.0720, -0.0985, 2.4], [0.134, 0.135, 0.143, 0.0960, 0.0740, -0.098, 2.4], [0.160, 0.160, 0.160, 0.0935, 0.0765, -0.094, 2.35], [0.188, 0.186, 0.182, 0.078, 0.0745, -0.082, 2.2], [0.214, 0.212, 0.207, 0.046, 0.0570, -0.058, 2], [0.2335, 0.2335, 0.2335, -0.008, 0, -0.008, 2]];
+    [0.118, 0.121, 0.130, 0.0905, 0.0720, -0.0985, 2.4], [0.134, 0.135, 0.143, 0.0960, 0.0740, -0.098, 2.4], [0.160, 0.160, 0.160, 0.0935, 0.0765, -0.094, 2.35], [0.193, 0.191, 0.187, 0.0785, 0.0735, -0.084, 2.15], [0.2205, 0.2195, 0.217, 0.044, 0.0520, -0.055, 2], [0.2310, 0.2310, 0.2310, -0.008, 0, -0.008, 2]];
   const KW = [0, 10, 21, 34, 49, 67, 90, 118, 149, 180].map(x => x * G2R);
   // Nase, Augenhöhlen, Lippen, Kinn: [Reihe, Spalte, dx, dz]
-  const KF = [[10, 0, 0.004, 0], [10, 1, -0.003, -0.002], [9, 0, 0.0145, 0], [9, 1, 0.002, -0.003], [8, 0, 0.0265, 0], [8, 1, 0.0075, 0.0005], [7, 0, 0.0095, 0], [7, 1, 0.003, 0], [10, 2, -0.0065, 0], [10, 3, -0.005, 0], [9, 2, -0.0015, 0], [9, 3, 0.0015, 0.001], [9, 4, 0.002, 0.0015], [8, 3, 0.002, 0.001], [8, 4, 0.001, 0.001],
-    [11, 1, 0.002, 0], [11, 2, 0.002, 0], [6, 1, 0.001, 0], [6, 2, -0.004, 0], [5, 2, -0.0055, 0], [4, 1, -0.0005, 0], [4, 2, -0.0055, 0], [2, 0, 0.002, 0], [2, 1, 0.001, 0]];
+  const KF = [[10, 0, 0.004, 0], [10, 1, -0.003, -0.002], [9, 0, 0.0125, 0], [9, 1, 0.002, -0.003], [8, 0, 0.0220, 0], [8, 1, 0.0075, 0.0005], [7, 0, 0.0095, 0], [7, 1, 0.003, 0], [10, 2, -0.0065, 0], [10, 3, -0.005, 0], [9, 2, -0.0015, 0], [9, 3, 0.0015, 0.001], [9, 4, 0.002, 0.0015], [8, 3, 0.002, 0.001], [8, 4, 0.001, 0.001],
+    [11, 1, 0.002, 0], [11, 2, 0.002, 0], [6, 1, 0.001, 0], [6, 2, -0.004, 0], [5, 2, -0.0050, 0, 0.0032], [5, 1, 0, 0, 0.0004], [4, 1, -0.0005, 0, 0.0004], [4, 2, -0.0050, 0, 0.0042], [6, 2, 0, 0, 0.0012], [2, 0, 0.002, 0], [2, 1, 0.001, 0]];
 
   function kopf(N, D, S, def) {
     const hs = D.hs, w = D.w, xo = 0.002, V = D.var, K = [], bart = !!def.bart, fr = def.frisur || 'kurz', kd = def.kopf || 'ohne', hut = kd === 'helm' || kd === 'kappe' || kd === 'uniformkappe', glatze = fr === 'glatze';
     KR.forEach((q, r) => { const kiefer = r < 5 ? (w ? 0.93 : 1) * V.kiefer : 1, zw = V.kopfB; K.push(KW.map((a, j) => {
       const c = cos(a), s = sin(a), e = 2 / q[6], xc = -0.006, y = a < PI / 2 ? mix(q[0], q[1], smooth(0, 1.45, a)) : mix(q[1], q[2], smooth(1.6, 2.9, a));
       return [xc + (c > 0 ? (q[3] - xc) * Math.pow(c, e) : -(xc - q[5]) * Math.pow(-c, e)), y, q[4] * kiefer * zw * Math.pow(max(0, s), e)]; })); });
-    KF.forEach(f => { const p = K[f[0]][f[1]], nase = f[0] >= 7 && f[0] <= 9 && f[1] < 2 ? (w ? 0.84 : 1) * V.nase : 1; p[0] += f[2] * nase; p[2] += f[3]; });
+    KF.forEach(f => { const p = K[f[0]][f[1]], nase = f[0] >= 7 && f[0] <= 9 && f[1] < 2 ? (w ? 0.84 : 1) * V.nase : 1; p[0] += f[2] * nase; p[2] += f[3]; p[1] += f[4] || 0; });
     const raus = (p, d) => { const x = p[0] + 0.012, y = p[1] - 0.145, z = p[2], l = sqrt(x * x + y * y + z * z) || 1; return [p[0] + x / l * d, p[1] + y / l * d, p[2] + z / l * d]; };
-    if (bart) for (let r = 1; r < 8; r++) for (let j = 0; j < 7; j++) { const drin = r <= 3 ? j < 6 : r <= 6 ? j > 1 && j < 6 : false; if (drin || r === 7 && j < 2 || r === 6 && j < 2 && false) { K[r][j] = raus(K[r][j], r === 7 ? 0.002 : 0.006); } }
+    if (bart) for (let r = 1; r < 8; r++) for (let j = 0; j < 7; j++) { const drin = r <= 3 ? j < 7 : r <= 6 ? j > 1 && j < 7 : false; if (drin) K[r][j] = raus(K[r][j], j === 6 || r === 1 ? 0.002 : r === 6 ? 0.0025 : 0.005); }
     const ab = p => [xo + p[0] * hs, D.kinn + p[1] * hs, p[2] * hs], alle = R => R.map(r => r.map(ab)), WK = [KOPF, 1];
     const an = (j, t) => { const r = min(14, Math.floor(t)), k = t - r, a = K[r][j], b = K[r + 1][j]; return [mix(a[0], b[0], k), mix(a[1], b[1], k), mix(a[2], b[2], k)]; };
     // Haaransatz je Spalte (Reihe) und Dicke
     const HL = {kurz:[12.9, 12.85, 12.7, 12.4, 11.7, 9.2, 11.2, 6.4, 3.0, 2.6], zopf:[13.1, 13.0, 12.75, 12.3, 11.5, 9.8, 11.3, 6.0, 3.2, 2.8], dutt:[13.1, 13.0, 12.75, 12.3, 11.5, 9.8, 11.3, 6.0, 3.2, 2.8], lang:[13.1, 12.9, 12.5, 12.0, 11.2, 9.0, 8.0, 6.0, 5.0, 5.0]}[fr] || null;
     const haut = (r, s) => {
       if (HL && !glatze) { const g = min(HL[s], HL[s + 1]), g2 = max(HL[s], HL[s + 1]); if (r >= g2 + 0.05 && r >= g) return null; }
-      if (bart && ((r >= 1 && r <= 2 && s < 5) || (r >= 3 && r <= 5 && s >= 2 && s < 5) || (r === 3 && s < 2) || (r === 6 && s < 5))) return S.bart;
-      if (r === 4 && s < 2 || r === 5 && s < 2) return S.lippe; return S.haut;
+      if (bart && ((r >= 1 && r <= 2 && s < 6) || (r === 3 && s < 6) || (r >= 4 && r <= 6 && s >= 2 && s < 6 && !(r === 6 && s > 2 && s < 5)) || (r === 6 || r === 5) && s < 2 || r > 6 && r < 10 && s === 5 && !glatze)) return S.bart;
+      if ((r === 4 || r === 5) && s < 2) return S.lippe; return S.haut;
     };
     const ao = (r, s) => (r === 0 ? 0.62 : r === 1 && s < 7 ? 0.86 : 1) * (r === 10 && (s === 2 || s === 1) ? 0.84 : 1) * (r === 7 && s < 3 ? 0.9 : 1) * (r === 5 && s < 3 ? 0.72 : 1);
     const KA = alle(K); beide(m => N.gitter(KA, KA.map(() => WK), haut, {m, ao, gr:20}));
     // Hals
     const HW = [0, 32, 62, 90, 122, 152, 180].map(x => x * G2R), hr = w ? 0.90 : 1, dh = 0.7 + 0.3 * D.br, rg = (y, cx, f, b, z) => HW.map(q => { const c = cos(q); return [cx + (c > 0 ? f : b) * c * hr * dh, y, z * sin(q) * hr * dh]; });
-    const HP = [rg(1.435, -0.022, 0.060, 0.060, 0.062), rg(1.475, -0.020, 0.054, 0.055, 0.055), rg(1.515, -0.014, 0.051, 0.054, 0.053), rg(D.kinn + 0.055, -0.006, 0.040, 0.056, 0.053)];
+    const HP = [rg(1.435, -0.022, 0.050, 0.040, 0.050), rg(1.475, -0.018, 0.053, 0.050, 0.053), rg(1.515, -0.014, 0.051, 0.054, 0.053), rg(D.kinn + 0.055, -0.006, 0.040, 0.056, 0.053)];
     beide(m => N.gitter(HP, [[BRUST, 0.75, HALS, 0.25], [HALS, 0.8, BRUST, 0.2], [HALS, 0.5, KOPF, 0.5], WK], S.haut, {m, gr:21, ao:r => r === 0 ? 0.6 : r === 1 ? 0.8 : r === 2 ? 0.74 : 0.6}));
     // Augen, Brauen
     beide(m => {
       const x = 0.0800, y = 0.1185, z = 0.0318, f = (dy, dz, dx) => ab([x + (dx || 0) - abs(dz) * (dz > 0 ? 0.42 : 0.10), y + dy, z + dz]), auf = V.auge;
       const li = [f(-0.001, -0.0145), f(0.0045 * auf, -0.008, 0.0012), f(0.0062 * auf, 0.001, 0.0016), f(0.0046 * auf, 0.009, 0.0012), f(0.0010, 0.0148)], un = [li[0], f(-0.0045 * auf, -0.007, 0.0010), f(-0.0055 * auf, 0.001, 0.0014), f(-0.0040 * auf, 0.009, 0.0010), li[4]], mi = [li[0], f(0, -0.0065, 0.0028), f(0.0002, 0.001, 0.0036), f(0.0004, 0.008, 0.0026), li[4]];
       N.gitter([un, mi, li], [WK, WK, WK], S.weiss, {m, gr:22});
-      const ir = [0, 1, 2, 3, 4, 5].map(k => { const a = k / 6 * 2 * PI + 0.5; return f(0.0004 + 0.0052 * sin(a), 0.0005 - 0.0056 * cos(a), 0.0042); }), ic = ir.map(() => f(0.0004, 0.0005, 0.0052)); N.gitter([ir, ic], [WK, WK], S.iris, {zu:true, m, gr:23});
+      const ir = [0, 1, 2, 3, 4, 5].map(k => { const a = k / 6 * 2 * PI + 0.5; return f(0.0004 + 0.0056 * sin(a), 0.0005 - 0.0060 * cos(a), 0.0042); }), ic = ir.map(() => f(0.0004, 0.0005, 0.0052)); N.gitter([ir, ic], [WK, WK], S.iris, {zu:true, um:true, m, gr:23});
       const lo = li.map((a, k) => [a[0] + 0.0012 + (k === 2 ? 0.0006 : 0), a[1] + (k === 4 ? 0.0008 : 0.0030) * hs, a[2] + (k === 4 ? 0.0022 : 0)]), lu = li.map(a => [a[0] + 0.0026, a[1] - 0.0004, a[2]]); N.gitter([lu, lo], [WK, WK], S.lid, {m, gr:24});
       const bz = [0.0125, 0.024, 0.036, 0.0485], by = w ? [0.1375, 0.1415, 0.1425, 0.1375] : [0.1365, 0.1395, 0.1405, 0.1365], bh = (w ? 0.0036 : 0.0056) * V.braue, bx = v => { const q = mix(0.0905, 0.096, clamp((v - 0.118) / 0.016, 0, 1)); return q; };
       const br = d => bz.map((v, k) => ab([-0.006 + (bx(by[k]) + 0.006 + 0.002) * Math.pow(1 - Math.pow(v / 0.074, 2.4), 1 / 2.4) + 0.0032, by[k] + d * (k === 3 ? 0.4 : k === 0 ? 0.85 : 1), v])); N.gitter([br(-bh / 2), br(bh / 2)], [WK, WK], S.braue, {m, gr:25});
@@ -274,7 +274,7 @@
     // Haar
     if (HL) {
       const dick = fr === 'kurz' ? [0.004, 0.0095, 0.0125, 0.0150, 0.0160, 0.0150] : [0.004, 0.0085, 0.010, 0.0115, 0.012, 0.012], TT = [0, 9.6, 12, 13.1, 14.1, 15], grenze = hut ? 2 : 5, H = [[], [], [], [], [], [], []];
-      for (let j = 0; j < 10; j++) { const t0 = HL[j]; H[0].push(ab(raus(an(j, max(0, t0 - 0.25)), -0.002))); for (let k = 0; k < 6; k++) { const t = max(TT[k], t0 + (15 - t0) * k * 0.09), vorn = fr === 'kurz' && j < 4 && k > 0 && k < 5 ? 0.004 : 0; H[k + 1].push(ab(raus(an(j, t), dick[k] + vorn))); } }
+      for (let j = 0; j < 10; j++) { const t0 = HL[j]; H[0].push(ab(raus(an(j, max(0, t0 - 0.25)), -0.002))); for (let k = 0; k < 6; k++) { const t = max(TT[k], t0 + (15 - t0) * k * 0.09), vorn = fr === 'kurz' && j < 4 && k > 0 && k < 5 ? 0.004 : 0; H[k + 1].push(ab(raus(an(j, t), dick[k] * (hut ? 0.45 : 1) + (hut ? 0 : vorn)))); } }
       beide(m => N.gitter(H, H.map(() => WK), (r, s) => r > grenze ? null : S.haar, {m, gr:27, ao:r => r === 0 ? 0.55 : r === 1 ? 0.8 : 1}));
       if (fr === 'zopf' || fr === 'dutt') {
         const W8 = [0, 1, 2, 3, 4, 5].map(k => k / 6 * 2 * PI);
@@ -286,7 +286,7 @@
         const q = [5, 6, 7, 8, 9], re = (y, f, d) => q.map(j => { const a = KW[j]; return [-0.010 + (cos(a) > 0 ? 0.080 : 0.100) * cos(a) * f, y, 0.082 * sin(a) * f + d]; }), L = [q.map(j => raus(an(j, 11.2), 0.0135)), re(0.10, 1.0, 0.004), re(0.045, 0.98, 0.004), re(-0.015, 1.0, 0.004), re(-0.040, 0.90, 0), re(-0.030, 0.74, 0), re(0.05, 0.74, 0)].map(r => r.map(ab));
         beide(m => N.gitter(L, [WK, WK, [KOPF, 0.85, HALS, 0.15], [KOPF, 0.4, HALS, 0.3, BRUST, 0.3], [KOPF, 0.35, HALS, 0.3, BRUST, 0.35], [KOPF, 0.35, HALS, 0.3, BRUST, 0.35], WK], S.haar, {m, um:true, gr:27, ao:r => r > 4 ? 0.5 : r === 4 ? 0.75 : 1}));
         // Kante vorne schließen
-        const e = L.map(r => r[0]), i2 = e.map(a => [a[0] - 0.012, a[1], a[2] - 0.016 * hs]); beide(m => N.gitter([e.slice(0, 5), i2.slice(0, 5)], [[KOPF, 1], [KOPF, 1]].map(() => [WK, WK, WK, [KOPF, 0.5, HALS, 0.5], [KOPF, 0.4, HALS, 0.3, BRUST, 0.3]]), S.haar, {m, gr:29, ao:() => 0.8}));
+        const e = L.map(r => r[0]), i2 = e.map((a, k) => [a[0] - 0.012, a[1], a[2] - [0.012, 0.016, 0.026, 0.036, 0.030, 0, 0][k] * hs]); beide(m => N.gitter([e.slice(0, 5), i2.slice(0, 5)], [[KOPF, 1], [KOPF, 1]].map(() => [WK, WK, WK, [KOPF, 0.5, HALS, 0.5], [KOPF, 0.4, HALS, 0.3, BRUST, 0.3]]), S.haar, {m, um:true, gr:29, ao:() => 0.8}));
       }
     }
     kopfschmuck(N, D, S, kd, ab, WK, K, raus, an);
@@ -315,15 +315,15 @@
       N.gitter([oval(0.162, 0.112, 0.110, 0.092, 0.004), oval(0.200, 0.106, 0.106, 0.089, 0.003), oval(0.235, 0.086, 0.090, 0.075), oval(0.260, 0.050, 0.056, 0.045), oval(0.268, 0, 0, 0)], [WK, WK, WK, WK, WK], S.helm, {m, gr:36});
     });
     if (kd === 'kappe') beide(m => {
-      N.gitter([oval(0.150, 0.094, 0.100, 0.078, 0.006), oval(0.153, 0.101, 0.106, 0.0835, 0.006), oval(0.196, 0.100, 0.102, 0.084, 0.004), oval(0.228, 0.070, 0.078, 0.063), oval(0.244, 0, 0, 0)], WK5(WK), r => r ? S.kappe : S.kante, {m, gr:35});
-      const s = [[0, 0], [0.032, 0.006], [0.060, 0.026], [0.079, 0.056]], P = [s.map(q => ab([-0.008 + 0.101 * cos(Math.asin(q[0] / 0.0835)), 0.158 - q[1] * 0.1, q[0]])), s.map(q => ab([0.168 - q[1] * 1.35, 0.146 - q[1] * 0.25, q[0] * 0.98]))], t = P.map(r => r.map(a => [a[0], a[1] - 0.005, a[2]]));
+      N.gitter([oval(0.148, 0.098, 0.103, 0.081, 0.006), oval(0.151, 0.109, 0.110, 0.090, 0.006), oval(0.198, 0.103, 0.104, 0.086, 0.004), oval(0.230, 0.070, 0.078, 0.063), oval(0.241, 0, 0, 0)], WK5(WK), r => r ? S.kappe : S.kante, {m, gr:35});
+      const s = [[0, 0], [0.032, 0.006], [0.060, 0.026], [0.085, 0.056]], P = [s.map(q => ab([-0.008 + 0.109 * cos(Math.asin(q[0] / 0.090)), 0.157 - q[1] * 0.1, q[0]])), s.map(q => ab([0.168 - q[1] * 1.35, 0.146 - q[1] * 0.25, q[0] * 0.98]))], t = P.map(r => r.map(a => [a[0], a[1] - 0.005, a[2]]));
       N.gitter([t[0], t[1], P[1], P[0]], [WK, WK, WK, WK], S.schirm, {m, gr:37});
     });
     if (kd === 'uniformkappe') beide(m => {
-      N.gitter([oval(0.150, 0.094, 0.100, 0.078, 0.006), oval(0.153, 0.101, 0.106, 0.083, 0.006), oval(0.182, 0.103, 0.107, 0.085, 0.008)], [WK, WK, WK], r => r ? S.band : S.kante, {m, gr:35});
-      N.gitter([oval(0.182, 0.104, 0.108, 0.086, 0.008), oval(0.190, 0.105, 0.109, 0.087, 0.008)], [WK, WK], S.gold, {m, gr:38});
-      N.gitter([oval(0.190, 0.105, 0.109, 0.087, 0.008), oval(0.222, 0.128, 0.126, 0.112, 0.016), oval(0.236, 0.118, 0.116, 0.102, 0.016), oval(0.246, 0, 0, 0)], [WK, WK, WK, WK], S.kappe, {m, gr:36});
-      const s = [[0, 0], [0.034, 0.006], [0.062, 0.026], [0.080, 0.060]], P = [s.map(q => ab([-0.008 + 0.102 * cos(Math.asin(min(1, q[0] / 0.083))), 0.160 - q[1] * 0.1, q[0]])), s.map(q => ab([0.150 - q[1] * 1.1, 0.136 - q[1] * 0.05, q[0]]))], t = P.map(r => r.map(a => [a[0], a[1] - 0.004, a[2]]));
+      N.gitter([oval(0.148, 0.098, 0.103, 0.081, 0.006), oval(0.151, 0.109, 0.110, 0.090, 0.006), oval(0.182, 0.106, 0.108, 0.088, 0.008)], [WK, WK, WK], r => r ? S.band : S.kante, {m, gr:35});
+      N.gitter([oval(0.182, 0.107, 0.109, 0.089, 0.008), oval(0.190, 0.108, 0.110, 0.090, 0.008)], [WK, WK], S.gold, {m, gr:38});
+      N.gitter([oval(0.190, 0.108, 0.110, 0.090, 0.008), oval(0.222, 0.128, 0.126, 0.112, 0.016), oval(0.236, 0.118, 0.116, 0.102, 0.016), oval(0.246, 0, 0, 0)], [WK, WK, WK, WK], S.kappe, {m, gr:36});
+      const s = [[0, 0], [0.034, 0.006], [0.062, 0.026], [0.086, 0.060]], P = [s.map(q => ab([-0.008 + 0.109 * cos(Math.asin(min(1, q[0] / 0.090))), 0.159 - q[1] * 0.1, q[0]])), s.map(q => ab([0.150 - q[1] * 1.1, 0.136 - q[1] * 0.05, q[0]]))], t = P.map(r => r.map(a => [a[0], a[1] - 0.004, a[2]]));
       N.gitter([t[0], t[1], P[1], P[0]], [WK, WK, WK, WK], S.schirm, {m, gr:37});
     });
   }
@@ -333,9 +333,9 @@
   function bauKoerper(def, D) {
     const u = !!def.uniform, rnd = kit.rng('figur' + (def.id || '') + (def.h || '')), pick = a => a[Math.floor(rnd() * a.length) % a.length]; D.uni = u;
     D.var = {kiefer:0.97 + rnd() * 0.08, kopfB:0.98 + rnd() * 0.05, nase:0.88 + rnd() * 0.28, auge:0.95 + rnd() * 0.15, braue:0.85 + rnd() * 0.4};
-    const haut = def.skin != null ? def.skin : 0xc68642, haar = def.hair != null ? def.hair : 0x2b1b12, jacke = u ? 0x1a2338 : pick([0x2b3442, 0x333a44, 0x2a3a4a, 0x3a3f42]), hose = u ? 0x1a2338 : pick([0x2c3442, 0x34393f, 0x3b3d3c, 0x2a3038]), lang = u || (def.jacke != null ? !!def.jacke : rnd() > 0.35), hd = u ? haut : pick([0x8b9298, 0xb59b6c, 0x71797f, 0x9aa0a4]);
+    const bart = !!def.bart, haut = def.skin != null ? def.skin : 0xc68642, haar = def.hair != null ? def.hair : 0x2b1b12, jacke = u ? 0x1a2338 : pick([0x2b3442, 0x333a44, 0x2a3a4a, 0x3a3f42]), hose = u ? 0x1a2338 : pick([0x2c3442, 0x34393f, 0x3b3d3c, 0x2a3038]), lang = u || (def.jacke != null ? !!def.jacke : rnd() > 0.35), hd = u ? haut : pick([0x8b9298, 0xb59b6c, 0x71797f, 0x9aa0a4]);
     const vest = def.vest || '#FFD60A', S = {
-      haut:stil(haut, 'skin'), ohrI:stil(haut, 'skin', 0, 0.62), lippe:stil(mischHex(haut, 0xa8453f, D.w ? 0.42 : 0.26), 'skin'), bart:stil(haar, 'fabric', 0, 1.1), haar:stil(haar, 'plastic', 0), braue:stil(mischHex(haar, 0x1a120c, 0.35), 'fabric', 0), weiss:stil(0xf1efea, 'skin'), iris:stil(pick([0x2e1c10, 0x2e1c10, 0x3a5a70, 0x4a4a2a]), 'gloss', 0), lid:stil(mischHex(haut, 0x140c08, 0.80), 'skin'),
+      haut:stil(haut, 'skin'), ohrI:stil(haut, 'skin', 0, 0.62), lippe:stil(mischHex(haut, 0xa8453f, bart ? 0.40 : D.w ? 0.36 : 0.24), 'skin'), bart:stil(haar, 'fabric', 0, 1.1), haar:stil(haar, 'plastic', 0), braue:stil(mischHex(haar, 0x1a120c, 0.35), 'fabric', 0), weiss:stil(0xd9d5cd, 'skin'), iris:stil(pick([0x2e1c10, 0x2e1c10, 0x3a5a70, 0x4a4a2a]), 'gloss', 0), lid:stil(mischHex(haut, 0x140c08, 0.80), 'skin'),
       weste:u ? stil(jacke, 'fabric', 0) : stil(vest, 'fabric', 0.10), kante:u ? stil(jacke, 'fabric', 0, 0.6) : stil(mischHex(new THREE.Color(vest).getHex(), 0x1c2126, 0.72), 'fabric', 0), kragen:u ? stil(jacke, 'fabric', 0, 1.15) : stil(vest, 'fabric', 0.06, 0.86), refl:stil(0xd6dce0, 'plastic', 0.10), reiss:stil(0x2a2f34, 'plastic', 0), krawatte:stil(0x11151d, 'fabric', 0), hemd:stil(0xeef1f4, 'fabric', 0.04),
       unten:u ? stil(0xeef1f4, 'fabric', 0.04) : stil(jacke, 'fabric', 0, 1.1), jacke:stil(jacke, 'fabric', 0), jackeD:stil(jacke, 'fabric', 0, 0.75), innen:stil(0x14171b, 'fabric', 0), gold:stil(0xe2b94a, 'metal', 0.05), hose:stil(hose, 'fabric'), hoseD:stil(hose, 'fabric', 0, 0.8), knie:u ? stil(hose, 'fabric') : stil(hose, 'fabric', 0, 0.72),
       schuh:stil(u ? 0x14161a : 0x23272b, u ? 'gloss' : 'plastic'), sohle:stil(u ? 0x101114 : 0x3a3f44, 'rubber'), hand:stil(hd, u ? 'skin' : 'fabric', 0), handschuh:!u, lang, stehkragen:u || lang,
@@ -350,7 +350,7 @@
      Last: 1 = liegt fest bei x y z. Füße je 8, Hände je 16 Werte */
   const PX = 0, PY = 1, PZ = 2, PG = 3, PN = 4, PR = 5, BN = 6, BG = 7, BR = 8, LX = 9, LY = 10, LZ = 11, LR = 12, KG = 13, KO = 14, FU = 18, HA = 34, NZ = 66;
   const feld = () => new Float64Array(NZ), ZA = feld(), ZB = feld(), ZW = feld(), Z0 = feld();
-  const R = new Float64Array(9 * NB), T = new Float64Array(3 * NB), M1 = new Float64Array(9), H1 = new Float64Array(16), H2 = new Float64Array(16), H3 = new Float64Array(16), SO = new Float64Array(3), QA = new Float64Array(4), QB = new Float64Array(4);
+  const R = new Float64Array(9 * NB + 9), T = new Float64Array(3 * NB), M1 = new Float64Array(9), H1 = new Float64Array(16), H2 = new Float64Array(16), H3 = new Float64Array(16), SO = new Float64Array(3), QA = new Float64Array(4), QB = new Float64Array(4);
 
   // Drehung aus Gieren (nach links positiv), Heben (vorne hoch positiv), Rollen. Spaltenweise
   function rot(a, o, g, h, r) {
@@ -399,16 +399,22 @@
   }
   const setzT = (i, x, y, z) => { T[i * 3] = x; T[i * 3 + 1] = y; T[i * 3 + 2] = z; };
 
+  const FERSE = -0.083, BALLEN = 0.125, BALLY = 0.022; // Drehpunkte der Sohle
+  const zehW = (h, fl) => h < 0 ? h * (1 - fl) + min(0, h + 1.15) * fl : h;
+  // Tiefster Punkt der Sohle über dem Boden für Neigung h (in m bei 1.76 m Größe)
+  function tiefP(h, fl) {
+    const q = sin(h), c = cos(h); if (h >= 0) return 0; const z = zehW(h, fl), a = BALLY - BALLY * cos(z) + 0.080 * sin(z); return min(0, a, BALLY - 0.21 * q - BALLY * c);
+  }
   function bein(D, Z, sd) {
-    const b = D.b, s = D.s, sg = sd ? 1 : -1, n = sd * NS, o = FU + sd * 8, gier = -sg * Z[o + 4], h = Z[o + 3], piv = (h > 0 ? -0.07 : 0.125) * s, c = cos(gier), q = sin(gier), ch = cos(h), sh = sin(h);
+    const b = D.b, s = D.s, sg = sd ? 1 : -1, n = sd * NS, o = FU + sd * 8, gier = -sg * Z[o + 4], h = Z[o + 3], piv = (h > 0 ? FERSE : BALLEN) * s, py = h > 0 ? 0 : BALLY * s, c = cos(gier), q = sin(gier), ch = cos(h), sh = sin(h);
     // Knöchel aus Sohle: bei Zehen hoch dreht der Fuß um die Ferse, bei Ferse hoch um den Ballen
-    const kx = -piv, ky = D.knoechel * s, ax = piv + kx * ch - ky * sh, ay = kx * sh + ky * ch, wx = Z[o] + ax * c, wy = Z[o + 1] + ay, wz = sg * Z[o + 2] - ax * q;
+    const kx = -piv, ky = D.knoechel * s - py, ax = piv + kx * ch - ky * sh, ay = py + kx * sh + ky * ch, wx = Z[o] + ax * c, wy = Z[o + 1] + ay, wz = sg * Z[o + 2] - ax * q;
     ort(b, OSB + n, BECKEN); const hi = (OSB + n) * 3, sp = gier * 0.8 - sg * Z[o + 5] + Z[PG] * 0.3;
     zwei(T[hi], T[hi + 1], T[hi + 2], wx, wy, wz, D.l3 * s, D.l4 * s, cos(sp), Z[o + 7], -sin(sp), true);
     rahmen(OSB + n, 0, K[3], K[4], K[5], K[9], K[10], K[11]); setzT(OSA + n, T[hi], T[hi + 1], T[hi + 2]); halb(OSA + n, BECKEN, OSB + n);
     let mx = K[3] + K[6], my = K[4] + K[7], mz = K[5] + K[8]; const l = sqrt(mx * mx + my * my + mz * mz) || 1, f = (1 - l * l / 4) * 0.016 * s; rahmen(KNIE + n, 0, mx / l, my / l, mz / l, K[9], K[10], K[11]);
     setzT(KNIE + n, K[0] + K[12] * f, K[1] + K[13] * f, K[2] + K[14] * f); rahmen(USB + n, 0, K[6], K[7], K[8], K[9], K[10], K[11]); setzT(USB + n, K[0], K[1], K[2]);
-    rot(R, (FUSS + n) * 9, gier, h, 0); setzT(FUSS + n, K[15], K[16], K[17]); ort(b, ZEHE + n, FUSS + n); rot(R, (ZEHE + n) * 9, gier, h < 0 ? h * (1 - Z[o + 6]) + min(0, h + 1.15) * Z[o + 6] : h, 0);
+    rot(R, (FUSS + n) * 9, gier, h, 0); setzT(FUSS + n, K[15], K[16], K[17]); ort(b, ZEHE + n, FUSS + n); rot(R, (ZEHE + n) * 9, gier, zehW(h, Z[o + 6]), 0);
   }
 
   // Hand H (Raum von root): 0 Griff, 3 Finger, 6 Daumenseite, 9 Ellbogen, 12 Faust, 13 Zeigefinger, 14 Daumen
@@ -510,13 +516,14 @@
     fluegel(Z, D, o, t) { grund(Z, D); ruhe(Z, D, t, 0.6); schau(Z, D, t, 0.35, 0.06); hand(Z, D, 1, 1, 0.045, 2.02, 0.215 + 0.008 * sin(t * 0.9), 1, 0, 0, 0, 1, 0, 1, 1, 1, 0.1, -0.2, 1); stock(Z, 1, 0.06, 1, 0.0, 0.12, 1, 0.02); },
     pult(Z, D, o, t) {
       grund(Z, D); ruhe(Z, D, t, 0.5); Z[BN] += 0.06; const s = D.s, v = 0.5 + 0.5 * sin(t * 0.55 + D.ph), m = sin(t * 1.1 + D.ph); blickW(Z, 0.25 * sin(t * 0.4 + D.ph), mix(-0.75, -0.12, smooth(0.35, 0.75, v)));
-      hand(Z, D, 0, 0, 0.41, 1.085 / s, 0.17, 0.92, -0.30, -0.18, 0.05, 0.15, -1, 0.26, 0.15, 0.1); hand(Z, D, 1, 0, 0.41 + 0.05 * m, (1.155 - 0.015 * m * m) / s, 0.17, 0.80, -0.55, -0.12, 0.25, 0.35, -0.95, 0.72, 0.7, 0.8);
+      hand(Z, D, 0, 0, 0.41, (1.074 + 0.021 * s) / s, 0.17, 0.92, -0.30, -0.18, 0.05, 0.15, -1, 0.26, 0.15, 0.1); hand(Z, D, 1, 0, 0.41 + 0.05 * m, (1.155 - 0.015 * m * m) / s, 0.17, 0.80, -0.55, -0.12, 0.25, 0.35, -0.95, 0.72, 0.7, 0.8);
     },
-    fahren(Z, D, o, t) { sitzen(Z, D, o, t); const l = clamp(o.lenk || 0, -1, 1); kranz(Z, D, o, 0, -1.10, l); kranz(Z, D, o, 1, 1.10, l); blickW(Z, 0.45 * l + 0.10 * sin(t * 0.5 + D.ph), -0.10 + 0.02 * sin(t * 1.3)); Z[BR] += 0.05 * l; },
+    fahren(Z, D, o, t) { sitzen(Z, D, o, t); const l = clamp(o.lenk || 0, -1, 1); kranz(Z, D, o, 0, -1.10, l); kranz(Z, D, o, 1, 1.10, l); blickW(Z, 0.45 * l + 0.10 * sin(t * 0.5 + D.ph), -0.10 + 0.02 * sin(t * 1.3)); Z[BR] += 0.05 * l; lehnen(Z, D); },
     stapler(Z, D, o, t) {
       sitzen(Z, D, o, t); const l = clamp(o.lenk || 0, -1, 1), h = (o.sitz == null ? 0.95 : o.sitz) / D.s, m = sin(t * 0.9 + D.ph); kranz(Z, D, o, 0, -0.75, l); blickW(Z, 0.35 * l + 0.10 * sin(t * 0.5), 0.02 + 0.14 * sin(t * 0.6 + D.ph));
-      hand(Z, D, 1, 0, 0.36 + 0.03 * m, h + 0.30 - 0.008 * m, 0.27, 0.86, -0.42, -0.10, 0.20, 0.40, -0.90, 0.75, 0.7, 0.8);
+      const b = o.hebel, s = D.s; hand(Z, D, 1, 0, (b ? b[0] / s - 0.01 : 0.36) + 0.02 * m, (b ? b[1] / s + 0.035 : h + 0.30) - 0.008 * m, b ? b[2] / s : 0.27, 0.86, -0.42, -0.10, 0.20, 0.40, -0.90, 0.75, 0.7, 0.8); lehnen(Z, D);
     },
+    mitfahren(Z, D, o, t) { sitzen(Z, D, o, t); schau(Z, D, t, 0.5); const h = (o.sitz == null ? 0.95 : o.sitz) / D.s; for (let i = 0; i < 2; i++) hand(Z, D, i, 0, 0.30, h + 0.185, 0.10, 0.90, -0.10, -0.25, 0.10, 0.10, -1, 0.15, 0.12, 0.1); },
     knien(Z, D, o, t) {
       grund(Z, D); const s = D.s, m = sin(t * 1.7 + D.ph), n = sin(t * 1.7 + D.ph + 1.9); Z[PY] = -0.438 * s; Z[PX] = 0.01 * s; Z[PN] = 0.14; Z[BN] = 0.36 + 0.02 * m; fuss(Z, D, 0, 0.33, 0.12, 0, 0.1, 0.08); fuss(Z, D, 1, -0.50, 0.11, -1.15, 0.02, 0, 1); blickW(Z, 0, -0.95);
       hand(Z, D, 0, 0, 0.47 + 0.02 * m, 0.33 + 0.02 * n, 0.09, 0.70, -0.70, -0.12, 0.62, 0.62, -0.48, 0.45, 0.35, 0.4); hand(Z, D, 1, 0, 0.45 + 0.03 * n, 0.30 + 0.03 * m, 0.09, 0.70, -0.70, -0.12, 0.62, 0.62, -0.48, 0.50, 0.40, 0.5);
@@ -531,17 +538,17 @@
     },
     tragen(Z, D, o, t) { grund(Z, D); ruhe(Z, D, t, 0.4); Z[PN] -= 0.03; Z[BN] -= 0.07; schau(Z, D, t, 0.25, -0.08); halten(Z, D, 1, LAST[0], LAST[1]); },
     heben(Z, D, o) {
-      const k = clamp(o.k || 0, 0, 1), s = D.s, d = k < 0.45 ? auf(0, 0.42, k) : 1 - auf(0.50, 0.92, k), h = auf(0.50, 0.94, k), bx = 0.45, by = 0.165 / s; grund(Z, D); buecken(Z, D, d); Z[PN] -= 0.03 * h; Z[BN] -= 0.07 * h; blickW(Z, 0, mix(-0.04, -0.75, max(d, 1 - h) * smooth(0, 0.25, k)));
+      const k = D.k, s = D.s, d = k < 0.45 ? auf(0, 0.42, k) : 1 - auf(0.50, 0.92, k), h = auf(0.50, 0.94, k), bx = 0.45, by = 0.165 / s; grund(Z, D); buecken(Z, D, d); Z[PN] -= 0.03 * h; Z[BN] -= 0.07 * h; blickW(Z, 0, mix(-0.04, -0.75, max(d, 1 - h) * smooth(0, 0.25, k)));
       const x = mix(bx, LAST[0], h) + 0.03 * sin(PI * h), y = mix(by, LAST[1], h); halten(Z, D, 0, x, y); if (k < 0.42) { greif(Z, D, auf(0.04, 0.42, k)); }
       if (k > 0.94) halten(Z, D, 0, LAST[0], LAST[1]); Z[KG] = k < 0.46 ? 1 : 0; Z[KO] = bx * s; Z[KO + 1] = by * s; Z[KO + 2] = 0;
     },
     ablegen(Z, D, o) {
-      const k = clamp(o.k || 0, 0, 1), s = D.s, hh = (o.hr ? o.hr[1] : 0.8) / s, zx = o.hr && o.hr[0] > 0.2 ? clamp(o.hr[0] / s, 0.36, 0.62) : 0.52, by = hh + 0.165 / s, e = auf(0.06, 0.52, k), f = auf(0.62, 1, k), tief = smooth(1.02, 0.18, by), d = tief * (k < 0.57 ? e : 1 - f);
+      const k = D.k, s = D.s, hh = (o.hr ? o.hr[1] : 0.8) / s, zx = o.hr && o.hr[0] > 0.2 ? clamp(o.hr[0] / s, 0.36, 0.62) : 0.52, by = hh + 0.165 / s, e = auf(0.06, 0.52, k), f = auf(0.62, 1, k), tief = smooth(1.02, 0.18, by), d = tief * (k < 0.57 ? e : 1 - f);
       grund(Z, D); buecken(Z, D, d); Z[PN] += -0.03 * (1 - e) + 0.10 * (e - f) * (1 - tief); Z[BN] += -0.07 * (1 - e) + 0.10 * (e - f) * (1 - tief); blickW(Z, 0, mix(-0.10, -0.70, e * (1 - f)));
       halten(Z, D, 0, mix(LAST[0], zx, e), mix(LAST[1], by, e) + 0.05 * sin(PI * e)); if (k > 0.62) greif(Z, D, 1 - f); Z[KG] = k > 0.57 ? 1 : 0; Z[KO] = zx * s; Z[KO + 1] = by * s; Z[KO + 2] = 0;
     },
     riegel(Z, D, o) {
-      const k = clamp(o.k || 0, 0, 1), d = k < 0.5 ? auf(0, 0.36, k) : 1 - auf(0.66, 1, k), q = auf(0.42, 0.62, k), w = q * PI / 2; grund(Z, D); buecken(Z, D, d); fuss(Z, D, 0, mix(0.012, 0.16, d), mix(0.105, 0.13, d), 0, 0.14, 0.05); fuss(Z, D, 1, mix(-0.012, -0.20, d), mix(0.105, 0.13, d), -0.55 * d, 0.1, 0.05); blickW(Z, 0, mix(-0.04, -0.95, d));
+      const k = D.k, d = k < 0.5 ? auf(0, 0.36, k) : 1 - auf(0.66, 1, k), q = auf(0.42, 0.62, k), w = q * PI / 2; grund(Z, D); buecken(Z, D, d); fuss(Z, D, 0, mix(0.012, 0.16, d), mix(0.105, 0.13, d), 0, 0.14, 0.05); fuss(Z, D, 1, mix(-0.012, -0.20, d), mix(0.105, 0.13, d), -0.55 * d, 0.1, 0.05); blickW(Z, 0, mix(-0.04, -0.95, d));
       hand(Z, D, 1, 0, 0.53 - 0.12 * cos(w), 0.055 + 0.12 * sin(w), 0.07, mix(0.62, 0.45, q), mix(-0.75, -0.85, q), -0.15, mix(0.6, 0.75, q), 0.55, -0.55, 0.6, 0.5, 0.6); hand(Z, D, 0, 0, 0.30, 0.545, 0.12, 0.72, -0.62, 0.05, 0.10, 0.10, -1, 0.22, 0.2, 0.2); if (d < 1) greif(Z, D, d);
     },
     gurt(Z, D, o, t) {
@@ -549,14 +556,14 @@
       const y = mix(1.50, 1.06, p), x = mix(0.42, 0.36, p); hand(Z, D, 0, 0, x, y + 0.10, 0.012, 0.92, 0.10, -0.40, 0.06, 0.99, 0, 1, 1, 1, -0.4, -0.7, 0.6); hand(Z, D, 1, 0, x + 0.01, y - 0.02, 0.012, 0.92, 0.10, -0.40, 0.06, 0.99, 0, 1, 1, 1, -0.4, -0.7, 0.6);
     },
     netz(Z, D, o) {
-      const k = clamp(o.k || 0, 0, 1), h = auf(0, 0.24, k), r = auf(0.28, 0.84, k), a = k < 0.5 ? h : 1 - auf(0.86, 1, k); grund(Z, D); fuss(Z, D, 0, 0.012, 0.13, -0.32 * h * (1 - r)); fuss(Z, D, 1, -0.05, 0.13, -0.32 * h * (1 - r)); Z[PY] += 0.035 * D.s * h * (1 - r); Z[BN] += mix(-0.10 * h, 0.16 * a, r); Z[PN] += 0.08 * r * a; blickW(Z, 0, mix(-0.04, mix(0.62, -0.62, r), a));
+      const k = D.k, h = auf(0, 0.24, k), r = auf(0.28, 0.84, k), a = k < 0.5 ? h : 1 - auf(0.86, 1, k); grund(Z, D); fuss(Z, D, 0, 0.012, 0.13, -0.32 * h * (1 - r)); fuss(Z, D, 1, -0.05, 0.13, -0.32 * h * (1 - r)); Z[PY] += 0.035 * D.s * h * (1 - r); Z[BN] += mix(-0.10 * h, 0.16 * a, r); Z[PN] += 0.08 * r * a; blickW(Z, 0, mix(-0.04, mix(0.62, -0.62, r), a));
       const y = mix(2.03, 0.95, r), x = 0.36 + 0.12 * sin(PI * r) + 0.03 * r; for (let i = 0; i < 2; i++) hand(Z, D, i, 0, x, y, 0.25, mix(0.55, 0.92, r), mix(0.85, -0.25, r), -0.08, mix(-0.4, 0.1, r), mix(0.45, 0.55, r), -0.80, 0.9, 0.9, 0.9, -0.1, -0.5, 0.9); if (a < 1) greif(Z, D, a);
     },
     tanken(Z, D, o, t) {
       grund(Z, D); ruhe(Z, D, t, 0.6); blickW(Z, 0.10 * sin(t * 0.4 + D.ph), 0.48 + 0.08 * sin(t * 0.6)); hand(Z, D, 1, 0, 0.40, 1.34 + 0.006 * sin(t * 1.4), 0.19, 0.95, 0.20, -0.18, -0.15, 0.96, -0.1, 0.8, 0.5, 0.7); hand(Z, D, 0, 1, 0.26, 1.06, 0.09, 0.74, 0.05, -0.60, 0.05, 0.98, 0.05, 0.85, 0.85, 0.9);
     },
     pruefen(Z, D, o, t) {
-      const k = clamp(o.k || 0, 0, 1), a = smooth(0, 0.12, k) * smooth(1, 0.88, k), g = 0.72 * cos(k * PI) * (1), h = 0.26 * sin(k * PI * 5) - 0.02; grund(Z, D); ruhe(Z, D, t, 0.4); Z[PG] = 0.12 * g * a; Z[BG] = 0.24 * g * a; blickW(Z, g * a, h * a - 0.04); const dg = clamp(g, -0.8, 0.5);
+      const k = D.k, a = smooth(0, 0.12, k) * smooth(1, 0.88, k), g = 0.72 * cos(k * PI) * (1), h = 0.26 * sin(k * PI * 5) - 0.02; grund(Z, D); ruhe(Z, D, t, 0.4); Z[PG] = 0.12 * g * a; Z[BG] = 0.24 * g * a; blickW(Z, g * a, h * a - 0.04); const dg = clamp(g, -0.8, 0.5);
       const dx = cos(dg) * cos(h), dy = sin(h), dz = -sin(dg) * cos(h); hand(Z, D, 1, 0, 0.06 + dx * 0.44, 1.32 + dy * 0.44, 0.13 + dz * 0.44, dx, dy + 0.05, dz, -0.2, 0.75, -0.5, 0.75, 0, 0.5); if (a < 1) greif(Z, D, a, 1);
     },
     winken(Z, D, o, t) { grund(Z, D); ruhe(Z, D, t, 0.7); blickW(Z, 0, 0.02); const w = 0.38 * sin(t * 8.2), dx = 0.16, dy = cos(w), dout = sin(w); hand(Z, D, 1, 1, 0.08 + 0.335 * dx, 1.49 + 0.335 * dy, 0.375 + 0.335 * dout, dx, dy, dout, -0.05, 0.1, -1, 0.04, 0.0, -0.4, 0.05, -0.8, 0.6); },
@@ -566,8 +573,8 @@
     },
     daumen(Z, D, o, t) { grund(Z, D); ruhe(Z, D, t, 0.7); blickW(Z, 0, 0); hand(Z, D, 1, 1, 0.40, 1.27 + 0.008 * sin(t * 3), 0.15, 0.74, 0.06, -0.62, -0.05, 1, 0.02, 1, 1, -1, -0.5, -0.8, 0.5); }
   };
-  Object.assign(ANTEIL, {stehen:[1, 1], warten:[1, 1], tablet:[0, 1], klemmbrett:[0, 1], reden:[1, 0], headset:[0, 0], einwinken:[0, 0], stopp:[0, 0], fluegel:[1, 0], pult:[1, 1], schieben:[0, 0], tragen:[0, 0], hocken:[0, 0], heben:[0, 0], ablegen:[0, 0], riegel:[1, 1], gurt:[1, 1], netz:[1, 1], tanken:[1, 1], pruefen:[1, 0], winken:[1, 0], zeigen:[1, 0], daumen:[1, 0]});
-  const SITZT = {fahren:1, stapler:1, knien:1};
+  Object.assign(ANTEIL, {fahren:[0, 0], mitfahren:[0, 0], stapler:[0, 0], knien:[0, 0], stehen:[1, 1], warten:[1, 1], tablet:[0, 1], klemmbrett:[0, 1], reden:[1, 0], headset:[0, 0], einwinken:[0, 0], stopp:[0, 0], fluegel:[1, 0], pult:[1, 1], schieben:[0, 0], tragen:[0, 0], hocken:[0, 0], heben:[0, 0], ablegen:[0, 0], riegel:[1, 1], gurt:[1, 1], netz:[1, 1], tanken:[1, 1], pruefen:[1, 0], winken:[1, 0], zeigen:[1, 0], daumen:[1, 0]});
+  const SITZT = {fahren:1, mitfahren:1, stapler:1, knien:1};
 
   // Weg der Hände vom Hängen zum Ziel (a = 1)
   function greif(Z, D, a, nur) { for (let i = 0; i < 2; i++) { if (nur != null && i !== nur) continue; const o = HA + i * 16; for (let k = 0; k < 16; k++) H3[k] = Z[o + k]; haeng(Z, D, i, 0.03, 0.15, 0.22, 0.35); rumpfFK(D, Z); schulter(D, i); inRoot(D, Z, o, i, H1); if (H3[15] !== 0) { for (let k = 0; k < 16; k++) Z[o + k] = H3[k]; inRoot(D, Z, o, i, H2); } else { for (let k = 0; k < 16; k++) H2[k] = H3[k]; polAuto(H2, i); } mischHand(H1, H2, a, i); for (let k = 0; k < 16; k++) Z[o + k] = H1[k]; Z[o + 15] = 0; } }
@@ -585,13 +592,16 @@
   }
   function sitzen(Z, D, o, t) {
     grund(Z, D); const s = D.s, h = o.sitz == null ? 0.95 : o.sitz; Z[PY] = h + 0.112 * s - 0.93 * s; Z[PX] = -0.02 * s; Z[PN] = -0.16; Z[BN] = 0.16 + 0.008 * sin(t * 1.6 + D.ph);
-    fuss(Z, D, 0, 0.44, 0.12, 0.05, 0.10, 0.05, 0); fuss(Z, D, 1, 0.47, 0.10, 0.22, 0.06, 0, 0); Z[FU + 1] = Z[FU + 9] = h - 0.42;
+    if (o.dach != null) { const e = clamp(h + 0.548 * D.h + 0.025 - o.dach, 0, 0.12); Z[PN] += 3.2 * e; Z[BN] += 3.8 * e; } // große Leute machen sich unter dem Dach klein
+    fuss(Z, D, 0, 0.44, 0.12, 0.05, 0.10, 0.05, 0); fuss(Z, D, 1, 0.47, 0.10, 0.22, 0.06, 0, 0); Z[FU + 1] = Z[FU + 9] = max(0, h - 0.42);
   }
   // Hand am Lenkrad. al: Winkel ab oben nach rechts. Rad dreht mit lenk (links positiv)
   function kranz(Z, D, o, sd, al, l) {
     const s = D.s, h = o.sitz == null ? 0.95 : o.sitz, c = o.rad, r = (o.radR || 0.18) / s, w = o.radW == null ? 0.60 : o.radW, cw = cos(w), sw = sin(w), a = al - l * LENK, ca = cos(a), sa = sin(a), x = (c ? c[0] : 0.42 * s) / s, y = (c ? c[1] : h + 0.27 * s) / s, z = (c ? c[2] : 0) / s, g = sd ? 1 : -1, vz = sd ? -1 : 1;
     const tx = -sa * cw * vz, ty = -sa * sw * vz, tz = ca * vz; hand(Z, D, sd, 0, x + r * ca * cw, y + r * ca * sw, g * (z + r * sa), 0.90, 0.20, -0.25, tx, ty, g * tz, 0.92, 0.9, 0.85, -0.35, -0.75, 0.55);
   }
+  const G1P = new Float64Array(3), G2P = new Float64Array(3);
+  function lehnen(Z, D) { for (let k = 0; k < 3; k++) { G1P[k] = Z[HA + k]; G2P[k] = Z[HA + 16 + k]; } rumpfFK(D, Z); reichen(D, Z, G1P, G2P, 1, 1); } // Oberkörper kommt mit, wenn der Arm nicht reicht
   const LENK = 0.9;
 
   /* ---------- Gehen und Laufen ---------- */
@@ -612,7 +622,9 @@
       let p = p0 + i * 0.5; p -= Math.floor(p); if (!i) pl = p; const xr = -(1 - g.b) * C, x1 = g.x0 - g.b * C, u = (p - g.b) / (1 - g.b); let x, y = 0;
       if (p <= g.b) x = g.x0 - C * p; else { const u2 = u * u, u3 = u2 * u; x = (2 * u3 - 3 * u2 + 1) * x1 + (u3 - 2 * u2 + u) * xr + (-2 * u3 + 3 * u2) * g.x0 + (u3 - u2) * xr; const w = sin(PI * Math.pow(u, 0.75)); y = lauf ? 0.17 * w * sqrt(w) : (tief ? 0.07 : 0.045 * min(1, gross)) * w * w; }
       // Phase auf die Kurve abbilden (Standende bei 0.62 bzw. 0.36)
-      const e = lauf ? 0.36 : 0.62, pk = p <= g.b ? p / g.b * e : e + u * (1 - e), h = kurve(lauf ? NL : NG, pk) * (lauf ? 1 : tief ? 0.6 : min(1.05, 0.35 + 0.65 * gross)); fuss(Z, D, i, x, lauf ? 0.055 : 0.068, h, 0.09, 0, p <= g.b ? 1 : max(0, 1 - u * 3), y);
+      const e = lauf ? 0.36 : 0.62, pk = p <= g.b ? p / g.b * e : e + u * (1 - e), h = kurve(lauf ? NL : NG, pk) * (lauf ? 1 : tief ? 0.6 : min(1.05, 0.35 + 0.65 * gross)); const fl = p <= g.b ? 1 : max(0, 1 - u * 3);
+      if (p > g.b) { const q = sin(PI * u), m = 0.016 * q - y - tiefP(h, fl), e2 = 0.012 * q; y += (m + sqrt(m * m + e2 * e2)) / 2; } // Spitze schleift nicht
+      fuss(Z, D, i, x, lauf ? 0.055 : 0.068, h, 0.09, 0, fl, y);
     }
     const c1 = cos(2 * PI * pl), c2 = cos(4 * PI * (pl - (lauf ? g.b / 2 : 0.05))), sq = cos(2 * PI * (pl - g.b / 2)); // Stand links in der Mitte: sq = 1
     Z[PY] = lauf ? (-0.062 - 0.032 * c2) * s : (-0.030 * gross - 0.021 * gross * c2) * s; Z[PZ] = (lauf ? -0.008 : -0.020) * s * sq; Z[PR] = (lauf ? 0.05 : 0.055) * sq; Z[PG] = -0.10 * c1 * min(1.2, gross); Z[PN] = lauf ? 0.10 : 0.03; Z[BN] = (lauf ? 0.12 : 0.04) + 0.015 * c2; Z[BG] = (lauf ? 0.26 : 0.20) * c1 * min(1.2, gross); Z[BR] = -0.06 * sq; blickW(Z, 0, lauf ? -0.02 : -0.05);
@@ -631,53 +643,79 @@
     polAuto(H, sd);
   }
   function dreh(H, o, x, y, z) { H[o] = R[18] * x + R[21] * y + R[24] * z; H[o + 1] = R[19] * x + R[22] * y + R[25] * z; H[o + 2] = R[20] * x + R[23] * y + R[26] * z; }
+  // Handlage (Finger, Daumenseite) als Quaternion und Mischen auf dem kürzesten Weg
+  function handQ(H, q) {
+    let fx = H[3], fy = H[4], fz = H[5], tx = H[6], ty = H[7], tz = H[8], l = 1 / (sqrt(fx * fx + fy * fy + fz * fz) || 1); fx *= l; fy *= l; fz *= l; l = tx * fx + ty * fy + tz * fz; tx -= l * fx; ty -= l * fy; tz -= l * fz; l = 1 / (sqrt(tx * tx + ty * ty + tz * tz) || 1); tx *= l; ty *= l; tz *= l;
+    const o = 9 * NB; R[o] = fx; R[o + 1] = fy; R[o + 2] = fz; R[o + 3] = tx; R[o + 4] = ty; R[o + 5] = tz; R[o + 6] = fy * tz - fz * ty; R[o + 7] = fz * tx - fx * tz; R[o + 8] = fx * ty - fy * tx; quat(o, q);
+  }
+  const RA = new Float64Array(16), RB = new Float64Array(16), qd = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
+  // Drehsinn aus den festen Werten der beiden Handlungen, damit er sich beim Mischen nie umkehrt
+  function drehsinn(o) { for (let k = 3; k < 9; k++) { RA[k] = ZA[o + k]; RB[k] = ZB[o + k]; } handQ(RA, QC); handQ(RB, QD); return qd(QC, QD) < 0 ? -1 : 1; }
+  const QC = new Float64Array(4), QD = new Float64Array(4);
+  function drehMisch(H, w, sinn) {
+    let c = qd(QA, QB), f = 1; if (sinn ? qd(QA, QC) * qd(QB, QD) * sinn < 0 : c < 0) { c = -c; f = -1; } let a = 1 - w, b = w; if (c < 0.9995) { const g = Math.acos(max(-0.985, c)), s = sin(g); a = sin(a * g) / s; b = sin(b * g) / s; }
+    b *= f; const x = a * QA[0] + b * QB[0], y = a * QA[1] + b * QB[1], z = a * QA[2] + b * QB[2], q = a * QA[3] + b * QB[3]; H[3] = 1 - 2 * (y * y + z * z); H[4] = 2 * (x * y + z * q); H[5] = 2 * (x * z - y * q); H[6] = 2 * (x * y - z * q); H[7] = 1 - 2 * (x * x + z * z); H[8] = 2 * (y * z + x * q);
+  }
   // Mischen im Bogen um die Schulter, damit die Hand nie durch den Körper fährt
-  function mischHand(A1, B1, w, sd) {
+  function mischHand(A1, B1, w, sd, sinn) {
     if (w <= 0) return; if (w >= 1) { for (let k = 0; k < 16; k++) A1[k] = B1[k]; return; } const g = sd ? 1 : -1, sx = SO[0], sy = SO[1], sz = SO[2]; let ax = A1[0] - sx, ay = A1[1] - sy, az = A1[2] - sz, bx = B1[0] - sx, by = B1[1] - sy, bz = B1[2] - sz; const la = sqrt(ax * ax + ay * ay + az * az) || 1, lb = sqrt(bx * bx + by * by + bz * bz) || 1, dot = (ax * bx + ay * by + az * bz) / la / lb, v = 1 - w, q = 4 * w * v * clamp((0.35 - dot) / 1.35, 0, 1);
-    const x = ax / la * v + bx / lb * w + q * 0.60, y = ay / la * v + by / lb * w, z = az / la * v + bz / lb * w + q * 0.60 * g, l = (la * v + lb * w) / (sqrt(x * x + y * y + z * z) || 1), d2 = A1[3] * B1[3] + A1[4] * B1[4] + A1[5] * B1[5], q2 = 4 * w * v * clamp(-d2, 0, 1) * 0.6;
-    A1[0] = sx + x * l; A1[1] = sy + y * l; A1[2] = sz + z * l; for (let k = 3; k < 15; k++) A1[k] = A1[k] * v + B1[k] * w; A1[3] += q2; A1[5] += q2 * g;
+    const x = ax / la * v + bx / lb * w + q * 0.60, y = ay / la * v + by / lb * w, z = az / la * v + bz / lb * w + q * 0.60 * g, l = (la * v + lb * w) / (sqrt(x * x + y * y + z * z) || 1);
+    A1[0] = sx + x * l; A1[1] = sy + y * l; A1[2] = sz + z * l; for (let k = 9; k < 15; k++) A1[k] = A1[k] * v + B1[k] * w; handQ(A1, QA); handQ(B1, QB); drehMisch(A1, w, sinn);
   }
 
-  // Name der Lage im Feld wird linear gemischt (Körper, Blick, Füße)
-  function mischFeld(Z, B, w) { if (w <= 0) return; const v = 1 - w; for (let k = 0; k < HA; k++) Z[k] = Z[k] * v + B[k] * w; }
   const klemm = v => v > 0 ? v < 1 ? v : 1 : 0;
 
+  // Eine Handlung mit Gehen: Körper und Füße fertig in Z, Gang für die Arme in W. Gibt den Anteil Gehen zurück
+  function lage(D, Z, W, o, act, t, k) {
+    D.k = klemm(k || 0); AKT[act](Z, D, o, t); const g = SITZT[act] ? 0 : kit.smooth(0, 1, klemm(o.gehen || 0)), s = D.s; if (g <= 0) return 0;
+    schritt(W, D, o.weg || 0, o.tempo == null ? 1.3 : o.tempo, act); const hock = act === 'hocken', schub = act === 'schieben', trag = ANTEIL[act][0] === 0 && ANTEIL[act][1] === 0;
+    if (hock || schub) { W[PY] = Z[PY] + W[PY] * 0.4 + (schub ? -0.02 * s : 0); W[PX] = Z[PX]; W[PN] = Z[PN]; W[BN] = Z[BN]; W[BG] *= 0.3; for (let i = LX; i <= LR; i++) W[i] = Z[i]; if (hock) W[FU + 2] = W[FU + 10] = 0.13 * s; }
+    else if (trag) { W[BN] += Z[BN] - 0.03; W[PN] += Z[PN]; W[BG] *= 0.4; for (let i = LX; i <= LR; i++) W[i] = Z[i]; }
+    for (let i = KG; i < KO + 4; i++) W[i] = Z[i]; const v = 1 - g; for (let i = 0; i < HA; i++) Z[i] = Z[i] * v + W[i] * g; return g;
+  }
+  // Hand einer Handlung im Raum von root, mit Armschwung und Ziel hl oder hr
+  function handLage(D, Z, W, g, act, i, ziel, H) {
+    const off = HA + i * 16, an = g * ANTEIL[act][i]; inRoot(D, Z, off, i, H); if (an > 0) { inRoot(D, W, off, i, H2); mischHand(H, H2, an, i); }
+    if (!ziel || i && act === 'ablegen') return; H[0] = ziel[0]; H[1] = ziel[1]; H[2] = ziel[2]; if (ANTEIL[act][i] !== 1) return;
+    H[9] = H[10] = H[11] = 0; H[12] = H[13] = 0.32; H[14] = 0.3; polAuto(H, i); zwei(SO[0], SO[1], SO[2], H[0], H[1], H[2], D.l1 * D.s, (D.l2 + 0.085) * D.s, H[9], H[10], H[11], false);
+    H[3] = K[6]; H[4] = K[7]; H[5] = K[8]; H[6] = K[10] * K[8] - K[11] * K[7]; H[7] = K[11] * K[6] - K[9] * K[8]; H[8] = K[9] * K[7] - K[10] * K[6];
+  }
+  // Zwei Lagen mischen. Die Füße gehen nacheinander und heben dabei ab, wenn sie den Ort wechseln
+  function mischLage(D, Z, B, w, lang) {
+    const v = 1 - w, s = D.s; for (let k = 0; k < FU; k++) Z[k] = Z[k] * v + B[k] * w;
+    for (let i = 0; i < 2; i++) { const o = FU + i * 8, d = Math.hypot(Z[o] - B[o], Z[o + 2] - B[o + 2]) / s, u = mix(i ? smooth(0.42, 0.96, lang) : smooth(0.04, 0.58, lang), w, smooth(0.10, 0.02, d)); for (let k = 0; k < 8; k++) Z[o + k] += (B[o + k] - Z[o + k]) * u; Z[o + 1] += 4 * u * (1 - u) * 0.07 * s * smooth(0.02, 0.22, d); }
+  }
+  const WA = feld(), WB = feld();
+
   function pose(P, o) {
-    o = o || {}; const D = P.D, s = D.s, t = o.t || 0; let act = AKT[o.act] ? o.act : 'stehen', act2 = o.act2 && AKT[o.act2] ? o.act2 : null; const mi = act2 ? klemm(o.mix || 0) : 0; if (P.an.karton) { if (ANTEIL[act][0] === 1) act = 'tragen'; if (act2 && ANTEIL[act2][0] === 1) act2 = 'tragen'; }
-    AKT[act](ZA, D, o, t); if (mi > 0) AKT[act2](ZB, D, o, t);
-    const g = kit.smooth(0, 1, klemm(o.gehen || 0)) * (SITZT[act] ? 0 : 1), Z = Z0; Z.set(ZA); if (mi > 0) mischFeld(Z, ZB, mi);
-    if (g > 0) {
-      schritt(ZW, D, o.weg || 0, o.tempo == null ? 1.3 : o.tempo, act); const hock = act === 'hocken', schub = act === 'schieben', trag = ANTEIL[act][0] === 0 && ANTEIL[act][1] === 0;
-      if (hock || schub) { ZW[PY] = Z[PY] + ZW[PY] * 0.4 + (schub ? -0.02 * s : 0); ZW[PX] = Z[PX]; ZW[PN] = Z[PN]; ZW[BN] = Z[BN]; ZW[BG] *= 0.3; for (let k = LX; k <= LR; k++) ZW[k] = Z[k]; if (hock) ZW[FU + 2] = ZW[FU + 10] = 0.13 * s; } else if (trag) { ZW[BN] += Z[BN] - 0.03; ZW[PN] += Z[PN]; ZW[BG] *= 0.4; for (let k = LX; k <= LR; k++) ZW[k] = Z[k]; }
-      for (let k = KG; k < KO + 4; k++) ZW[k] = Z[k]; mischFeld(Z, ZW, g);
-    }
-    if (o.beuge) { Z[PN] += 0.42 * o.beuge; Z[BN] += 0.58 * o.beuge; Z[PX] -= 0.13 * s * sin(o.beuge) * (SITZT[act] ? 0 : 1); if (!o.blick) Z[LY] -= 0.5 * sin(o.beuge); }
-    const hl = o.hl || null, hr = act === 'ablegen' ? null : o.hr || null; let bx = 0, by = 0, bz = 0;
+    o = o || {}; const D = P.D, s = D.s, t = o.t || 0; let act = AKT[o.act] ? o.act : 'stehen', act2 = o.act2 && AKT[o.act2] ? o.act2 : null; const lin = act2 ? klemm(o.mix || 0) : 0, mi = lin * lin * (3 - 2 * lin); if (P.an.karton) { if (ANTEIL[act][0] === 1) act = 'tragen'; if (act2 && ANTEIL[act2][0] === 1) act2 = 'tragen'; }
+    const Z = Z0, gA = lage(D, ZA, WA, o, act, t, o.k), gB = mi > 0 ? lage(D, ZB, WB, o, act2, t, o.k2 == null ? o.k : o.k2) : 0, sitzt = mix(SITZT[act] || 0, act2 ? SITZT[act2] || 0 : 0, mi); Z.set(ZA); if (mi > 0) mischLage(D, Z, ZB, mi, lin);
+    for (let i = FU; i < FU + 16; i += 8) if (!sitzt) { const q = Z[i + 1] / s + tiefP(Z[i + 3], Z[i + 6]); if (q < 0) Z[i + 1] -= q * s; }
+    if (o.beuge) { Z[PN] += 0.42 * o.beuge; Z[BN] += 0.58 * o.beuge; Z[PX] -= 0.13 * s * sin(o.beuge) * (1 - sitzt); if (!o.blick) Z[LY] -= 0.5 * sin(o.beuge); }
+    const hl = o.hl || null, hr = o.hr || null, wr = (act === 'ablegen' ? 0 : 1 - mi) + (act2 && act2 !== 'ablegen' ? mi : 0); let bx = 0, by = 0, bz = 0;
     if (o.blick) { // Oberkörper dreht etwas mit, hinter dem Rücken wieder weniger
       bx = o.blick[0]; by = o.blick[1]; bz = o.blick[2]; const y = Math.atan2(-bz, bx), w = y * smooth(PI, 2.3, abs(y)); Z[BG] += clamp(w * 0.26, -0.40, 0.40);
     }
-    rumpfFK(D, Z); if (hl || hr) reichen(D, Z, hl, hr, SITZT[act]);
+    rumpfFK(D, Z); if (hl || hr && wr > 0) reichen(D, Z, hl, wr > 0 ? hr : null, wr, sitzt);
     for (let i = 0; i < 2; i++) {
-      const off = HA + i * 16, H = i ? P.hr : P.hl, ziel = i ? hr : hl; schulter(D, i); inRoot(D, ZA, off, i, H); if (mi > 0) { inRoot(D, ZB, off, i, H2); mischHand(H, H2, mi, i); } const an = g * (mi > 0 ? mix(ANTEIL[act][i], ANTEIL[act2][i], mi) : ANTEIL[act][i]); if (an > 0) { inRoot(D, ZW, off, i, H2); mischHand(H, H2, an, i); }
-      if (ziel) { const frei = ANTEIL[act][i] === 1; H[0] = ziel[0]; H[1] = ziel[1]; H[2] = ziel[2]; if (frei) { H[3] = H[4] = H[5] = H[6] = H[7] = H[8] = 0; H[9] = H[10] = H[11] = 0; H[12] = H[13] = 0.32; H[14] = 0.3; polAuto(H, i); } }
-      arm(D, H, i);
+      const H = i ? P.hr : P.hl, ziel = i ? hr : hl; schulter(D, i); handLage(D, ZA, WA, gA, act, i, ziel, H); if (mi > 0) { handLage(D, ZB, WB, gB, act2, i, ziel, H1); mischHand(H, H1, mi, i, !ziel && gA * ANTEIL[act][i] < 0.5 && gB * ANTEIL[act2][i] < 0.5 ? drehsinn(HA + i * 16) : 0); } arm(D, H, i);
     }
     if (o.blick) { ort(D.b, HALS, BRUST); Z[LX] = bx - T[9]; Z[LY] = by - T[10] - 0.18 * s; Z[LZ] = bz - T[11]; const y = Math.atan2(-Z[LZ], Z[LX]), w = smooth(PI, 2.3, abs(y)), h = sqrt(Z[LX] * Z[LX] + Z[LZ] * Z[LZ]); if (w < 1) { Z[LX] = cos(y * w) * h; Z[LZ] = -sin(y * w) * h; } }
     kopfFK(D, Z); boden(D, Z); bein(D, Z, 0); bein(D, Z, 1); schreibe(P, Z);
   }
   // Reicht der Arm nicht, hilft der Körper: vorbeugen, in die Knie, strecken
-  function reichen(D, Z, hl, hr, sitzt) {
+  function reichen(D, Z, hl, hr, wr, sitzt) {
     const s = D.s, L = (D.l1 + D.l2 + 0.080) * s;
     for (let n = 0; n < 3; n++) {
-      let e = 0, tief = 0; for (let i = 0; i < 2; i++) { const h = i ? hr : hl; if (!h) continue; schulter(D, i); const x = h[0] - SO[0], y = h[1] - SO[1], z = h[2] - SO[2], d = sqrt(x * x + y * y + z * z) - L; if (d > e) { e = d; tief = clamp(-y / (d + L), -1, 1); } }
+      let e = 0, tief = 0; for (let i = 0; i < 2; i++) { const h = i ? hr : hl; if (!h) continue; schulter(D, i); const x = h[0] - SO[0], y = h[1] - SO[1], z = h[2] - SO[2], d = (sqrt(x * x + y * y + z * z) - L) * (i ? wr : 1); if (d > e) { e = d; tief = clamp(-y / (d + L), -1, 1); } }
       if (e <= 0) return; if (tief < 0) { Z[PY] += min(0.05 * s, e * 0.4) * -tief; Z[BN] -= e * 0.2; Z[PN] += e * 0.35 * (1 + tief); }
-      else { const q = min(e, 0.35); Z[BN] += q * 0.95; Z[PN] += q * 0.95; if (!sitzt) { Z[PY] -= q * 0.75 * tief * smooth(-0.62, -0.30, Z[PY] / s); Z[PX] -= q * 0.20 * tief; } } rumpfFK(D, Z);
+      else { const q = min(e, 0.35); Z[BN] += q * 0.95; Z[PN] += q * 0.95; Z[PY] -= (1 - sitzt) * q * 0.75 * tief * smooth(-0.62, -0.30, Z[PY] / s); Z[PX] -= (1 - sitzt) * q * 0.20 * tief; } rumpfFK(D, Z);
     }
   }
   // Becken nur so hoch, dass beide Füße ihr Ziel erreichen
   function boden(D, Z) {
     const s = D.s, L = (D.l3 + D.l4) * 0.9985 * s; let tief = 0;
-    for (let i = 0; i < 2; i++) { const o = FU + i * 8, sg = i ? 1 : -1; ort(D.b, OSB + i * NS, BECKEN); const h = (OSB + i * NS) * 3, g = -sg * Z[o + 4], a = Z[o + 3], piv = (a > 0 ? -0.07 : 0.125) * s, ax = piv - piv * cos(a) - D.knoechel * s * sin(a), ay = -piv * sin(a) + D.knoechel * s * cos(a), dx = Z[o] + ax * cos(g) - T[h], dz = sg * Z[o + 2] - ax * sin(g) - T[h + 2], y = Z[o + 1] + ay + sqrt(max(0, L * L - dx * dx - dz * dz)), d = T[h + 1] - y; if (d > tief) tief = d; }
+    for (let i = 0; i < 2; i++) { const o = FU + i * 8, sg = i ? 1 : -1; ort(D.b, OSB + i * NS, BECKEN); const h = (OSB + i * NS) * 3, g = -sg * Z[o + 4], a = Z[o + 3], piv = (a > 0 ? FERSE : BALLEN) * s, py = a > 0 ? 0 : BALLY * s, ky = D.knoechel * s - py, ax = piv - piv * cos(a) - ky * sin(a), ay = py - piv * sin(a) + ky * cos(a), dx = Z[o] + ax * cos(g) - T[h], dz = sg * Z[o + 2] - ax * sin(g) - T[h + 2], y = Z[o + 1] + ay + sqrt(max(0, L * L - dx * dx - dz * dz)), d = T[h + 1] - y; if (d > tief) tief = d; }
     if (tief > 0) { P0 = tief; for (let k = 1; k < 3 * NB; k += 3) T[k] -= tief; } else P0 = 0;
   }
   let P0 = 0;
@@ -733,5 +771,13 @@
     (def.props || []).forEach(n => P.prop(n, true)); P.pose({act:'stehen', t:0}); return P;
   }
   const ACTS = Object.keys(AKT);
-  A.people = {create, ACTS, PROPS, LENK, schrittlaenge:(tempo, h, act) => gang({s:(h || H0) / H0}, act, tempo == null ? 1.3 : tempo).C};
+  /* Fahrer im Fahrzeug. f: Gerät aus A300F.gse3d oder dessen Maße {sitz, rad, radR, radNeig, bodenY, hebel, beifahrer}.
+     lenk: derselbe Wert wie bei drive(weg, lenk). wo: 'beifahrer' setzt auf den zweiten Sitz.
+     pos und pose gelten im Raum vom Fahrzeug: P.root als Kind einhängen oder pos mit der Fahrzeuglage umrechnen */
+  function sitzPose(f, lenk, t, o) {
+    o = o || {}; const m = f.sitz ? f : f.m || f.def || {}, bei = o.wo === 'beifahrer' && m.beifahrer, q = bei ? m.beifahrer : m.sitz, pos = [q[0], m.bodenY, q[2]], lok = a => a ? [a[0] - pos[0], a[1] - pos[1], a[2] - pos[2]] : null, dach = m.hoehe ? m.hoehe - 0.09 - m.bodenY : undefined;
+    if (bei) return {pos, pose:{act:'mitfahren', t:t || 0, sitz:q[1] - m.bodenY, dach}};
+    return {pos, pose:{act:m.hebel ? 'stapler' : 'fahren', t:t || 0, sitz:q[1] - m.bodenY, lenk:clamp((lenk || 0) * 2.4 / LENK, -1, 1), rad:lok(m.rad), radR:m.radR || 0.18, radW:m.radNeig == null ? 0.6 : m.radNeig, hebel:lok(m.hebel), dach}};
+  }
+  A.people = {create, sitzPose, ACTS, PROPS, LENK, schrittlaenge:(tempo, h, act) => gang({s:(h || H0) / H0}, act, tempo == null ? 1.3 : tempo).C};
 })(typeof window !== 'undefined' ? window : this);

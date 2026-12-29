@@ -10,7 +10,7 @@
 
   /* ---------- Farben und Oberflächen. t: 1 Rumpf mit Streifen, 2 Blech ohne Streifen, 3 Verkleidung innen, 4 offene Struktur ---------- */
   const S = {
-    rumpf:{c:GELB, m:'gloss', r:0.30, d:0.2, t:1}, blech:{c:0xaeb6bd, m:'gloss', r:0.36, d:0.35, t:2}, klappe:{c:0xa2abb3, m:'gloss', r:0.38, d:0.4, t:2}, gelb:{c:GELB, m:'gloss', r:0.30, d:0.18, t:2},
+    rumpf:{c:GELB, m:'gloss', r:0.30, d:0.2, g:0.05, t:1}, blech:{c:0xaeb6bd, m:'gloss', r:0.36, d:0.35, t:2}, klappe:{c:0xa2abb3, m:'gloss', r:0.38, d:0.4, t:2}, gelb:{c:GELB, m:'gloss', r:0.30, d:0.18, g:0.05, t:2},
     fuge:{c:0x33393e, m:'matte', d:0.1}, kante:{c:0xd3d8dc, m:'metal', r:0.24, me:0.92, d:0.2}, stahl:{c:0x8d959c, m:'steel'}, dunkel:{c:0x1b1f23, m:'matte', d:0.1}, gummi:{c:0x1d2023, m:'rubber', d:0.2},
     wand:{c:0xb9c0c5, m:'plastic', r:0.62, d:0.12, g:0.16, t:3}, decke:{c:0xc6ccd0, m:'plastic', r:0.66, d:0.05, g:0.2, t:3}, roh:{c:0x7f8a72, m:'matte', d:0.2, g:0.1, t:4}, rahmen:{c:0x9aa2a8, m:'paint', d:0.3, g:0.1}, schnitt:{c:0xd9443a, m:'matte', d:0, g:0.12},
     glas:{c:0x0e151b, m:'gloss', r:0.05, d:0}, lampe:{c:0xfff6e0, m:'lamp'}
@@ -171,18 +171,18 @@
   /* ---------- Rumpf. Reihenfolge im Index: Schnittkante, innen rechts, außen rechts, außen links, innen links ---------- */
   function rumpfBauen(F, T, AC) {
     const b = new kit.Batch(), M = [0], ende = () => M.push(b.solid.i.length), {nl, ts, L} = F, tx = T.flatMap(t => [t.x0, t.x1]), crew = T.find(t => t.id === 'crew');
-    const X = schnitte([0, nl, ts, L].concat(tx), reihe(0, 1, 17).map(k => nl * k * k).concat(reihe(crew.x0, crew.x1, 3), reihe(F.bauch[0], F.bauch[1], Math.ceil((F.bauch[1] - F.bauch[0]) / (0.95 * F.mass))), reihe(nl, ts, Math.ceil((ts - nl) / 3.2)), reihe(ts, L, 15)), 0.14 * F.mass);
-    const xi = 0.35, xa = L - 0.5, xc = 3.3 / 5.4 * nl, XI = schnitte([xi, xc, ts, xa].concat(tx), reihe(0.27, 0.95, 6).map(k => nl * k * k).concat(reihe(nl, ts, Math.ceil((ts - nl) / 6)), reihe(ts, xa, 8)), 0.3);
+    const X = schnitte([0, nl, ts, L].concat(tx), reihe(0, 1, 17).map(k => nl * k * k).concat(reihe(crew.x0, crew.x1, 3), reihe(F.bauch[0], F.bauch[1], Math.ceil((F.bauch[1] - F.bauch[0]) / (0.95 * F.mass))), reihe(nl, ts, Math.ceil((ts - nl) / 4.2)), reihe(ts, L, 15)), 0.14 * F.mass);
+    const xi = 0.35, xa = L - 0.5, xc = 3.3 / 5.4 * nl, XI = schnitte([xi, xc, ts, xa].concat(tx), reihe(0.27, 0.95, 6).map(k => nl * k * k).concat(reihe(nl, ts, Math.ceil((ts - nl) / 9)), reihe(ts, xa, 8)), 0.3);
     const knick = x => { const s = F.sec(x); return Math.asin(clamp((F.yc - s.c) / (s.o - F.dick), 0, 1)); };
     const inP = sd => (x, a) => { const n = F.nor(x, a, sd), p = F.innen(x, a, sd); return {p, n:[-n[0], -n[1], -n[2]], u:x, v:a * F.R}; };
     const art = i => { const x = (XI[i] + XI[i + 1]) / 2; return x < xc || x > ts ? S.roh : S.wand; };
-    const innen = sd => { const Z = zeilen(F, T, sd, 0.15, knick), f = inP(sd), loch = imLoch(T, sd, XI);
+    const innen = sd => { const Z = zeilen(F, T, sd, 0.19, knick), f = inP(sd), loch = imLoch(T, sd, XI);
       netz(b, XI.length - 1, Z.length - 1, (i, j) => f(XI[i], Z[j](XI[i])), (i, j) => loch(i, j) ? null : art(i));
       netz(b, XI.length - 1, 2, (i, j) => { const x = XI[i], a = mix(knick(x), HP, j / 2), p = F.innen(x, a, sd); return {p, n:[0, -1, 0], u:x, v:p[2]}; }, i => art(i) === S.wand ? S.decke : S.roh);
       T.filter(t => t.sd === sd).forEach(t => { zwickel(b, t, f, S.wand, t.wi); rahmen(b, t, F, sd); });
       [[xc, -1, S.wand], [xc + 0.05, 1, S.wand], [ts - 0.08, -1, S.wand]].forEach(([x, r, s]) => { const W = Z.concat([() => HP]); netz(b, 1, W.length - 1, (i, j) => { const p = F.innen(x, W[j](x), sd); return {p:i ? p : [x, F.sec(x).c, 0], n:[r, 0, 0], u:p[1], v:p[2]}; }, s); });
       for (let x = xc + 1.2; x < ts - 1.4; x += 2.132) b.box(1.25, 0.03, 0.09, x, F.yc - 0.012, sd * F.R * 0.3, S.lampe.c, {m:'lamp', glow:0.9, b:0}); };
-    const aussen = sd => { const Z = zeilen(F, T, sd, 0.0873), loch = imLoch(T, sd, X); netz(b, X.length - 1, Z.length - 1, (i, j) => F.punkt(X[i], Z[j](X[i]), sd), (i, j) => loch(i, j) ? null : S.rumpf); T.filter(t => t.sd === sd).forEach(t => { zwickel(b, t, (x, a) => F.punkt(x, a, sd), S.rumpf, t.w); einfassung(b, t); }); cockpit(b, F, sd); };
+    const aussen = sd => { const Z = zeilen(F, T, sd, 0.0982), loch = imLoch(T, sd, X); netz(b, X.length - 1, Z.length - 1, (i, j) => F.punkt(X[i], Z[j](X[i]), sd), (i, j) => loch(i, j) ? null : S.rumpf); T.filter(t => t.sd === sd).forEach(t => { zwickel(b, t, (x, a) => F.punkt(x, a, sd), S.rumpf, t.w); einfassung(b, t); }); cockpit(b, F, sd); };
     // Schnittkante auf der Mittellinie
     const O = X.filter(x => x > 0), kante = (f, g) => netz(b, O.length - 1, 1, (i, j) => ({p:[O[i], j ? g(O[i]) : f(O[i]), 0], n:[0, 0, 1], u:O[i], v:j}), S.schnitt);
     kante(x => F.pos(x, HP, 1)[1], x => x < xi || x > xa ? F.sec(x).c : F.innen(x, HP, 1)[1]); kante(x => F.pos(x, -HP, 1)[1], x => x < xi || x > xa ? F.sec(x).c : F.innen(x, -HP, 1)[1]); ende();
@@ -246,12 +246,20 @@
 
   /* Alles Feste außen: Flügel, Triebwerke, Leitwerk, Anbauteile */
   function teileBauen(F, AC, fl) {
-    const b = new kit.Batch(), m = F.mass, E = fl.eng, P = {spitze:[]};
+    const b = new kit.Batch(), m = F.mass, E = fl.eng, P = {spitze:[]}; let nR = 0;
     const Zf = schnittListe(fl.B, fl.K), Lf = kette([0, 0.004, 0.015, 0.04, 0.09, 0.2, 0.36, 0.52, 0.64, {f:0.73, g:fl.klappe}, 0.86, 1], [0, 0.004, 0.015, 0.045, 0.085, {f:0.14, g:[fl.s0 + 1.2 * m, fl.s1 - 0.5]}, 0.24, 0.36, 0.5, {f:0.61, g:fl.spoiler}, {f:0.73, g:fl.klappe}, 0.86, 1]);
-    [1, -1].forEach(sd => {
+    // Seitenleitwerk in Rumpffarbe und Anbauteile. Rechts kommt zuerst, links zuletzt, damit der Schnitt nur den Bereich kürzt
+    const mitte = () => {
+    const v = fl.seite, st = [0, 0.005, 0.02, 0.06, 0.15, 0.3, 0.5, {f:0.68, g:[0, v.B[v.B.length - 1].s - 0.25]}, 0.84, 1], sV = v.B[v.B.length - 2].s;
+    tragwerk(b, schnittListe(v.B, [{s:sV * 0.62, f0:0.68, f1:1, o:0}, {s:sV - 0.25 * m, f0:0.68, f1:1, o:0}]), kette(st, st), (x, h, y) => [x, y, h], f => f < 0.035 ? S.kante : S.gelb, true);
+    anbau(b, F, AC, fl, P); };
+    [-1, 1].forEach(sd => {
+      if (sd > 0) { mitte(); nR = b.solid.i.length; }
       const ort = (x, y, z) => [x, y, sd * z], Q = tragwerk(b, Zf, Lf, ort, (f, o, s) => f < (o > 0 ? 0.07 : 0.03) && s > fl.s0 + 1 ? S.kante : f > 0.73 && s > fl.klappe[0] && s < fl.klappe[1] ? S.klappe : S.blech);
       const W = Q[0].map(q => q.p); faecher(b, [W[0][0] - fl.B[0].c * 0.5, W[0][1], W[0][2]], W, [0, 0, -sd], S.dunkel);
       P.spitze.push(ort(fl.B[fl.B.length - 1].x + 0.5, fl.B[fl.B.length - 1].y, fl.B[fl.B.length - 1].s));
+      const sz = P.spitze[P.spitze.length - 1]; b.ball(0.07, sz[0] - 0.35, sz[1] + 0.03, sz[2] - sd * 0.02, sd < 0 ? 0x0f9d4c : 0xc2202a, {m:'gloss', seg:8, rows:4, sx:2.4, glow:0.1});
+      [0.62, 0.76, 0.9].forEach(k => { const z = zwischen(fl.B, mix(fl.s0, fl.s1, k)); b.bar([z.x + z.c - 0.03, z.y, sd * z.s], [z.x + z.c + 0.32, z.y - 0.02, sd * z.s], 0.008, 0x15181b, {m:'matte', rad:4}); });
       if (fl.zaun) { const z = fl.zaun, e = fl.B[fl.B.length - 1]; b.plate(z.map(q => [e.x + q[0], e.y + q[1]]), 0.05, 0, 0, sd * (e.s - 0.02), S.blech.c, {plane:'xy', bevel:0.012, m:'gloss', rough:0.36, extra:{aH:[2, 0, 0]}}); }
       // Verkleidungen der Klappenschienen
       fl.schienen.forEach(s => { const z = zwischen(fl.B, s), l = Math.min(3.4 * m, z.c * 0.62) , x = z.x + z.c * 0.56, k = l / 3.1, y = z.y - z.t * z.c * 0.30; b.lathe([[0, 0], [0.09, 0.12], [0.17, 0.5], [0.21, 1.1], [0.20, 1.8], [0.13, 2.5], [0.05, 2.95], [0, 3.1]].map(q => [q[0] * k * 1.1, q[1] * k]), x, y - 0.07 * k, sd * s, S.blech.c, {axis:'x', seg:10, sx:1.35, rz:-0.05, m:'gloss', rough:0.38, extra:{aH:[2, 0, 0]}}); });
@@ -260,15 +268,12 @@
       const h = fl.hoehe, Zh = schnittListe(h.B, [{s:h.B[0].s + (h.B[1].s - h.B[0].s) * 0.24, f0:0.69, f1:1, o:0}, {s:h.B[1].s - 0.35 * m, f0:0.69, f1:1, o:0}]), er = [h.B[0].s, h.B[1].s - 0.35 * m], st = [0, 0.005, 0.02, 0.06, 0.15, 0.3, 0.5, {f:0.69, g:er}, 0.84, 1];
       const H = tragwerk(b, Zh, kette(st, st), ort, (f, o) => f < 0.05 ? S.kante : f > 0.69 ? S.klappe : S.blech, true); faecher(b, [h.B[0].x + h.B[0].c * 0.5, h.B[0].y, sd * h.B[0].s], H[0].map(q => q.p), [0, 0, -sd], S.dunkel);
     });
-    // Seitenleitwerk in Rumpffarbe
-    const v = fl.seite, st = [0, 0.005, 0.02, 0.06, 0.15, 0.3, 0.5, {f:0.68, g:[0, v.B[v.B.length - 1].s - 0.25]}, 0.84, 1], sV = v.B[v.B.length - 2].s;
-    tragwerk(b, schnittListe(v.B, [{s:sV * 0.62, f0:0.68, f1:1, o:0}, {s:sV - 0.25 * m, f0:0.68, f1:1, o:0}]), kette(st, st), (x, h, y) => [x, y, h], f => f < 0.035 ? S.kante : S.gelb, true);
-    anbau(b, F, AC, fl, P); return {b, P};
+    P.spitze.reverse(); return {b, P, nR};
   }
 
   // Triebwerk als Drehkörper um die x Achse. Maße für Radius 1.32 und Länge 5.8
   function triebwerk(b, E, sd, m) {
-    const k = E.r / 1.32, l = E.len / 5.8, ring = (P, s, o) => b.lathe(P.map(q => [q[0] * k, q[1] * l]), 0, 0, 0, s.c, Object.assign({axis:'x', seg:36, m:s.m, rough:s.r, metal:s.me, dirt:s.d, smooth:0.6, extra:{aH:[s.t || 0, 0, 0]}}, o));
+    const k = E.r / 1.32, l = E.len / 5.8, ring = (P, s, o) => b.lathe(P.map(q => [q[0] * k, q[1] * l]), 0, 0, 0, s.c, Object.assign({axis:'x', seg:28, m:s.m, rough:s.r, metal:s.me, dirt:s.d, smooth:0.6, extra:{aH:[s.t || 0, 0, 0]}}, o));
     b.at(E.x - E.len / 2, E.y, sd * E.z, {}, () => {
       const innen = {c:0x8f979e, m:'plastic', d:0.2}, heiss = {c:0x77706a, m:'metal', r:0.42, d:0.5};
       ring([[1.0, 0.44], [1.012, 0.26], [1.045, 0.10], [1.085, 0.022], [1.125, 0], [1.165, 0.022], [1.205, 0.10], [1.243, 0.25], [1.265, 0.42]], S.kante);
@@ -290,8 +295,6 @@
     an(F.nl + 2.6, 1, 0.34); an(F.ts * 0.62, 1, 0.34); an(F.nl + 5.4 * m, -1, 0.3); an(F.bauch[1] + 1.6 * m, -1, 0.3);
     const yb = F.pos(xb, -HP, 1)[1]; P.blitz = [[xb, R + 0.1, 0], [xb, yb - 0.1, 0]]; b.lathe([[0.1, 0], [0.1, 0.05], [0.075, 0.13], [0, 0.17]], xb, R - 0.02, 0, 0xb3131f, {seg:12, m:'gloss', glow:0.12}); b.lathe([[0, -0.17], [0.075, -0.13], [0.1, -0.05], [0.1, 0]], xb, yb + 0.02, 0, 0xb3131f, {seg:12, m:'gloss', glow:0.12});
     const e = F.sec(L), r = e.o; b.lathe([[r * 0.98, -0.02], [r * 0.9, 0.2 * m], [r * 0.8, 0.2 * m], [r * 0.76, -0.12]], L, e.c, 0, 0x7d7671, {axis:'x', seg:20, m:'metal', rough:0.4, dirt:0.6, smooth:0.6}); b.lathe([[r * 0.78, 0], [0, 0]], L - 0.1, e.c, 0, 0x0c0e10, {axis:'x', seg:16, m:'matte'}); P.heck = [L + 0.2 * m, e.c, 0];
-    P.spitze.forEach((q, i) => b.ball(0.07, q[0] - 0.35, q[1] + 0.03, q[2] - (i ? -1 : 1) * 0.02, i ? 0x0f9d4c : 0xc2202a, {m:'gloss', seg:8, rows:4, sx:2.4, glow:0.1}));
-    [1, -1].forEach(sd => [0.62, 0.76, 0.9].forEach(k => { const z = zwischen(fl.B, mix(fl.s0, fl.s1, k)); b.bar([z.x + z.c - 0.03, z.y, sd * z.s], [z.x + z.c + 0.32, z.y - 0.02, sd * z.s], 0.008, 0x15181b, {m:'matte', rad:4}); }));
   }
 
   /* Lage der Flügel je Typ. Umriss nach den alten Werten der App, nur feiner */
@@ -315,7 +318,7 @@
   const D = {
     boden:{c:0x5b656d, m:'matte', r:0.66, d:0.4, g:0.05, tr:0.40}, bahn:{c:0x343b41, m:'matte', d:0.3, g:0.04, tr:0.5}, matte:{c:0x79838a, m:'metal', r:0.5, me:0.55, d:0.35, g:0.04, tr:0.5}, rolle:{c:0xaeb6bc, m:'metal', r:0.36, d:0.3, tr:0.85}, kugel:{c:0xd5dadd, m:'metal', r:0.2, me:0.9, d:0.1, tr:0.9},
     schiene:{c:0x929ba2, m:'steel', d:0.4, tr:0.8}, riegel:{c:0xb98f1c, m:'paint', d:0.4, tr:0.8}, gummi:{c:0x1c1f22, m:'rubber', d:0.2, tr:0.8}, kante:{c:0x7f8990, m:'paint', d:0.4, g:0.06, tr:0.4}, loch:{c:0x2b3136, m:'matte', d:0.2, tr:0.4}, unten:{c:0x59626a, m:'matte', d:0.3, g:0.05, tr:0.3},
-    wand:{c:0xa7afb5, m:'plastic', r:0.64, d:0.2, g:0.13, tr:0.10}, decke:{c:0xb4bbc0, m:'plastic', r:0.66, d:0.1, g:0.18, tr:-1}, lampe:{c:0xfff6e0, m:'lamp', g:0.9, tr:-1}, kasten:{c:0x2f373e, m:'paint', r:0.6, d:0.3, g:0.06, tr:0.42}, rippe:{c:0x46515a, m:'paint', r:0.6, d:0.3, g:0.06, tr:0.42},
+    wand:{c:0xa7afb5, m:'plastic', r:0.64, d:0.2, g:0.13, tr:0.10}, decke:{c:0xb4bbc0, m:'plastic', r:0.66, d:0.1, g:0.18, tr:-1}, lampe:{c:0xfff6e0, m:'lamp', g:0.9, tr:-1}, kasten:{c:0x414c56, m:'paint', r:0.6, d:0.3, g:0.16, tr:0.42}, rippe:{c:0x5c6973, m:'paint', r:0.6, d:0.3, g:0.16, tr:0.42},
     gurt:{c:0xc3a53a, m:'fabric', d:0.3, g:0.05, tr:0.8}, stoff:{c:0x34506b, m:'fabric', g:0.05, tr:0.5}, schale:{c:0x59646d, m:'plastic', tr:0.5}, fach:{c:0xc3c9cd, m:'plastic', g:0.12, tr:0.12}, geraet:{c:0x23282d, m:'matte', tr:0.6}, schirm:{c:0x4fb3c9, m:'lamp', g:0.5, tr:0.8}, schrank:{c:0x9ba3a9, m:'plastic', g:0.08, tr:0.35}, teppich:{c:0x4a545e, m:'fabric', g:0.05, tr:0.32}
   };
   const quader = (b, w, h, l, x, y, z, s, o) => b.box(w, h, l, x, y, z, s.c, Object.assign({m:s.m, rough:s.r, metal:s.me, dirt:s.d, glow:s.g, b:0, extra:{aT:[s.tr || 0]}}, o));
@@ -337,13 +340,13 @@
     const n = Math.round((o.x1 - o.x0) / 0.533), Q = []; for (let k = 0; k <= n; k++) { const x = mix(o.x0, o.x1, k / n); Q.push(Math.max(o.x0, x - 0.05), Math.min(o.x1, x + 0.05)); }
     [1, -1].forEach(sd => netz(b, Q.length - 1, 1, (i, j) => ({p:[Q[i], y - (j ? o.d : 0), sd * w(Q[i], y - (j ? o.d : 0))], n:[0, 0, sd], u:Q[i], v:j * o.d}), i => i % 2 ? D.loch : D.kante));
     [[o.x0, -1], [o.x1, 1]].forEach(([x, r]) => netz(b, 1, 1, (i, j) => ({p:[x, y - (j ? o.d : 0), (i ? 1 : -1) * w(x, y - (j ? o.d : 0))], n:[r, 0, 0], u:i, v:j}), D.kante));
-    if (!bz.length) return; const zs = bz.flatMap(z => [z, -z]), ort = []; for (let x = o.von + 0.15; x < o.bis - 0.05; x += o.teil || 0.32) if (!o.matten.some(q => x > q[0] - 0.05 && x < q[1] + 0.05)) zs.forEach(z => ort.push([x, o.y, z])); viele(b, rolle(0.028, 0.17, 3), ort, D.rolle);
+    if (!bz.length) return; const zs = bz.flatMap(z => [z, -z]), ort = []; for (let x = o.von + 0.15; x < o.bis - 0.05; x += o.teil || 0.4) if (!o.matten.some(q => x > q[0] - 0.05 && x < q[1] + 0.05)) zs.forEach(z => ort.push([x, o.y, z])); viele(b, rolle(0.028, 0.17, 2), ort, D.rolle);
     let a = o.von; o.matten.concat([[o.bis, o.bis]]).forEach(q => { if (q[0] - a > 0.2) zs.forEach(z => [-0.095, 0.095].forEach(e => quader(b, q[0] - a, 0.024, 0.012, (a + q[0]) / 2, o.y - 0.018, z + e, D.schiene))); a = q[1]; });
-    const kug = []; o.matten.forEach(q => { const g = w((q[0] + q[1]) / 2, y) - 0.16, nx = Math.round((q[1] - q[0]) / 0.36), nz = Math.round(2 * g / 0.36); for (let i = 0; i < nx; i++) for (let j = 0; j <= nz; j++) kug.push([mix(q[0], q[1], (i + 0.5) / nx), o.y, mix(-g, g, j / nz)]); });
+    const kug = []; o.matten.forEach(q => { const g = w((q[0] + q[1]) / 2, y) - 0.16, nx = Math.round((q[1] - q[0]) / 0.42), nz = Math.round(2 * g / 0.42); for (let i = 0; i < nx; i++) for (let j = 0; j <= nz; j++) kug.push([mix(q[0], q[1], (i + 0.5) / nx), o.y, mix(-g, g, j / nz)]); });
     viele(b, scheibe(0.062, 6), kug.map(q => [q[0], y + 0.003, q[2]]), D.bahn); viele(b, kugelForm(), kug, D.kugel);
   }
   // Führungsschiene längs mit Riegeln, an einer Tür unterbrochen
-  function schiene(b, x0, x1, y, z, h, luecke) { [[x0, luecke ? luecke[0] : x1], luecke ? [luecke[1], x1] : null].forEach(q => { if (!q || q[1] - q[0] < 0.3) return; quader(b, q[1] - q[0], h + 0.03, 0.07, (q[0] + q[1]) / 2, y + (h - 0.03) / 2, z, D.schiene); const O = []; for (let x = q[0] + 0.4; x < q[1] - 0.2; x += 1.6) O.push([x, y + h + 0.012, z]); viele(b, kit.form.box(0.15, 0.025, 0.05, 0), O, D.riegel); }); }
+  function schiene(b, x0, x1, y, z, h, luecke) { [[x0, luecke ? luecke[0] : x1], luecke ? [luecke[1], x1] : null].forEach(q => { if (!q || q[1] - q[0] < 0.3) return; quader(b, q[1] - q[0], h + 0.03, 0.07, (q[0] + q[1]) / 2, y + (h - 0.03) / 2, z, D.schiene); const O = []; for (let x = q[0] + 0.4; x < q[1] - 0.2; x += 2.4) O.push([x, y + h + 0.012, z]); viele(b, kit.form.box(0.15, 0.025, 0.05, 0), O, D.riegel); }); }
   // Netz oder Wand quer im Rumpf von y0 bis y1
   function querwand(b, F, x, y0, y1, r, s) { const n = 8, g = y => F.breite(x, y); netz(b, n, 1, (i, j) => { const y = mix(y0, y1, i / n); return {p:[x, y, (j ? 1 : -1) * g(y)], n:[r, 0, 0], u:y, v:j * 2 * g(y)}; }, s); }
   function gurtnetz(b, F, x, y0, y1, t) { const g = y => F.breite(x, y) - 0.02, B = g(clamp(0, y0, y1)), n = Math.round(2 * B / t); for (let k = 0; k <= n; k++) { const z = mix(-B, B, k / n) * 0.985; let a = y0, c = y1; while (a < c && g(a) < Math.abs(z)) a += 0.02; while (c > a && g(c) < Math.abs(z)) c -= 0.02; if (c - a > 0.1) quader(b, 0.016, c - a, 0.045, x, (a + c) / 2, z, D.gurt); }
@@ -357,18 +360,18 @@
       bodenBauen(h, F, {x0:1.75 * k, x1:xe, y:yH, d:dick, bahnen, von:bar + 0.2, bis:F.ts - 0.35, matten:[[d.x0 - 0.3, d.x1 + 0.3]]});
       schiene(h, bar + 0.2, F.ts - 0.3, yH, rand, 0.06, [d.x0 - 0.1, d.x1 + 0.1]); schiene(h, bar + 0.2, F.ts - 0.3, yH, -rand, 0.06); quader(h, F.ts - bar - 0.6, 0.026, 0.07, (F.ts + bar) / 2, yH - 0.016, 0, D.schiene);
       const an = [], za = (bahnen[0] + bahnen[1]) / 2; for (let x = bar + 1.1; x < F.ts - 0.8; x += 2.1) if (x < d.x0 - 0.6 || x > d.x1 + 0.6) an.push([x, yH, za], [x, yH, -za]);
-      viele(h, kit.form.box(0.42, 0.02, 0.3, 0), an.map(q => [q[0], yH - 0.019, q[2]]), D.bahn); viele(h, rolle(0.05, 0.2, 5), an.flatMap(q => [[q[0] - 0.09, yH, q[2]], [q[0] + 0.09, yH, q[2]]]), D.gummi);
+      viele(h, kit.form.box(0.42, 0.02, 0.3, 0), an.map(q => [q[0], yH - 0.019, q[2]]), D.bahn); viele(h, rolle(0.05, 0.2, 3), an.flatMap(q => [[q[0] - 0.09, yH, q[2]], [q[0] + 0.09, yH, q[2]]]), D.gummi);
       if (AC.id === 'A300F') { gurtnetz(h, F, bar, yH, F.yc - 0.02, 0.4); quader(h, 0.1, 0.09, 2 * F.breite(bar, yH) - 0.06, bar, yH + 0.02, 0, D.schiene); quader(h, 0.1, 0.09, 2 * F.breite(bar, F.yc - 0.05) - 0.04, bar, F.yc - 0.05, 0, D.schiene); }
       else { querwand(h, F, bar - 0.03, yH, F.yc, -1, D.schrank); querwand(h, F, bar + 0.03, yH, F.yc, 1, D.schrank); [-1.9, -0.95, 0.35, 1.25, 2.1].forEach(z => quader(h, 0.05, F.yc - yH - 0.5, 0.07, bar + 0.05, (F.yc + yH) / 2 - 0.2, z, D.schiene)); [-1, 1].forEach(r => { quader(h, 0.03, 1.85, 0.75, bar + r * 0.045, yH + 0.96, 0.8, D.fach); quader(h, 0.03, 0.24, 0.18, bar + r * 0.055, yH + 1.45, 0.8, D.geraet); quader(h, 0.05, 0.03, 0.12, bar + r * 0.07, yH + 1.0, 1.08, D.gummi); }); }
-      const v = D.schrank, xs = 3.45 * k + 0.55; quader(h, 1.0, 1.95, 0.75, xs, yH + 0.95, -1.75 * m, v, {b:0.02}); [0.35, 0.95, 1.55].forEach(y => quader(h, 0.9, 0.5, 0.02, xs, yH + y, -1.75 * m + 0.385, D.fach));
+      const v = D.schrank, xs = 3.45 * k + 0.55; quader(h, 1.0, 1.7, 0.75, xs, yH + 0.85, -1.3 * m, v, {b:0.02}); [0.32, 0.85, 1.38].forEach(y => quader(h, 0.9, 0.46, 0.02, xs, yH + y, -1.3 * m + 0.385, D.fach));
       sitze(h, [[xs + 1.25, yH, -1.5 * m], [xs + 1.25, yH, -0.85 * m]], 0.56);
     } else {
       bodenBauen(h, F, {x0:1.75 * k, x1:xe, y:yH + 0.03, d:dick, von:0, bis:0, matten:[], s:D.teppich}); const O = [], n = Math.floor((F.ts - 3.4 - F.nl - 1.9) / 0.81); for (let i = 0; i < n; i++) [0.98, -0.98].forEach(z => [-0.49, 0, 0.49].forEach(e => O.push([F.nl + 2.3 + i * 0.81, yH, z + e])));
       sitze(h, O, 0.47); [1, -1].forEach(sd => quader(h, n * 0.81, 0.36, 0.44, F.nl + 2.1 + n * 0.405, 1.34, sd * 0.93, D.fach, {b:0.08}));
-      [[F.nl + 0.45, -0.95, 0.85], [F.ts - 1.0, 0.95, 1.1], [F.ts - 1.0, -0.95, 1.1]].forEach(([x, z, w]) => quader(h, w, 1.75, 0.95, x, yH + 0.87, z, D.schrank, {b:0.02}));
+      [[F.nl + 0.45, -0.95, 0.85], [F.ts - 1.0, 0.95, 1.1], [F.ts - 1.0, -0.95, 1.1]].forEach(([x, z, w]) => { quader(h, w, 1.28, 0.9, x, yH + 0.64, z, D.schrank, {b:0.02}); quader(h, w, 0.42, 0.44, x, yH + 1.49, Math.sign(z) * 0.70, D.schrank, {b:0.02}); });
     }
     // Cockpit
-    const xc = 2.75 * k; sitze(h, [[xc, yH, 0.52 * m], [xc, yH, -0.52 * m]], 0.5); quader(h, 0.32 * k, 0.5, 2.0 * m, 1.78 * k, yH + 0.72 * m, 0, D.geraet, {rz:0.3, b:0.03}); quader(h, 0.95 * k, 0.5, 0.34, 2.35 * k, yH + 0.26, 0, D.geraet, {b:0.02}); [-0.68, -0.34, 0, 0.34, 0.68].forEach(z => quader(h, 0.01, 0.2, 0.22, 1.945 * k, yH + 0.72 * m, z * m, D.schirm, {rz:0.3}));
+    const xc = 2.75 * k, yp = yH + (fracht ? 0.72 : 0.55) * m, bp = Math.min(2 * m, 2 * F.breite(1.55 * k, yp + 0.24)) / 2; sitze(h, [[xc, yH, 0.52 * m], [xc, yH, -0.52 * m]], 0.5); quader(h, 0.32 * k, 0.5, 2 * bp, 1.78 * k, yp, 0, D.geraet, {rz:0.3, b:0.03}); quader(h, 0.95 * k, 0.5, 0.34, 2.35 * k, yH + 0.26, 0, D.geraet, {b:0.02}); [-0.68, -0.34, 0, 0.34, 0.68].forEach(z => quader(h, 0.01, 0.2, 0.25 * bp, 1.945 * k, yp, z * bp, D.schirm, {rz:0.3}));
     // Unterdeck
     const f = AC.fwdX, a = AC.aftX, raum = AC.id === 'A300F' ? [[8.5, 18.1, 1], [26.8, 34.85, 1], [34.85, 38.5, 0]] : AC.id === 'B777F' ? [[8.6, 24.2, 1], [33.8, 44.4, 1], [44.4, 48.2, 0]] : [[f - 0.2, f + AC.nF * 1.56 + 0.1, 1], [a - 0.2, a + AC.nA * 1.56 + 0.1, 1], [a + AC.nA * 1.56 + 0.1, a + AC.nA * 1.56 + 2.9, 0]];
     const zr = breit ? 1.645 : 0.87, yD = yH - 0.03 - dick - 0.012;
@@ -387,5 +390,138 @@
   }
   // Einzelne Sitze, Blick nach vorne
   function sitze(b, O, w) { const f = kit.form.box; viele(b, f(0.46, 0.13, w * 0.94, 0.03), O.map(q => [q[0], q[1] + 0.42, q[2]]), D.stoff); viele(b, kipp(f(0.11, 0.66, w * 0.92, 0.03), -0.17), O.map(q => [q[0] + 0.29, q[1] + 0.8, q[2]]), D.stoff); viele(b, f(0.36, 0.34, w * 0.5, 0), O.map(q => [q[0] + 0.02, q[1] + 0.17, q[2]]), D.schale); }
-  A.plane3d = {rumpfForm, tuerDaten, rumpfBauen, tuerBlatt, hautMat, glasMat, blechTex, flugwerk, teileBauen, decksBauen};
+
+  /* ---------- Fahrwerk. Ausgefahren, Boden bei gy. Reihenfolge im Index: Bug und rechts, dann links ---------- */
+  function radForm(seg) { // Flugzeugrad mit Radius 1 und Breite 1, Achse z
+    const b = new kit.Batch(), G = [[0.56, -0.36], [0.80, -0.5], [0.94, -0.45], [1, -0.30], [1, -0.14], [0.955, -0.10], [1, -0.06], [1, 0.06], [0.955, 0.10], [1, 0.14], [1, 0.30], [0.94, 0.45], [0.80, 0.5], [0.56, 0.36]];
+    b.lathe(G, 0, 0, 0, 0x17191b, {axis:'z', seg, m:'rubber', smooth:0.7});
+    b.lathe([[0, -0.35], [0.18, -0.34], [0.21, -0.20], [0.46, -0.22], [0.575, -0.38]], 0, 0, 0, 0xc6ccd1, {axis:'z', seg:12, m:'metal', smooth:0.6}); b.lathe([[0.575, 0.38], [0.46, 0.22], [0.21, 0.20], [0.18, 0.34], [0, 0.35]], 0, 0, 0, 0xc6ccd1, {axis:'z', seg:12, m:'metal', smooth:0.6});
+    for (let k = 0; k < 6; k++) { const a = k / 6 * 2 * PI; [-1, 1].forEach(s => b.lathe(s > 0 ? [[0.06, 0], [0, 0.004]] : [[0, -0.004], [0.06, 0]], Math.cos(a) * 0.33, Math.sin(a) * 0.33, s * 0.217, 0x23282c, {axis:'z', seg:5, m:'matte'})); }
+    return b.geometry();
+  }
+  // Maße je Typ: s Stärke der Beine, ab Abstand der Achsen, sp halbe Spur, b Reifenbreite, rn bn sn dasselbe für den Bug
+  const RAD = {A300F:{s:1, ab:1.40, n:2, sp:0.47, b:0.43, rn:0.45, bn:0.30, sn:0.27}, B777F:{s:1.2, ab:1.46, n:3, sp:0.70, b:0.50, rn:0.53, bn:0.36, sn:0.38}, A320:{s:0.74, ab:0, n:1, sp:0.46, b:0.42, rn:0.38, bn:0.24, sn:0.25}};
+  function fahrwerkBauen(F, AC, fl, gy) {
+    const G = AC.gear, K = RAD[AC.id] || RAD.A320, s = K.s, r = G.wr || 0.62, b = new kit.Batch(), v = new kit.Batch(), raeder = [], weiss = 0xd9dde0, grau = 0xa4acb3, tb = {m:'gloss', rough:0.36, extra:null};
+    // Bug, fester Teil
+    const xn = G.nose, un = (x, z) => { const q = F.sec(x), k = clamp(z / q.w, 0, 1); return q.c - q.u * Math.sqrt(1 - k * k); }, yb = un(xn, 0), an = gy + K.rn, yk = mix(yb, an, 0.52), zt = 0.40 * s + 0.06, la = 1.5 * s;
+    b.cyl(0.125 * s, yb + 0.35 - yk, xn, (yb + 0.35 + yk) / 2, 0, weiss, {m:'gloss', seg:16}); b.cyl(0.16 * s, 0.14 * s, xn, yk + 0.07 * s, 0, grau, {m:'steel', seg:16}); b.bar([xn - 1.15 * s, yb + 0.1, 0.16 * s], [xn - 0.1 * s, mix(yb, yk, 0.7), 0.06 * s], 0.045 * s, weiss, {m:'gloss'}); b.bar([xn - 1.15 * s, yb + 0.1, -0.16 * s], [xn - 0.1 * s, mix(yb, yk, 0.7), -0.06 * s], 0.045 * s, weiss, {m:'gloss'});
+    const lampen = [1, -1].map(q => { const p = [xn - 0.19 * s, mix(yb, yk, 0.45), q * 0.17 * s]; b.lathe([[0.03, -0.09], [0.085, -0.03], [0.1, 0.05]].map(e => [e[0] * s, -e[1] * s]).reverse(), ...p, 0x2a2f34, {axis:'x', seg:12, m:'metal'}); b.lathe([[0, -0.052 * s], [0.092 * s, -0.045 * s]], ...p, 0xf4f1e4, {axis:'x', seg:12, m:'gloss', glow:0.25}); return [p[0] - 0.06, p[1], p[2]]; });
+    netz(b, 6, 4, (i, j) => { const x = mix(xn - la, xn + 0.28 * s, i / 6), z = mix(-zt, zt, j / 4); return {p:[x, un(x, Math.abs(z)) - 0.008, z], n:[0, -1, 0], u:x, v:z}; }, S.dunkel);
+    [1, -1].forEach(q => { const X = reihe(xn - la, xn + 0.24 * s, 4), T = X.map(x => [x, un(x, zt) + 0.02]), t0 = 0.52 * s; b.plate(T.concat([[X[4], T[4][1] - t0 * 0.8], [X[4] - 0.12 * s, T[4][1] - t0], [X[0] + 0.25 * s, T[0][1] - t0 * 0.94], [X[0], T[0][1] - t0 * 0.6]]), 0.035, 0, 0, q * (zt + 0.02), GELB, {plane:'xy', bevel:0.01, m:'gloss', dirt:0.3, rough:0.32}); [0.25, 0.8].forEach(k => b.bar([mix(X[0], X[4], k), T[0][1] - 0.3 * s, q * zt], [mix(X[0], X[4], k) + 0.05, yb + 0.08, q * zt * 0.55], 0.018 * s, grau, {m:'steel', rad:5})); });
+    // Bug, lenkbarer Teil, Nullpunkt auf dem Boden unter dem Bein
+    const h1 = yk - gy; v.cyl(0.085 * s, h1 - K.rn + 0.1, 0, (h1 + K.rn) / 2, 0, 0xe3e7ea, {m:'chrome', seg:14}); v.cyl(0.15 * s, 0.10 * s, 0, h1 - 0.05 * s, 0, 0x7f878e, {m:'steel', seg:14}); v.cyl(0.055 * s + 0.01, K.sn * 2, 0, K.rn, 0, grau, {axis:'z', m:'steel', seg:12}); v.cyl(0.11 * s, 0.24 * s, 0, K.rn, 0, weiss, {m:'gloss', seg:12});
+    const kn = [0.30 * s, (h1 + K.rn) / 2 + 0.03]; [-1, 1].forEach(q => { v.beam([0.09 * s, h1 - 0.08 * s, q * 0.05 * s], [kn[0], kn[1], q * 0.03 * s], 0.035 * s, 0.07 * s, weiss, {m:'gloss', b:0}); v.beam([kn[0], kn[1], q * 0.03 * s], [0.09 * s, K.rn + 0.11 * s, q * 0.05 * s], 0.035 * s, 0.07 * s, weiss, {m:'gloss', b:0}); });
+    v.box(0.10 * s, 0.05, 0.12, -0.15 * s, K.rn, 0, ROT, {m:'paint', b:0.005}); [1, -1].forEach(q => raeder.push({x:xn, y:gy + K.rn, z:q * K.sn, r:K.rn, w:K.bn, bug:1}));
+    // Hauptfahrwerk
+    const haut = (x, z) => { const q = zwischen(fl.B, z), f = clamp((x - q.x) / q.c, 0, 1); return q.y - DICKE(f) * q.t * q.c * 0.8; }; // Unterseite vom Flügel
+    let nR = 0; [-1, 1].forEach(sd => {
+      if (sd > 0) nR = b.solid.i.length;
+      const x = G.main, z = G.z, yT = haut(x, z), wy = gy + r, H = yT - wy, ym = yT - H * 0.56, q = (a, y, c) => [x + a, y, sd * (z + c)], gl = {m:'gloss'}, gb = {m:'gloss', b:0};
+      netz(b, 4, 3, (i, j) => { const X = x + mix(-0.72, 0.6, i / 4) * s, Z = z + mix(-0.6, 0.3, j / 3) * s; return {p:[X, haut(X, Z) - 0.008, sd * Z], n:[0, -1, 0], u:X, v:Z}; }, S.dunkel); b.cyl(0.13 * s, 1.0 * s, ...q(0, yT - 0.10 * s, 0), grau, {axis:'x', m:'steel', seg:14});
+      b.cyl([0.175 * s, 0.19 * s], yT + 0.05 - ym, ...q(0, (yT + 0.05 + ym) / 2, 0), weiss, {m:'gloss', seg:20}); b.cyl(0.215 * s, 0.15 * s, ...q(0, ym + 0.07 * s, 0), grau, {m:'steel', seg:20}); b.cyl(0.21 * s, 0.10 * s, ...q(0, mix(yT, ym, 0.45), 0), weiss, {m:'gloss', seg:20});
+      b.cyl(0.115 * s, ym - wy + 0.05, ...q(0, (ym + wy) / 2, 0), 0xe3e7ea, {m:'chrome', seg:16});
+      // Schere, Knickstreben, Zylinder
+      const yu = wy + 0.24 * s, km = q(0.52 * s, (ym + yu) / 2, 0); [-1, 1].forEach(e => { b.beam(q(0.15 * s, ym - 0.02, e * 0.10 * s), [km[0], km[1], km[2] + e * 0.05 * s], 0.05 * s, 0.11 * s, weiss, gb); b.beam([km[0], km[1], km[2] + e * 0.05 * s], q(0.12 * s, yu, e * 0.10 * s), 0.05 * s, 0.11 * s, weiss, gb); }); b.cyl(0.05 * s, 0.22 * s, ...km, grau, {axis:'z', m:'steel', seg:8});
+      const an_ = (a, c) => q(a, haut(x + a, z + c) + 0.17, c), Kn = q(0, mix(yT, ym, 0.45), -0.2 * s); b.bar(an_(-0.12 * s, -1.55 * s), Kn, 0.07 * s, weiss, gl); b.bar(an_(0.22 * s, -1.25 * s), q(0.05 * s, mix(yT, ym, 0.24), -0.18 * s), 0.05 * s, grau, {m:'steel'}); b.bar(an_(-1.25 * s, -0.1 * s), q(-0.15 * s, mix(yT, ym, 0.45), 0), 0.065 * s, weiss, gl);
+      // Achsen und Schwinge
+      const ax = Array.from({length:K.n}, (_, i) => (i - (K.n - 1) / 2) * K.ab), lg = (K.n - 1) * K.ab;
+      if (K.n > 1) { b.box(lg + 0.34 * s, 0.25 * s, 0.24 * s, ...q(0, wy, 0), weiss, {m:'gloss', b:0.05 * s}); b.cyl(0.17 * s, 0.34 * s, ...q(0, wy + 0.08 * s, 0), grau, {m:'steel', seg:16}); b.bar(q(-0.16 * s, ym + 0.1 * s, 0), q(ax[0] + 0.2, wy + 0.13 * s, 0), 0.045 * s, 0xe3e7ea, {m:'chrome'}); b.bar(q(-0.16 * s, ym + 0.1 * s, 0), q(mix(ax[0], -0.12 * s, 0.45), mix(wy, ym, 0.6), 0), 0.07 * s, grau, {m:'steel'}); }
+      else b.cyl(0.16 * s, 0.34 * s, ...q(0, wy, 0), weiss, {m:'gloss', seg:16});
+      ax.forEach(a => { b.cyl(0.085 * s, K.sp * 2, ...q(a, wy, 0), grau, {axis:'z', m:'steel', seg:12}); [1, -1].forEach(e => { b.cyl(r * 0.50, K.b * 0.36, ...q(a, wy, e * (K.sp - K.b * 0.42)), 0x4c4844, {axis:'z', m:'metal', seg:12, b:0.02}); raeder.push({x:x + a, y:wy, z:sd * z + e * K.sp, r, w:K.b, links:sd > 0}); }); b.tube([q(-0.17 * s, ym + 0.02, 0.08 * s), q(-0.30 * s, mix(ym, wy, 0.45), 0.12 * s), q(a * 0.6 - 0.05, wy + 0.2 * s, 0.13 * s), q(a, wy + 0.1 * s, K.sp * 0.4)], 0.016, 0x17191b, {m:'rubber', rad:5, seg:10}); });
+      // Klappe am Bein, folgt außen dem Flügel
+      const tw = 0.62 * s, y1 = haut(x - tw, z + 0.36 * s) - 0.01, y2 = haut(x + tw * 0.9, z + 0.36 * s) - 0.01, yo = Math.min(y1, y2), yn = ym - 0.16 * s; b.plate([[x - tw, y1], [x + tw * 0.9, y2], [x + tw * 0.9, mix(yo, yn, 0.62)], [x + tw * 0.45, yn], [x - tw * 0.55, yn], [x - tw, mix(yo, yn, 0.7)]], 0.05, 0, 0, sd * (z + 0.36 * s), S.blech.c, Object.assign({}, tb, {plane:'xy', bevel:0.015})); [0.25, 0.7].forEach(k => b.bar(q(0, mix(yT, ym, k), 0.1 * s), q(0.02, mix(yT, ym, k), 0.35 * s), 0.035 * s, grau, {m:'steel', rad:6}));
+    });
+    return {b, v, nR, raeder:raeder.filter(q => !q.links).concat(raeder.filter(q => q.links)), nRad:raeder.filter(q => !q.links).length, xn, lampen};
+  }
+
+  // Schaufelrad mit 24 Schaufeln und Nabe, Achse x, Radius r
+  function fanForm(r) {
+    const b = new kit.Batch(), n = 24, s = {c:0x5c646b, m:'metal', r:0.34, me:0.8, d:0.15};
+    for (let k = 0; k < n; k++) { const w = k / n * 2 * PI, c = Math.cos(w), q = Math.sin(w); netz(b, 3, 4, (i, j) => { const h = i / 3, R = r * mix(0.26, 0.985, h), t = mix(0.55, 1.12, h), l = r * mix(0.09, 0.15, h), e = [-1, 0.1, 1, 0.1, -1][j], d = [0, 0.022, 0, -0.012, 0][j] * r, x = -Math.cos(t) * l * e + Math.sin(t) * d - 0.06 * r * h * h, z = Math.sin(t) * l * e + Math.cos(t) * d; return {p:[x, R * c - z * q, R * q + z * c], u:h, v:j}; }, s); }
+    const P = [[0, -0.46], [0.07, -0.42], [0.16, -0.30], [0.235, -0.15], [0.28, 0], [0.29, 0.1]].map(p => [p[0] * r, p[1] * r]); b.lathe(P, 0, 0, 0, 0x2a3036, {axis:'x', seg:20, m:'gloss', rough:0.35, smooth:0.5});
+    const pr = kurve(P.map(p => [p[1], p[0]])); netz(b, 12, 1, (i, j) => { const x = mix(-0.40, -0.05, i / 12) * r, w = i / 12 * 5.4 + j * mix(0.9, 0.35, i / 12), R = pr(x) + 0.004; return {p:[x, R * Math.cos(w), R * Math.sin(w)], n:norm([-0.7, Math.cos(w), Math.sin(w)]), u:i, v:j}; }, {c:0xf1f3f4, m:'paint', d:0});
+    return b.geometry();
+  }
+
+  // Lampen als weiche Lichtpunkte in einem Aufruf. L: [{p, c, g Größe, k Kanal 0 Blitz 1 Position 2 Landelicht, d Richtung}]
+  function lichtBauen(L) {
+    const g = new THREE.BufferGeometry(), a = {position:[], aE:[], aC:[], aD:[]}, ix = []; L.forEach((l, i) => { const c = new THREE.Color(l.c); [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(e => { a.position.push(...l.p); a.aE.push(e[0], e[1], l.g, l.k); a.aC.push(c.r, c.g, c.b); a.aD.push(...(l.d || [0, 0, 0])); }); ix.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3); });
+    g.setAttribute('position', new THREE.Float32BufferAttribute(a.position, 3)); g.setAttribute('aE', new THREE.Float32BufferAttribute(a.aE, 4)); g.setAttribute('aC', new THREE.Float32BufferAttribute(a.aC, 3)); g.setAttribute('aD', new THREE.Float32BufferAttribute(a.aD, 3)); g.setIndex(ix);
+    const m = new THREE.ShaderMaterial({transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, side:THREE.DoubleSide, uniforms:{uK:{value:new THREE.Vector4(0, 0, 0, 0)}},
+      vertexShader:'attribute vec4 aE; attribute vec3 aC, aD; uniform vec4 uK; varying vec2 vE; varying vec3 vC; void main() { vec4 p = modelViewMatrix * vec4(position, 1.0); vec3 z = normalize(-p.xyz); float k = aE.w < 0.5 ? uK.x : aE.w < 1.5 ? uK.y : uK.z; if (dot(aD, aD) > 0.5) k *= pow(max(0.0, dot(normalize(normalMatrix * aD), z)), 1.6); if (uK.w > 0.5 && position.z > 0.3) k = 0.0; vE = aE.xy; vC = aC * k; p.xyz += z * 0.22; p.xy += aE.xy * aE.z * (0.75 + 0.25 * k) * step(0.001, k); gl_Position = projectionMatrix * p; }',
+      fragmentShader:'varying vec2 vE; varying vec3 vC; void main() { float r = length(vE), a = pow(max(0.0, 1.0 - r), 2.4) * 0.75 + smoothstep(0.20, 0.08, r); gl_FragColor = vec4(mix(vC, vec3(max(vC.r, max(vC.g, vC.b))), smoothstep(0.16, 0.03, r) * 0.7) * a, 1.0); }'});
+    const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 5; o.visible = false; return o;
+  }
+
+  /* ---------- Zusammenbau ---------- */
+  const geoRad = {}; let geoStab = null;
+  const tmp = new THREE.Vector3();
+  function deckGlas() { return mitFragment(kit.uber({key:'deckx', defs:'attribute float aT; varying float vT;', vert:'vT = aT;', transparent:true}), 'deckx', [['#include <common>', '#include <common>\nvarying float vT;'], ['gl_FragColor = vec4( outgoingLight, diffuseColor.a );', 'if (vT < -0.5) discard; gl_FragColor = vec4(outgoingLight, vT > 0.001 ? vT : 0.95);']]); }
+
+  function build(AC) {
+    const fl = flugwerk(AC), F = rumpfForm(AC, fl), T = tuerDaten(AC, F), R = AC.R, m = F.mass, gy = -5 - AC.cy, P = {root:new THREE.Group(), id:AC.id}, root = P.root; root.name = 'plane3d';
+    const V4 = (a, b, c, d) => new THREE.Vector4(a, b, c, d), pax = !AC.cargoMain, yH = AC.mainOff, crew = T.find(t => t.id === 'crew');
+    // Fenster, gemalte Türen und Kennung
+    const uTu = [], fe = [AC.noseLen + 2.4, F.ts - 1.4, 0.533, yH + 0.82]; uTu.push(V4(crew.xm, (crew.y0 + crew.y1) / 2, -(crew.x1 - crew.x0) / 2, (crew.y1 - crew.y0) / 2));
+    if (pax) { uTu.push(V4(F.ts - 0.45, yH + 0.92, 0.405, 0.925)); const i0 = Math.round((AC.wing.le + 2.3 - fe[0]) / fe[2]); (AC.id === 'A320' ? [0, 2] : [1]).forEach(i => uTu.push(V4(fe[0] + (i0 + i) * fe[2], fe[3] - 0.21, 0.255, 0.51))); }
+    while (uTu.length < 6) uTu.push(V4(0, 0, 0, 0));
+    const txt = kit.textTex([AC.short], {w:256, h:64, bg:null, fg:'#000000', size:58}), kenn = pax ? [F.ts - 2.55, -0.32, 1.3, 0.325] : [F.ts - 4.4 * m, 0.9 * m, 2.4 * m, 0.6 * m];
+    const u = {tBlech:{value:blechTex()}, tTxt:{value:txt}, uRot:{value:farbe(ROT)}, uR:{value:R}, uFe:{value:pax ? V4(...fe) : V4(1, 0, 1, 0)}, uTxB:{value:V4(...kenn)}, uTu:{value:uTu}};
+    const mH = hautMat(u), gR = glasMat(u, [0.05, 0.62, 2.2, 0.25], 'rumpf'), gT = glasMat(u, [0.34, 0.72, 1.8, 0.55], 'teile'), gK = glasMat(u, [0.13, 0.6, 2, 0.45], 'tuer'), mD = kit.solidMat(), mX = deckGlas();
+    const mesh = (geo, mat, name, ro, zu) => { const o = new THREE.Mesh(geo, mat); o.castShadow = o.receiveShadow = true; o.renderOrder = ro || 0; o.name = name; (zu || root).add(o); return o; };
+    // Rumpf, Türrahmen, Flügel und Leitwerk
+    const ru = rumpfBauen(F, T, AC), rumpf = mesh(ru.b.geometry(), mH, 'rumpf', 0), rb = new kit.Batch(); T.forEach(t => rahmen(rb, t, F, t.sd)); const rahm = mesh(rb.geometry(), mH, 'rahmen', 0);
+    const te = teileBauen(F, AC, fl), teile = mesh(te.b.geometry(), mH, 'teile', 0);
+    // Decks
+    const dk = decksBauen(AC, F, T); P.deckHaupt = new THREE.Group(); P.deckUnten = new THREE.Group(); root.add(P.deckUnten, P.deckHaupt); const dH = mesh(dk.h.geometry(), mD, 'deckHaupt', 0, P.deckHaupt), dU = mesh(dk.l.geometry(), mD, 'deckUnten', 0, P.deckUnten);
+    // Fahrwerk
+    const fw = fahrwerkBauen(F, AC, fl, gy), beine = mesh(fw.b.geometry(), mD, 'fahrwerk'), lenk = mesh(fw.v.geometry(), mD, 'bugrad'); lenk.position.set(fw.xn, gy, 0);
+    const M4 = new THREE.Matrix4(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), vP = new THREE.Vector3(), vS = new THREE.Vector3(), vA = new THREE.Vector3(), vB = new THREE.Vector3(), vD = new THREE.Vector3(), eX = new THREE.Vector3(1, 0, 0), eY = new THREE.Vector3(0, 1, 0), eZ = new THREE.Vector3(0, 0, 1);
+    const inst = (geo, n, name) => { const o = new THREE.InstancedMesh(geo, mD, n); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; o.name = name; root.add(o); return o; };
+    const nSeg = fw.raeder.length > 10 ? 20 : 26, rad = inst(geoRad[nSeg] || (geoRad[nSeg] = radForm(nSeg)), fw.raeder.length, 'raeder'); let weg = 0, lenkW = 0;
+    const raeder = () => { fw.raeder.forEach((w, i) => { q1.setFromAxisAngle(eZ, weg / w.r + i * 0.7); vP.set(w.x, w.y, w.z); if (w.bug) { q2.setFromAxisAngle(eY, lenkW); vP.set(w.x + Math.sin(lenkW) * w.z, w.y, Math.cos(lenkW) * w.z); q1.premultiply(q2); } M4.compose(vP, q1, vS.set(w.r, w.r, w.w)); rad.setMatrixAt(i, M4); }); rad.instanceMatrix.needsUpdate = true; };
+    P.rollen = d => { weg = d; raeder(); }; P.bug = w => { lenkW = w; lenk.rotation.y = w; raeder(); }; P.bug(0);
+    // Triebwerksschaufeln, zuerst rechts
+    const E = fl.eng, fan = inst(fanForm(E.r * 0.80), 2, 'fan'); P.fan = w => { q1.setFromAxisAngle(eX, w); [-1, 1].forEach((sd, i) => { M4.compose(vP.set(E.x - E.len / 2 + 1.28 * E.len / 5.8, E.y, sd * E.z), q1, vS.set(1, 1, 1)); fan.setMatrixAt(i, M4); }); fan.instanceMatrix.needsUpdate = true; }; P.fan(0);
+
+    // Türen mit Zylindern und Scharnierarmen. Alle Stangen liegen in einem Aufruf
+    if (!geoStab) { const b = new kit.Batch(); b.cyl(1, 1, 0, 0, 0, 0xffffff, {seg:6, m:'metal', b:0}); geoStab = b.geometry(); }
+    const jeTuer = t => t.id === 'crew' ? 2 : 7, stab = inst(geoStab, T.reduce((s, t) => s + jeTuer(t), 0), 'stangen'), C1 = farbe(0x8a939a), C2 = farbe(0xe6eaec); let nS = 0, modus = '';
+    const stange = (i, a, b, r) => { vD.subVectors(b, a); const l = vD.length() || 1e-6; q1.setFromUnitVectors(eY, vD.divideScalar(l)); M4.compose(vP.addVectors(a, b).multiplyScalar(0.5), q1, vS.set(r, l, r)); stab.setMatrixAt(i, M4); };
+    P.tueren = {};
+    T.forEach(t => {
+      const o = tuerBlatt(t, F), blatt = mesh(o.geo, mH, 'tuer_' + t.id), D = o.dreh, H = t.H, d = t.d, i0 = nS, istCrew = t.id === 'crew'; nS += jeTuer(t); for (let i = 0; i < jeTuer(t); i++) stab.setColorAt(i0 + i, !istCrew && i < 4 && i % 2 ? C2 : C1);
+      const n0 = t.pt(t.xm, istCrew ? H / 2 : H).n, raus = 0.06, hoch = d + 0.035, S3 = []; let auf = t.auf, k = 0, yaw = 0;
+      const feld = (x, q, e, lokal) => { const p = t.pt(x, q, e).p; return lokal ? new THREE.Vector3(p[0] - D[0], p[1] - D[1], p[2] - D[2]) : new THREE.Vector3(...p); };
+      if (istCrew) { const w = (t.x1 - t.x0) * 1.05, nb = F.nor(t.xm - w, t.w(t.xm - w, H / 2), t.sd), gw = n => Math.atan2(n[0], n[2]); yaw = gw(nb) - gw(n0); t.fahrt = [-w, 0, 0.02]; [0.3, 0.7].forEach(q => S3.push([feld(t.x0 + 0.03, H * q, -0.05), feld(t.xm - 0.1, H * q, -d - 0.03, true), 0.022])); }
+      else { // Öffnungswinkel so weit, dass über der Schwelle die ganze Türhöhe frei bleibt
+        const p = o.geo.attributes.position, zu = w => { const c = Math.cos(w), s = Math.sin(w) * t.sd; let y = 9; for (let i = 0; i < p.count; i++) y = Math.min(y, p.getY(i) * c + p.getZ(i) * s); return y + D[1] + hoch + n0[1] * raus; }; while (auf < 2.6 && zu(auf) < t.y1 + 0.005) auf += 0.02;
+        const W = t.x1 - t.x0, xs = [t.x0 + 0.035, t.x1 - 0.035]; xs.forEach(x => S3.push([feld(x, H * 0.3, -d - 0.10), feld(x, H * 0.75, -d - 0.04, true), 0.03 * m + 0.008])); [0.12, 0.5, 0.88].forEach(q => S3.push([feld(t.x0 + W * q, H + 0.05, 0.012), feld(t.x0 + W * q, H - 0.07, 0.012, true), 0.02])); S3.slice(0, 2).forEach(s => { s[3] = s[0].distanceTo(vB.copy(s[1]).add(vA.set(...D))) * 0.95; }); }
+      const stelle = () => { const an = !(modus === 'schnitt' && t.sd > 0); blatt.visible = an;
+        if (istCrew) { const a = sm(0, 0.45, k), c = sm(0.25, 1, k), e = 0.30 * a; blatt.position.set(D[0] + n0[0] * e + t.fahrt[0] * c, D[1], D[2] + n0[2] * e + t.fahrt[2] * c); blatt.rotation.y = yaw * c; }
+        else { const a = raus * sm(0, 0.12, k); blatt.position.set(D[0], D[1] + n0[1] * a + hoch * sm(0.08, 0.8, k), D[2] + n0[2] * a); blatt.rotation.x = -t.sd * auf * k; }
+        blatt.updateMatrix(); S3.forEach((s, j) => { vB.copy(s[1]).applyMatrix4(blatt.matrix); vA.copy(s[0]); const r = an ? s[2] : 0;
+          if (s[3]) { const l = vA.distanceTo(vB); stange(i0 + j * 2, vA, tmp.copy(vA).lerp(vB, s[3] / l), r); stange(i0 + j * 2 + 1, tmp.copy(vA).lerp(vB, 0.15), vB, r * 0.55); } else stange(i0 + (istCrew ? j : j + 2), vA, vB, r); }); stab.instanceMatrix.needsUpdate = true; };
+      const ya = t.pt(t.xm, 0).p, yo = t.pt(t.xm, H).p, tuer = {x0:t.x0, x1:t.x1, y0:t.y0, y1:t.y1, seite:t.sd, winkel:auf, schwelle:[t.xm, t.y0, ya[2]], schild:[t.xm, t.y1 + 0.55 * m, yo[2] + t.sd * 0.35], blatt, k:0, set(v) { k = clamp(v, 0, 1); tuer.k = k; stelle(); }, stelle}; P.tueren[t.id] = tuer; });
+    const cs = P.tueren.crew.schwelle; P.crewSchwelle = cs.slice();
+
+    // Lampen
+    P.blitzPos = te.P.blitz.map(q => q.slice()); const sp = te.P.spitze, fw0 = zwischen(fl.B, fl.s0 + 1.1 * m), li = lichtBauen([{p:P.blitzPos[0], c:0xff2418, g:1.5, k:0}, {p:P.blitzPos[1], c:0xff2418, g:1.5, k:0}, {p:[sp[0][0] - 0.4, sp[0][1] + 0.04, sp[0][2]], c:0xff2a20, g:0.55, k:1}, {p:[sp[1][0] - 0.4, sp[1][1] + 0.04, sp[1][2]], c:0x25ff70, g:0.55, k:1}, {p:te.P.heck, c:0xffffff, g:0.5, k:1}]
+      .concat([1, -1].map(q => ({p:[fw0.x - 0.05, fw0.y, q * fw0.s], c:0xfff2d6, g:1.3, k:2, d:[-1, 0, 0]})), fw.lampen.map(p => ({p, c:0xfff2d6, g:0.9, k:2, d:[-1, 0, 0]})))); li.name = 'licht'; root.add(li); const uK = li.material.uniforms.uK.value;
+    const zeigeLicht = () => { li.visible = modus !== 'aus' && uK.x + uK.y + uK.z > 0.001; };
+    P.licht = o => { o = o || {}; uK.x = clamp(+o.blitz || 0, 0, 1); uK.y = clamp(+o.nav || 0, 0, 1); uK.z = clamp(+o.lande || 0, 0, 1); zeigeLicht(); };
+
+    // Darstellung
+    const teil = (o, a, c) => o.geometry.setDrawRange(a, c - a), nT = te.b.solid.i.length;
+    P.setMode = n => { if (!/^(roentgen|lack|schnitt|aus)$/.test(n)) n = 'lack'; modus = P.modus = n; const x = n === 'roentgen', sn = n === 'schnitt', aus = n === 'aus', M = ru.M;
+      rumpf.visible = teile.visible = fan.visible = beine.visible = lenk.visible = rad.visible = !aus; rahm.visible = aus || x; rahm.castShadow = !x;
+      rumpf.material = x ? gR : mH; rumpf.renderOrder = x ? 5 : 0; rumpf.castShadow = !x; if (x) teil(rumpf, M[2], M[4]); else if (sn) teil(rumpf, 0, M[3]); else teil(rumpf, M[1], M[5]);
+      teile.material = x ? gT : mH; teile.renderOrder = x ? 3 : 0; teile.castShadow = !x; teil(teile, 0, sn ? te.nR : nT); teil(beine, 0, sn ? fw.nR : fw.b.solid.i.length); rad.count = sn ? fw.nRad : fw.raeder.length; fan.count = sn ? 1 : 2; fan.castShadow = !x;
+      [[dU, 1], [dH, 2]].forEach(([o, r]) => { o.material = x ? mX : mD; o.renderOrder = x ? r : 0; o.castShadow = !x; }); T.forEach(t => { const q = P.tueren[t.id]; q.blatt.material = x ? gK : mH; q.blatt.renderOrder = x ? 4 : 0; q.blatt.castShadow = !x; q.stelle(); }); stab.castShadow = !x; uK.w = sn ? 1 : 0; zeigeLicht(); };
+    // Halbe Breite der Außenhaut in Höhe y. Ohne x gilt der gerade Teil des Rumpfs
+    P.masse = {R, gy, L:AC.L, aussenZ:(y, x) => { const v = x == null ? (F.nl + F.ts) / 2 : clamp(x, 0.01, F.L - 0.01), s = F.sec(v), d = y - s.c, k = d / (d > 0 ? s.o : s.u); return Math.abs(k) >= 1 ? 0 : s.w * Math.sqrt(1 - k * k); }, innenZ:(y, x) => F.breite(x == null ? (F.nl + F.ts) / 2 : x, y)};
+    P.setMode('lack'); return P;
+  }
+  A.plane3d = {build, rumpfForm, tuerDaten, rumpfBauen, tuerBlatt, hautMat, glasMat, blechTex, flugwerk, teileBauen, decksBauen};
 })(typeof window !== 'undefined' ? window : this);

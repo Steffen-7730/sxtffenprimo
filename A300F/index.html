@@ -777,7 +777,7 @@ function buildPositions(){
     [19, 20, 21].forEach((n, i) => tail(String(n), 35.2 + i * 2.3));
   } else if (state.mainCfg === 'sbs'){
     L.push(mk({id:'1', deck:'main', x0:5.95, len:2.24, prof:'ctr82', y0:MAIN_Y, uld:['PAG','PAJ'], contour:'MD_FRONT', maxH:'Kontur nicht belegt, im Training 208 cm', size:'88 × 125 in', accessible:true}));
-    for (let r = 2; r <= 10; r++) sbsRow(r + 'R', r + 'L', 8.3 + (r - 2) * 3.24, r === 2);
+    for (let r = 2; r <= 10; r++) sbsRow(r + 'R', r + 'L', 8.55 + (r - 2) * 3.22, r === 2);
     [11, 12, 13].forEach((n, i) => tail(String(n), 37.5 + i * 2.3));
   } else {
     const n = 15, lens = []; for (let i = 1; i <= n; i++) lens.push(i === n ? 2.24 : 2.44);
@@ -800,9 +800,9 @@ function buildPositions(){
   L.push(mk({id:'BULK', label:'Bulk', deck:'lower', comp:'laft', x0:34.95, len:3.5, prof:'bulk', y0:LOW_Y, uld:['BULK'], contour:null, maxH:'lose Stücke, 11,27 m³', size:'Raum für lose Fracht', door:'bulk'}));
 
   const orders = {};
-  if (state.mainCfg === 'a21'){ const o = ['21','20','19']; for (let r = 9; r >= 1; r--) o.push(String(r), String(r + 9)); orders.main = o; }
+  if (state.mainCfg === 'a21'){ const o = ['21','20','19']; for (let r = 9; r >= 3; r--) o.push(String(r), String(r + 9)); o.push('1','10','2','11'); orders.main = o; }
   else if (state.mainCfg === 'sbs'){ const o = ['13','12','11']; for (let r = 10; r >= 3; r--) o.push(r + 'R', r + 'L'); o.push('1','2R','2L'); orders.main = o; }
-  else { const o = []; for (let n = 15; n >= 1; n--) o.push('S' + n); orders.main = o; }
+  else { const o = []; for (let n = 15; n >= 3; n--) o.push('S' + n); o.push('S1','S2'); orders.main = o; }
   if (state.lowerCfg === 'pal'){ orders.lfwd = ['P4','P3','P2','P1']; orders.laft = ['P5','P6','P7','BULK']; }
   else {
     orders.lfwd = []; ['23','22','21','13','12','11'].forEach(r => orders.lfwd.push(r + 'L', r + 'R'));
@@ -2176,7 +2176,7 @@ function buildPositionsFleet(){
     for (let i = 0; i < 6; i++) lp('F' + (i + 1), 'lfwd', 8.8 + i * 2.52);
     for (let i = 0; i < 4; i++) lp('A' + (i + 1), 'laft', 34.0 + i * 2.52);
     L.push(mk({id:'BULK', label:'Bulk', deck:'lower', comp:'laft', x0:44.6, len:3.4, prof:'bulk', y0:LOW_Y, uld:['BULK'], contour:null, maxH:'lose Stücke', size:'Raum für lose Fracht', door:'bulk'}));
-    const o = ['N']; for (let r = 1; r <= 10; r++) o.push(r + 'R', r + 'L'); o.push('13R','13L','11R','11L','12R','12L'); orders.main = o;
+    const o = ['N']; for (let r = 1; r <= 10; r++) o.push(r + 'R', r + 'L'); o.push('13R','13L','12R','12L','11R','11L'); orders.main = o;
     orders.lfwd = ['F6','F5','F4','F3','F2','F1']; orders.laft = ['A1','A2','A3','A4','BULK'];
   } else {
     const ap = (id, comp, x0) => L.push(mk({id, deck:'lower', comp, x0, len:1.53, prof:'akh', y0:LOW_Y, uld:['AKH'], contour:'AKH', maxH:'Container 114,3 cm', size:'AKH, Boden 156,2 × 153,4 cm'}));

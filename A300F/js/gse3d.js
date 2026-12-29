@@ -116,7 +116,7 @@
     for (let i = 0; i < nK; i++) { const k = new THREE.Bone(); K.push(k); R.add(k); }
     const netz = new THREE.SkinnedMesh(p.geo, stoff(g3, g2)); netz.castShadow = netz.receiveShadow = true; netz.bind(new THREE.Skeleton(K, K.map(() => new THREE.Matrix4())), new THREE.Matrix4()); R.add(netz);
     if (p.glas) { const g = new THREE.Mesh(p.glas, kit.glassMat()); g.renderOrder = 3; K[p.gK].add(g); }
-    const P = Object.assign({root:R, netz, K, g3}, p.m);
+    const P = Object.assign({root:R, art:R.name, netz, K, g3}, p.m);
     P.nummer = t => { const i = Math.max(0, NR.indexOf(t)); g2.set(i % 6 * 160 / 1024, -Math.floor(i / 6) * 64 / 1024); }; P.nummer(o && o.nr);
     P.licht = (an, rund) => { g3.x = clamp(an, 0, 1); g3.y = clamp(rund == null ? an : rund, 0, 1); };
     if (rad) {
@@ -200,7 +200,7 @@
       const N = laengs ? Math.round((l - 0.3) / 0.18) : Math.round((w - 0.3) / 0.17), feld = laengs ? 2 : 3, fl = ((laengs ? w : l) - 0.16 - (feld - 1) * 0.07) / feld;
       for (let i = 0; i <= N; i++) for (let k = 0; k < feld; k++) { const q = mix(-1, 1, i / N) * ((laengs ? X : Z) - 0.14), m = (k - (feld - 1) / 2) * (fl + 0.07); laengs ? b.zy(0.032, fl, q, 0.468, m, 0xc6cdd2, {seg:8, cap:0, m:'metal'}) : b.zy(0.032, fl, m, 0.468, q, 0xc6cdd2, {axis:'x', seg:8, cap:0, m:'metal'}); }
       // Anschläge an den Ecken, umgelegte Riegel an den Seiten
-      [-1, 1].forEach(s => [-1, 1].forEach(t => { b.box(0.09, 0.16, 0.07, s * (X - 0.047), 0.53, t * (Z - 0.037), ROT, {b:0.015}); b.kl(0.16, 0.02, 0.05, s * X * 0.42, 0.492, t * (Z - 0.04), ROT); }));
+      [-1, 1].forEach(s => [-1, 1].forEach(t => { b.box(0.09, 0.16, 0.07, s * (X - 0.047), 0.53, t * (Z - 0.037), ROT, {b:0.015}); b.kl(0.16, 0.02, 0.05, s * X * 0.42, 0.486, t * (Z - 0.04), ROT); }));
       // Achsen und Drehschemel
       [xa, -xa].forEach((x, i) => { b.kl(0.1, 0.09, w - 0.62, x, 0.2, 0, DUNKEL, {m:'matte'}); [-1, 1].forEach(s => b.kl(0.3, 0.17, 0.1, x, 0.3, s * (Z - 0.5), DUNKEL, {m:'matte'})); if (!i) b.zy(0.3, 0.05, x, 0.36, 0, GRAU, {axis:'y', seg:12, cap:0, m:'steel'}); }); b.kl(0.12, 0.1, 0.5, xa, 0.3, 0, DUNKEL, {m:'matte'});
       b.kl(0.3, 0.09, 0.22, -X + 0.02, 0.34, 0, DUNKEL, {m:'matte'}); kupplung(b, -X - 0.12, 0.34); b.band('rotweiss', 0.5, 0.06, -X - 0.004, 0.42, 0.85, '-x'); b.band('rotweiss', 0.5, 0.06, -X - 0.004, 0.42, -0.85, '-x'); [-1, 1].forEach(s => b.kl(0.012, 0.06, 0.1, -X - 0.004, 0.42, s * (Z - 0.12), RUECK, {m:'gloss'}));
@@ -250,12 +250,12 @@
     if (cap) [1, -1].forEach(s => b.add(scheibe(r, seg), x, y, z + s * len / 2, c2, {rol, m, ry:s > 0 ? 0 : PI}));
   }
   // Bühne mit Rollen und Antriebsrädern. y = 0 ist die Rollenfläche
-  function buehne(b, xa, xe, sp, vorne) {
+  function buehne(b, xa, xe, sp, vorne, tl) {
     const l = xe - xa, m = (xa + xe) / 2, H = sp + 0.15; b.kl(l - 0.04, 0.02, 2 * sp + 0.02, m, -0.115, 0, 0x23282c, {m:'matte'});
     [-1, 1].forEach(s => { b.box(l, 0.18, 0.08, m, -0.105, s * (H - 0.04), GELB, {b:0.015}); b.box(l - 0.12, 0.1, 0.045, m, 0.035, s * (sp + 0.035), STAHL, {b:0.012, m:'steel'}); b.kl(0.12, 0.1, 0.045, xa + 0.06, 0.02, s * (sp + 0.05), STAHL, {m:'steel', ry:s * 0.35}); });
     [xa + 0.035, xe - (vorne ? 0.1 : 0.035)].forEach(x => b.box(0.07, 0.17, 2 * H - 0.16, x, -0.105, 0, GELB, {b:0.012})); b.kl(l - 0.14, 0.09, 0.1, m, -0.051, 0, 0x4a5259, {m:'steel'});
-    [0.2, 0.5, 0.8].forEach(k => b.kl(0.1, 0.05, 2 * sp - 0.1, mix(xa, xe, k), -0.15, 0, DUNKEL, {m:'matte'}));
-    const e0 = xa + 0.13, e1 = xe - (vorne ? 0.36 : 0.13), n = Math.floor((e1 - e0 - 0.16) / 0.385), per = (e1 - e0 - 0.16) / n, hl = sp - 0.045, zm = hl / 2 + 0.035;
+    [0.2, 0.5, 0.8].forEach(k => b.kl(0.1, 0.05, 2 * sp - 0.84, mix(xa, xe, k), -0.15, 0, DUNKEL, {m:'matte'}));
+    const e0 = xa + 0.13, e1 = xe - (vorne ? 0.36 : 0.13), n = Math.floor((e1 - e0 - 0.16) / tl), per = (e1 - e0 - 0.16) / n, hl = sp - 0.045, zm = hl / 2 + 0.035;
     for (let i = 0; i <= n; i++) { [0, 0.16].forEach(q => [-1, 1].forEach(s => rolle(b, e0 + i * per + q, -0.036, s * zm, 0.036, hl - 0.02, 8, 0xc4ccd1, 0x6f7a82, 0, 'metal'))); if (i < n) [-0.72, -0.27, 0.27, 0.72].forEach(z => rolle(b, e0 + i * per + 0.16 + (per - 0.16) / 2, -0.056, z * sp, 0.057, 0.1, 8, 0x1d2023, 0xc8641c, 1, 'rubber')); }
   }
   function leiterTeil(b, x, z, w, y, l) { [-1, 1].forEach(s => b.kl(0.028, l, 0.05, x, y + l / 2, z + s * w / 2, 0xc9cfd3, {m:'steel'})); const n = Math.round(l / 0.27); for (let i = 0; i < n; i++) b.zy(0.015, w, x, y + 0.14 + i * (l - 0.24) / (n - 1), z, 0xc9cfd3, {seg:5, cap:0, m:'steel'}); }
@@ -263,11 +263,11 @@
     const sp = c.sp, H = sp + 0.15, zR = sp + c.steg, zL = c.links ? -zR : -H, zP = sp + 0.44, xr = c.xr, pv = c.xb - 0.95, pa = H + 0.07, pb = pa + c.pw, pm = (pa + pb) / 2, LL = c.LL, xL = c.xb - 0.13, k = c.ph;
     const P = geraet(key, [c.x0 / 2, 3, 0, -c.x0 * 0.5 + 4], 20, [-1, 1].reduce((l, s) => l.concat([{x:c.xv, z:s * c.zv, r:0.21, w:0.26, steer:true}, {x:xr, z:s * pm, r:c.rr, w:0.32}]), []), b => {
       // ----- Hauptbühne
-      b.auf(2, () => { buehne(b, c.x0, c.x1, sp, false); const l = c.x1 - c.x0, m = (c.x0 + c.x1) / 2;
+      b.auf(2, () => { buehne(b, c.x0, c.x1, sp, false, c.tl); const l = c.x1 - c.x0, m = (c.x0 + c.x1) / 2;
         [-1, 1].forEach(s => { b.band('warn', l - 1.2, 0.075, m + 0.3, -0.13, s * (H + 0.005), s > 0 ? '+z' : '-z'); b.bild('nr', 0.36, 0.144, c.x0 + 0.42, -0.105, s * (H + 0.005), s > 0 ? '+z' : '-z'); b.kl(0.03, 0.1, 0.3, c.x0 - 0.012, -0.08, s * sp * 0.6, ROT); b.kl(0.012, 0.07, 0.14, c.x0 - 0.004, -0.1, s * (H - 0.12), RUECK, {m:'lamp', li:1, glow:0.6}); });
         b.band('rotweiss', sp * 0.7, 0.09, c.x0 - 0.004, -0.11, 0, '-x'); });
       // ----- Brücke mit Laufstegen, Geländer, Pult
-      b.auf(1, () => { buehne(b, c.xb, 0, sp, true); const l = -c.xb, m = c.xb / 2;
+      b.auf(1, () => { buehne(b, c.xb, 0, sp, true, c.tl); const l = -c.xb, m = c.xb / 2;
         b.kl(0.3, 0.014, 2 * sp - 0.06, -0.2, -0.008, 0, 0xb9c1c7, {m:'steel', rz:0}); b.box(0.06, 0.16, zR - zL, -0.03, -0.095, (zR + zL) / 2, SCHWARZ, {m:'rubber', b:0.02}); [-1, 1].forEach(s => b.kl(0.3, 0.01, sp * 0.8, -0.2, 0.003, s * sp * 0.5, 0xd5dade, {m:'steel'}));
         (c.links ? [-1, 1] : [1]).forEach(s => { const sr = s > 0 ? '+z' : '-z', z0 = s * (sp + 0.06), z1 = s * zR, zm = (z0 + z1) / 2, w = c.steg - 0.06, zg = s * (zR - 0.04);
           b.kl(l - 0.02, 0.035, w, m, -0.02, zm, GRAU, {m:'steel'}); b.band('riffel', l - 0.08, w - 0.06, m - 0.03, 0.002, zm, '+y', {c:0xb4bcc2, m:'steel'}); b.box(l, 0.14, 0.06, m, -0.075, s * (zR - 0.03), GELB, {b:0.012}); b.band('warn', l - 0.1, 0.09, m, -0.08, s * (zR + 0.004), sr);
@@ -294,6 +294,11 @@
         b.band('rotweiss', w - 0.06, 0.09, xa - 0.004, t - 0.22, z, '-x'); lampe(b, xa - 0.002, t - 0.36, z, 0.22, 0.09, -1, RUECK); b.bild('nr', 0.5, 0.2, xe - 0.42, t - 0.22, aussen, sr);
         const u0 = xr + r + 0.14, u1 = xe - 0.76, um = (u0 + u1) / 2, ul = u1 - u0; if (ul > 0.4) { b.kl(ul, t - 0.36, 0.012, um, t / 2 + 0.06, aussen, 0xe8b900); b.kl(0.012, t - 0.36, 0.016, um, t / 2 + 0.06, aussen, DUNKEL); [-0.09, 0.09].forEach(q => b.kl(0.09, 0.03, 0.02, um + q, t / 2 + 0.12, aussen + s * 0.008, SCHWARZ)); }
         b.kl(0.5, 0.05, w - 0.04, xr, t + 0.012, z, 0x3a4147, {m:'rubber'});
+        // Roter Streifen, dunkler Sockel, Klappen mit Scharnieren, Kotflügel vorne
+        const st = (x0, x1, y, h, f, m) => b.kl(x1 - x0, h, 0.01, (x0 + x1) / 2, y, aussen + s * 0.006, f, {m}); st(xr + r + 0.1, xe - 0.74, t - 0.14, 0.05, ROT, 'gloss'); st(xa + 0.12, xr - r - 0.1, t - 0.14, 0.05, ROT, 'gloss'); st(xr + r + 0.08, xe - 0.12, 0.215, 0.07, DUNKEL, 'matte');
+        for (let i = 1; i < 4; i++) if (i !== 2) b.kl(0.01, t - 0.42, 0.016, mix(u0, u1, i / 4), t / 2 + 0.02, aussen, 0x6b5a10); if (s > 0) b.bild('lamellen', ul / 4 - 0.12, 0.24, mix(u0, u1, 0.875), t / 2, aussen + 0.008, sr); else b.bild('nothalt', 0.24, 0.12, xe - 0.42, t - 0.42, aussen, sr);
+        const kf = s > 0 || c.links ? 0.247 : 0.31; b.plate(bogen(c.xv, 0.21, kf, 172, 8, 6).concat(bogen(c.xv, 0.21, kf - 0.022, 8, 172, 6)), 0.3, 0, 0, s * c.zv, GELB, {plane:'xy'});
+        if (s < 0 && !c.links) { b.box(1.3, 0.44, c.pw - 0.06, -2.55, 0.44, z, GELB, {b:0.03}); b.bild('achtung', 0.17, 0.17, -2.98, 0.47, -(pb - 0.026), '-z'); b.kl(0.9, 0.03, 0.01, -2.4, 0.58, -(pb - 0.027), ROT, {m:'gloss'}); b.bild('lamellen', 0.6, 0.18, -2.35, 0.43, -(pb - 0.026), '-z'); b.kl(1.1, 0.02, 0.3, -2.55, 0.665, z, 0x3a4147, {m:'rubber'}); }
         if (s < 0) { // Motorhaube, Auspuff
           const m0 = xr + r + 0.1, m1 = xe - 0.12; b.plate([[m0, 0], [m1, 0], [m1, 0.2], [m1 - 0.12, 0.34], [m0 + 0.08, 0.34], [m0, 0.26]], w - 0.06, 0, t - 0.01, z, GELB, {plane:'xy', bevel:0.03}); const n = c.links ? 3 : 2, q = (m1 - m0 - 0.4) / n; for (let i = 0; i < n; i++) b.bild('lamellen', q - 0.08, 0.2, m0 + 0.2 + q * (i + 0.5), t + 0.14, -(pb - 0.026), '-z');
           b.zy(0.045, 0.5, m0 + 0.22, t + 0.55, z, 0x4d4a47, {axis:'y', seg:8, m:'steel', cap:1}); b.zy(0.065, 0.22, m0 + 0.22, t + 0.52, z, 0x6a6e71, {axis:'y', seg:8, m:'steel'}); b.bild('achtung', 0.18, 0.18, m1 - 0.2, t + 0.13, -(pb - 0.026), '-z');
@@ -307,7 +312,7 @@
         const zs = s * (sp + 0.38); b.kl(0.14, 0.12, 0.42, -0.36, 0.22, s * (sp + 0.17), GELB); b.box(0.2, 0.19, 0.2, -0.36, 0.225, zs, GELB, {b:0.015}); b.band('warn', 0.19, 0.08, -0.36, 0.225, zs + s * 0.104, sr); b.auf(14, () => { b.zy(0.05, 0.2, -0.36, 0.13, zs, 0xe4e8eb, {axis:'y', seg:8, cap:0, m:'chrome'}); b.box(0.32, 0.035, 0.32, -0.36, 0.0175, zs, DUNKEL, {m:'steel', b:0.01}); });
       });
       b.auf(13, () => leiterTeil(b, xL, sp + 0.42, 0.38, 0, LL)); b.auf(19, () => leiterTeil(b, xL + 0.035, sp + 0.42, 0.44, 0, LL));
-      return {spur:2 * sp, haupt:[c.x0, c.x1], bruecke:[c.xb, 0], stand:{pult:[c.links ? -1.02 : -0.88, zP], leiter:[c.xb + (c.links ? 0.3 : 0.16), sp + 0.42], helfer:c.links ? [-1.2, -zP] : [c.xb + 0.16, sp + 0.42]}, pultZiel:[c.links ? -0.68 : -0.56, 1.05 * k, zP], breite:zR - zL, steg:[[sp + 0.06, zR]].concat(c.links ? [[-zR, -sp - 0.06]] : []), hub:[0.5, c.hmax], leiter:{x:xL - 0.34, z:sp + 0.42, y:0.3}};
+      return {spur:2 * sp, haupt:[c.x0, c.x1], bruecke:[c.xb, 0], stand:{pult:[c.links ? -1.02 : -0.88, zP], helfer:c.links ? [-1.2, -zP] : [-2.3, zP]}, pultZiel:[c.links ? -0.68 : -0.56, 1.05 * k, zP], breite:zR - zL, steg:[[sp + 0.06, zR]].concat(c.links ? [[-zR, -sp - 0.06]] : []), hub:[0.5, c.hmax], leiter:{unten:[xL - 0.34, 0.3, sp + 0.42], oben:[c.xb + 0.32, sp + 0.42], x:xL}};
     }, o);
     const K = P.K, y0 = 0.17, ob = 0.225, hy = (k, L, x, y, a, p, q) => { const c1 = Math.cos(a), s1 = Math.sin(a); strebe(K, k, x - p * c1, y - p * s1, x - q * c1, y + q * s1); };
     P.setMain = h => { h = clamp(h, 0.5, c.hmax); K[2].position.y = h; const a = schere(K, 3, c.mn, c.mL, c.mx, y0, h - ob); hy(15, c.mL, K[3].position.x, K[3].position.y, a, c.mL * 0.39, c.mL * 0.14); };
@@ -315,8 +320,8 @@
     P.setRoll = d => { P.g3.z = d || 0; }; P.setStuetzen = k => { K[14].position.y = 0.09 * (1 - clamp(k, 0, 1)); };
     P.halter = {bruecke:K[1], haupt:K[2]}; P.setMain(0.5); P.setBridge(1.3); P.setStuetzen(0); return P;
   }
-  G.mainLoader = o => hubwagen('hubwagen haupt', {x0:-8, x1:-2.6, xb:-2.5, sp:1.7, steg:0.8, links:true, hmax:5.6, gh:1.1, ph:1, xv:-1.3, zv:2.06, xr:-6.75, rr:0.38, pw:0.56, pt:0.86, LL:1.9, mn:2, mL:4.4, mx:-7.62, mz:1.42, bn:3, bL:1.98, bx:-2.28, bz:1.42}, Object.assign({nr:'L 04'}, o));
-  G.lowerLoader = o => hubwagen('hubwagen unten', {x0:-5.2, x1:-1.6, xb:-1.5, sp:1.3, steg:0.8, links:false, hmax:3.6, gh:1.04, ph:0.9, xv:-0.84, zv:1.62, xr:-4.35, rr:0.34, pw:0.5, pt:0.78, LL:1.3, mn:2, mL:2.9, mx:-4.95, mz:1.04, bn:3, bL:1.16, bx:-1.34, bz:1.04}, Object.assign({nr:'L 07'}, o));
+  G.mainLoader = o => hubwagen('hubwagen haupt', {tl:0.385, x0:-9, x1:-2.6, xb:-2.5, sp:1.7, steg:0.8, links:true, hmax:5.6, gh:1.1, ph:1, xv:-1.3, zv:2.06, xr:-7.6, rr:0.38, pw:0.56, pt:0.86, LL:1.9, mn:2, mL:5.5, mx:-8.66, mz:1.42, bn:3, bL:1.98, bx:-2.28, bz:1.42}, Object.assign({nr:'L 04'}, o));
+  G.lowerLoader = o => hubwagen('hubwagen unten', {tl:0.45, x0:-9.5, x1:-3.4, xb:-3.3, sp:1.3, steg:0.8, links:false, hmax:3.6, gh:1.04, ph:0.9, xv:-1.3, zv:1.62, xr:-8.2, rr:0.34, pw:0.5, pt:0.78, LL:1.3, mn:1, mL:5.2, mx:-9.16, mz:1.04, bn:2, bL:2.7, bx:-3.1, bz:1.04}, Object.assign({nr:'L 07'}, o));
 
   /* ---------- 6. Förderbandwagen ---------- */
   G.beltLoader = function (o) {
@@ -351,19 +356,19 @@
       b.plate([[-2.98, 0.5], [-2.6, 0.5], [-2.6, 0.95], [-2.7, 1.14], [-2.86, 1.2], [-2.98, 1.1]], 0.48, 0, 0, -0.76, GELB, {plane:'xy', bevel:0.025}); b.at(-2.95, 1.15, -0.77, {rz:0.62}, () => b.bild('tafel', 0.3, 0.17, 0.02, 0.05, 0, '+y', {ry:-PI / 2})); b.st([-2.95, 0.95, -0.77], [-3.27, 1.25, -0.77], 0.024, SCHWARZ, {m:'plastic'}); lenkrad(b, 2, 0.18);
       b.rohr([[-4.2, 0.84, -0.98], [-4.2, 1.72, -0.98], [-4.2, 1.72, -0.56], [-4.2, 0.84, -0.56]], 0.024, GELB); b.st([-4.2, 1.3, -0.98], [-4.2, 1.3, -0.56], 0.018, GELB); b.zy(0.02, 0.2, -4.2, 1.82, -0.77, DUNKEL, {axis:'y', seg:6}); rund(b, -4.2, 1.92, -0.77, 1); b.box(0.5, 0.05, 0.12, -3.1, 0.32, -0.98, DUNKEL, {m:'matte'}); b.band('warn', 0.48, 0.045, -3.1, 0.32, -1.044, '-z'); b.st([-2.72, 1.12, -0.99], [-2.72, 1.5, -0.99], 0.012, SCHWARZ); b.box(0.03, 0.2, 0.13, -2.73, 1.56, -1.02, SCHWARZ, {m:'plastic'}); b.kl(0.004, 0.17, 0.1, -2.748, 1.56, -1.02, 0xcfdbe4, {m:'chrome'}); loescher(b, -4.55, 0.87, 0.8);
       [0, 0.07].forEach(q => b.tube([[-3.0 + q, 0.5, 0.52], [-3.1 + q, 0.62, 0.36], [-3.4 + q, 0.66, 0.2], [-3.55 + q, 0.6, 0.1]], 0.013, SCHWARZ, {m:'rubber', rad:5, seg:7}));
-      return {sitz:[-3.72, 0.98, -0.77], rad:[-3.27, 1.26, -0.77], radR:0.18, radNeig:0.75, lk:2, bodenY:0.56, laenge:LB, bandB:0.75, breite:2.0, hub:[1.2, 3.4]};
+      return {sitz:[-3.72, 0.98, -0.77], rad:[-3.27, 1.26, -0.77], radR:0.18, radNeig:0.75, lk:2, bodenY:0.56, laenge:LB, bandB:0.75, breite:2.0, hub:[1.2, 3.7]};
     }, Object.assign({nr:'B 03'}, o));
     const K = P.K; let H = 0; const lage = h => { const s = (h - 0.75) / LB; return [s, Math.sqrt(1 - s * s)]; };
     // Hubarm trifft die Unterseite vom Band. q wählt den vorderen oder hinteren Schnittpunkt
     const arm = (k, a, h, s, c, q) => { const X = U * s - a[0], Y = h - U * c - a[1], B = X * c + Y * s, t = B + q * Math.sqrt(Math.max(0, B * B - X * X - Y * Y + a[2] * a[2])), w = Math.atan2(Y - t * s, X - t * c); K[k].position.set(a[0], a[1], 0); K[k].rotation.z = w; return w; };
-    P.setTip = h => { H = h = clamp(h, 1.2, 3.4); const q = lage(h), s = q[0], c = q[1]; K[1].position.y = h; K[1].rotation.z = Math.asin(s); const w = arm(5, A1, h, s, c, -1); arm(6, A2, h, s, c, 1); strebe(K, 3, -2.62, 0.4, A1[0] + 1.3 * Math.cos(w), A1[1] + 1.3 * Math.sin(w)); };
+    P.setTip = h => { H = h = clamp(h, 1.2, 3.7); const q = lage(h), s = q[0], c = q[1]; K[1].position.y = h; K[1].rotation.z = Math.asin(s); const w = arm(5, A1, h, s, c, -1); arm(6, A2, h, s, c, 1); strebe(K, 3, -2.62, 0.4, A1[0] + 1.3 * Math.cos(w), A1[1] + 1.3 * Math.sin(w)); };
     P.punkt = k => { const q = lage(H), t = (1 - k) * LB; return {x:-t * q[1], y:H - t * q[0], neigung:Math.asin(q[0])}; };
     P.run = d => { P.g3.z = d || 0; }; P.band = K[1]; P.setTip(1.9); return P;
   };
 
   /* ---------- 7. Gabelstapler ---------- */
   G.forklift = function (o) {
-    const P = geraet('stapler', [0.4, 1.6, 0, 2.8], 4, paar(0.33, 0.22, 0.49, [[0.7, false, 0.33], [-0.72, -1, 0.26, 0.2]]), b => {
+    const P = geraet('stapler', [0.4, 1.8, 0, 3.2], 4, paar(0.33, 0.22, 0.49, [[0.7, false, 0.33], [-0.72, -1, 0.26, 0.2]]), b => {
       // Gegengewicht mit Radausschnitt, Rahmen, Haube
       b.plate([[-1.2, 0.36], [-1.1, 0.24]].concat(bogen(-0.72, 0.26, 0.29, 186, -6, 6), [[-0.34, 0.24], [-0.28, 0.3], [-0.28, 0.94], [-0.36, 1.0], [-0.92, 1.0], [-1.1, 0.92], [-1.2, 0.74]]), 1.08, 0, 0, 0, DUNKEL, {plane:'xy', bevel:0.035, m:'clean'});
       b.plate([[-0.3, 0.26], [0.3, 0.26], [0.3, 0.6], [0.16, 0.6], [0.12, 0.9], [0.04, 0.97], [-0.3, 0.97]], 1.04, 0, 0, 0, GELB, {plane:'xy', bevel:0.03}); b.plate([[0.28, 0.2], [0.86, 0.2], [0.86, 0.72], [0.78, 1.08], [0.64, 1.14], [0.6, 1.06], [0.6, 0.6], [0.28, 0.6]], 0.68, 0, 0, 0, GELB, {plane:'xy', bevel:0.025});
@@ -422,7 +427,7 @@
       b.auf(2, () => { b.zy(0.065, 3.7, 4.72, 0.48, 0, GELB, {axis:'x', seg:10}); [3.4, 4.4, 5.4].forEach(x => b.zy(0.068, 0.26, x, 0.48, 0, ROT, {axis:'x', seg:10, cap:0})); b.box(0.24, 0.09, 0.16, 2.84, 0.48, 0, DUNKEL, {m:'steel'}); b.box(0.2, 0.16, 0.5, 6.62, 0.47, 0, DUNKEL, {m:'steel', b:0.02}); [-1, 1].forEach(s => { b.box(0.34, 0.07, 0.07, 6.78, 0.47, s * 0.21, GRAU, {m:'steel'}); b.beam([4.95, 0.42, s * 0.05], [4.95, 0.17, s * 0.22], 0.04, 0.05, DUNKEL, {b:0}); b.zy(0.15, 0.07, 4.95, 0.15, s * 0.25, SCHWARZ, {seg:12, m:'rubber'}); b.zy(0.07, 0.075, 4.95, 0.15, s * 0.25, HELL, {seg:8, m:'metal'}); b.zy(0.025, 0.16, 6.52, 0.56, s * 0.12, 0xe4e8eb, {axis:'y', seg:6, m:'metal'}); }); });
       return {sitz:[-1.2, 0.95, -0.38], rad:[-0.77, 1.23, -0.38], radR:0.2, radNeig:0.6, lk:1, bodenY:0.54, stange:{x0:2.73, x1:6.8, y:0.47}, laenge:5.2, breite:2.8, hoehe:2.53, beifahrer:[-1.2, 0.95, 0.38]};
     }, Object.assign({nr:'P 02'}, o));
-    P.setStange = k => { k = clamp(k, 0, 1); P.K[2].position.x = -4.35 * (1 - k); P.K[2].visible = true; }; P.setStange(0); return P;
+    P.setStange = k => { k = clamp(k, 0, 1); P.K[2].position.x = -4.35 * (1 - k); P.K[2].scale.setScalar(k > 0 ? 1 : 1e-4); }; P.setStange(0); return P;
   };
 
   /* ---------- 9. Bodenstrom Wagen mit Kabel ---------- */
@@ -501,7 +506,7 @@
       for (let i = 1; i < N; i++) { const f = i / N, x = XU + (i - 1) * g; b.misch = () => f; b.kl(g + 0.03, 0.035, 1.36, x + g / 2 - 0.015, -0.0175, 0, HELL, {m:'steel'}); b.kl(0.03, 0.012, 1.36, x, 0.004, 0, GELB); b.misch = (u, v) => v > -0.02 ? f : (i - 1) / N; b.kl(0.012, 0.03, 1.36, x + 0.02, -0.02, 0, 0x8d979e, {m:'steel'}); }
       b.misch = (u, v) => v > -0.02 ? 1 : (N - 1) / N; b.kl(0.012, 0.03, 1.36, XP + 0.02, -0.02, 0, 0x8d979e, {m:'steel'});
       // Wangen, Seitenfläche und Handlauf folgen der Steigung
-      const wange = (y0, y1, z, d, c, m) => { const n = 6, p = []; for (let k = 0; k <= n; k++) p.push([mix(XU - 0.1, XP + 0.02, k / n), y0]); for (let k = n; k >= 0; k--) p.push([mix(XU - 0.1, XP + 0.02, k / n), y1]); b.plate(p, d, 0, 0, z, c, {plane:'xy', m}); };
+      const wange = (y0, y1, z, d, c, m) => { const n = 6, p = []; for (let k = 0; k <= n; k++) p.push([mix(XU - 0.1, XP + 0.02, k / n), k ? y0 : Math.max(y0, -0.1)]); for (let k = n; k >= 0; k--) p.push([mix(XU - 0.1, XP + 0.02, k / n), y1]); b.plate(p, d, 0, 0, z, c, {plane:'xy', m}); };
       b.misch = u => teil(u); [-1, 1].forEach(s => { wange(-0.34, 0.16, s * (Z + 0.01), 0.07, GELB); wange(0.2, 0.9, s * (Z + 0.01), 0.012, 0xe6eaec, 'clean'); wange(0.5, 0.58, s * (Z + 0.022), 0.012, ROT, 'gloss');
         const hl = []; for (let k = 0; k <= 8; k++) hl.push([mix(XU - 0.1, XP + 0.02, k / 8), 1.0, s * Z]); b.rohr(hl, 0.026, STAHL, {m:'metal', rad:7}); });
       for (let i = 0; i <= 8; i++) { const x = mix(XU + 0.05, XP, i / 8), f = teil(x); b.misch = () => f; [-1, 1].forEach(s => b.kl(0.04, 0.9, 0.035, x, 0.55, s * Z, DUNKEL, {m:'clean'})); }

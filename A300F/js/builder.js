@@ -57,17 +57,31 @@ window.A300F = window.A300F || {};
     }
     return b;
   }
+  // Ein anderer Bau kommt auf den Tisch. Alte Meldungen verschwinden
+  function meldungenWeg(){ if (root) ['#b-exinfo','#b-assign','#p-msg'].forEach(s => { root.querySelector(s).textContent = ''; }); }
+  function neuerBau(b){ ctx.setBuild(b); sel = null; ctx.save(); meldungenWeg(); if (root) refresh(); }
+  // Angefangene Arbeit wird erst nach einem zweiten Tippen ersetzt
+  const offen = () => { const b = B(); return !!(b.offen && b.pieces.length); };
+  const darfErsetzen = k => !offen() || ctx.nachfragen(k, 'Deine ULD ersetzen? Noch einmal tippen');
+  // Beispiele und Übungen stehen weit unter dem 3D Fenster. Danach rollt die Seite dorthin
+  function zumFenster(){
+    const o = root.querySelector('#b-oben'), s = root.querySelector('#b-stage'), t = document.querySelector('.tabs');
+    const weit = () => (o.offsetHeight ? o : s).getBoundingClientRect().top - Math.max(0, parseFloat(getComputedStyle(t).top) || 0) - t.offsetHeight - 12;
+    if (weit() < -14 || s.getBoundingClientRect().bottom > innerHeight + 2) A.kit.rolle(weit, ruhig());
+  }
   function loadExampleBuild(i){
-    const b = exampleBuild(i); if (!b) return; ctx.setBuild(b); sel = null; ctx.save(); refresh();
+    const b = exampleBuild(i); if (!b) return; neuerBau(b);
     const box = root.querySelector('#b-exinfo'); const res = R().checkBuild(b), bad = res.list.filter(m => m.lvl === 'bad').length;
     if (box) box.innerHTML = `<div class="explain" style="--c:${bad ? '#D93232' : '#2BB673'}"><i></i><span><b>${esc(EXAMPLES[i].t)}.</b> ${esc(EXAMPLES[i].d)}. ${bad ? `${bad} Fehler, die betroffenen Stücke sind rot.` : 'Alles in der Kontur.'}</span></div>`;
+    zumFenster();
   }
 
   const DGK = ['1.4S','2.1','2.2','3','4.1','4.2','4.3','5.1','5.2','6.1','6.2','7','8','9'];
   function newBuild(uld, contour){ return {uld, contour, num:'', pieces:[], spreader:false, secured:false, straps:4, nextId:1, scenario:null}; }
   function B(){ let b = ctx.getBuild(); if (!b || !A.ULD[b.uld] || !A.CONTOURS[b.contour]){ b = newBuild('PAG', 'MD_SBS_L'); ctx.setBuild(b); } return b; }
   function contoursFor(uld){ return Object.entries(A.CONTOURS).filter(([, c]) => c.ulds.includes(uld)); }
-  function changed(resettle){ const b = B(); if (resettle) R().settle(b.pieces); ctx.save(); refresh(); }
+  function changed(resettle){ const b = B(); b.assignedTo = null; if (resettle) R().settle(b.pieces); ctx.save(); meldungenWeg(); refresh(); }
+  const arbeit = () => { const b = B(); b.offen = true; b.assignedTo = null; };
 
   /* ---------- 3D ---------- */
   // Die ULD kommt aus cargo3d, genau wie im Lager und im Flugzeug. Dazu Kanten in der Farbe der Frachtart, Kontur, Maße und eine Person als Maßstab
@@ -212,7 +226,7 @@ window.A300F = window.A300F || {};
       const b = B(), p = b.pieces.find(q => q.id === drag.id), m = M(), f = R().footprint(p);
       let nx = Math.round(((hit.x + m.len / 200) * 100 - drag.dx) / 5) * 5, nz = Math.round(((hit.z + m.wid / 200) * 100 - drag.dz) / 5) * 5;
       nx = Math.max(-40, Math.min(m.len - f.L + 40, nx)); nz = Math.max(-40, Math.min(m.wid - f.W + 40, nz));
-      if (nx !== p.x || nz !== p.z){ p.x = nx; p.z = nz; p.y = 9999; p.unplaced = false; drag.moved = true; R().settle(b.pieces); if (!last){ last = requestAnimationFrame(() => { last = null; refresh(); }); } }
+      if (nx !== p.x || nz !== p.z){ p.x = nx; p.z = nz; p.y = 9999; p.unplaced = false; drag.moved = true; arbeit(); R().settle(b.pieces); if (!last){ last = requestAnimationFrame(() => { last = null; refresh(); }); } }
     });
     const end = e => { if (drag){ drag = null; v.controls.enabled = true; ctx.save(); refresh(); } else if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 6){ v.ray.setFromCamera(ndc(e), v.camera); if (!v.ray.intersectObjects(Object.values(v.meshes), false)[0]){ sel = null; refresh(); } } down = null; };
     el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
@@ -236,6 +250,7 @@ window.A300F = window.A300F || {};
           <label class="check"><input type="checkbox" id="b-spr"><span>Lastverteilplatte unter schweren Stücken</span></label></div>
       </div>
     </div>
+    <div id="b-oben"><div id="b-scen"></div><div id="b-exinfo"></div></div>
     <div class="bstage" id="b-stage">
       <div class="ov bviews">${[['iso','Schräg'],['front','Kontur'],['top','Oben'],['side','Seite']].map(([k,l]) => `<button class="gbtn" data-bview="${k}">${l}</button>`).join('')}<button class="gbtn" data-bact="film">Aufbau zeigen</button></div>
       <div class="ov bsel" id="b-sel" hidden></div>
@@ -283,15 +298,12 @@ window.A300F = window.A300F || {};
       <div class="sec-title">Beispiel ULDs</div>
       <p class="lead" style="font-size:14px">Fertig gebaute ULDs zum Ansehen. QM liegt in der Kontur, QL ragt bewusst etwas darüber.</p>
       <div class="scen">${EXAMPLES.map((e, i) => `<button class="btn" data-bex="${i}" title="${esc(e.d)}"><b class="mono">${esc(e.t)}</b> <span class="lead" style="font-size:12px">${esc(e.d)}</span></button>`).join('')}</div>
-      <div id="b-exinfo"></div>
     </div>
     <div class="card" style="display:flex;flex-direction:column;gap:10px">
       <div class="sec-title">Lernmodus</div>
-      <p class="lead" style="font-size:14px">Übungen mit echten Maßen und Gewichten. Löse sie selbst, dann auf Auswerten tippen.</p>
+      <p class="lead" style="font-size:14px">Übungen mit echten Maßen und Gewichten. Die Aufgabe steht dann über dem 3D Fenster. Löse sie selbst, dann auf Auswerten tippen.</p>
       <div class="scen">${SCEN.map(s => `<button class="btn" data-scen="${s.id}">${esc(s.title)}</button>`).join('')}</div>
-      <div id="b-scen"></div>
     </div>`;
-    root.querySelector('#b-num').value = b.num || '';
   }
 
   function refresh(){
@@ -301,6 +313,7 @@ window.A300F = window.A300F || {};
     const sc = root.querySelector('#b-contour');
     sc.innerHTML = contoursFor(b.uld).map(([k, c]) => `<option value="${k}"${k === b.contour ? ' selected' : ''}>${esc(c.name)}</option>`).join('');
     root.querySelector('#b-cinfo').innerHTML = `Grundfläche ${f1(C.len)} × ${f1(C.wid)} cm, Höhe bis ${f1(C.hMax)} cm ${ruleTag(C.st.h)} · Form ${ruleTag(C.st.shape)} · ${esc(C.note)}`;
+    { const nu = root.querySelector('#b-num'); if (document.activeElement !== nu) nu.value = b.num || ''; }
     root.querySelector('#b-sec').checked = !!b.secured; root.querySelector('#b-spr').checked = !!b.spreader;
     root.querySelector('#b-sec').disabled = U.kind !== 'pallet';
     const res = R().checkBuild(b), T = res.totals;
@@ -344,36 +357,39 @@ window.A300F = window.A300F || {};
     if (!(spec.l > 0 && spec.w > 0 && spec.h > 0) || !(spec.kg >= 0)){ if (msg) msg.textContent = 'Bitte Länge, Breite, Höhe und Gewicht eintragen.'; return; }
     if (b.pieces.length + n > 120){ if (msg) msg.textContent = 'Höchstens 120 Packstücke pro ULD.'; return; }
     for (let i = 0; i < n; i++) b.pieces.push({id:b.nextId++, l:+spec.l, w:+spec.w, h:+spec.h, kg:+spec.kg, cat:spec.cat || 'gen', pack:spec.pack || 'Karton', awb:spec.awb || '', stack:spec.stack !== false, up:!!spec.up, dg:spec.dg || '', un:spec.un || '', x:0, y:9999, z:0, rot:0});
-    R().autoPlace(b);
+    R().autoPlace(b); arbeit();
     const un = b.pieces.filter(p => p.unplaced).length;
-    if (msg) msg.textContent = un ? `${un} Stück ${un === 1 ? 'passt' : 'passen'} nicht mehr in die Kontur.` : `${n} Stück hinzugefügt.`;
-    changed();
+    changed(); if (msg) msg.textContent = un ? `${un} Stück ${un === 1 ? 'passt' : 'passen'} nicht mehr in die Kontur.` : `${n} Stück hinzugefügt.`;
   }
 
+  // Gibt es für diese Kontur gerade keine Position, steht hier, welches Flugzeug passt
+  const keinPlatz = b => !ctx.positions().some(p => A.contourFor(p, b.uld) === b.contour && p.uld.includes(b.uld));
+  const woPasst = b => { const o = ctx.wo(b.contour, b.uld); return o ? `Stell dafür in der Leiste unter dem Modell ${o} ein.` : 'Für diese Kontur gibt es hier in keinem Flugzeug eine Position.'; };
   function evalScenario(){
     const b = B(), s = SCEN.find(x => x.id === b.scenario), box = root.querySelector('#b-scenres'); if (!s || !box) return;
     const res = R().checkBuild(b), bad = res.list.filter(m => m.lvl === 'bad');
     const notes = [];
     if (s.id === 's3') b.pieces.filter(p => p.cat === 'dgr').forEach(p => { if (p.dg !== '9' || !/3481/.test(p.un || '')) notes.push(`#${p.id} braucht Klasse 9 und UN3481. Ohne diese Angaben gibt es keine NOTOC.`); });
-    if (s.id === 's1' && !b.assignedTo) notes.push('Noch nicht auf eine linke Hauptdeck Position übernommen.');
+    if (s.needAssign && !b.assignedTo) notes.push('Noch nicht auf eine linke Hauptdeck Position übernommen.' + (keinPlatz(b) ? ' ' + woPasst(b) : ''));
     if (A.ULD[b.uld].kind === 'pallet' && !b.secured) notes.push('Netz und Gurte fehlen. Ohne Sicherung fliegt keine Palette.');
     if (b.uld !== s.uld || b.contour !== s.contour) notes.unshift(`Die Übung verlangt ${s.uld} mit der Kontur ${A.CONTOURS[s.contour].name}. Stell beides wieder ein.`);
-    const ok = !bad.length && !notes.length && b.pieces.length;
-    box.innerHTML = `<div class="explain" style="--c:${ok ? '#2BB673' : '#D93232'}"><i></i><span><b>${ok ? 'Geschafft.' : 'Noch nicht fertig.'}</b> ${ok ? 'Alle Regeln sind eingehalten. Das ist ein Training und keine Ladefreigabe.' : 'Das fehlt noch.'}</span></div>
+    const ok = !bad.length && !notes.length && b.pieces.length, hin = ok ? res.list.filter(m => m.lvl === 'warn') : []; if (ok){ b.offen = false; ctx.save(); }
+    box.innerHTML = `<div class="explain" style="--c:${ok ? '#2BB673' : '#D93232'}"><i></i><span><b>${ok ? 'Geschafft.' : 'Noch nicht fertig.'}</b> ${ok ? (hin.length ? 'Es gibt keinen Stopp mehr. Diese Hinweise bleiben, sieh sie dir noch an.' : 'Alle Regeln sind eingehalten.') + ' Das ist ein Training und keine Ladefreigabe.' : 'Das fehlt noch.'}</span></div>
+      ${hin.length ? `<ul class="plain">${hin.map(m => `<li>${esc(m.txt)} ${ruleTag(m.rule)}</li>`).join('')}</ul>` : ''}
       ${ok ? '' : `<ul class="plain">${bad.map(m => `<li>${esc(m.txt)} ${ruleTag(m.rule)}</li>`).join('')}${notes.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`}`;
   }
   function startScenario(id){
     const s = SCEN.find(x => x.id === id); if (!s) return;
-    const b = newBuild(s.uld, s.contour); b.scenario = id; b.uebung = (B().uebung || 0) + 1; ctx.setBuild(b); sel = null;
+    const b = newBuild(s.uld, s.contour); b.scenario = id; b.uebung = (B().uebung || 0) + 1;
     s.pieces.forEach(([l, w, h, k, n, cat, pack, stack, up]) => { for (let i = 0; i < n; i++) b.pieces.push({id:b.nextId++, l, w, h, kg:k, cat, pack, awb:'', stack, up, dg:'', un:'', x:0, y:9999, z:0, rot:0}); });
-    R().autoPlace(b); ctx.save(); refresh();
+    R().autoPlace(b); neuerBau(b); zumFenster();
   }
   // Ziel der laufenden Übung. Wird nur neu gezeichnet, wenn eine andere Übung läuft
   let gezeigt = '';
   function zeigeUebung(){
-    const s = SCEN.find(x => x.id === B().scenario), k = s ? s.id + B().uebung : ''; if (k === gezeigt) return; gezeigt = k;
+    const s = SCEN.find(x => x.id === B().scenario), fehlt = !!s && s.needAssign && B().uld === s.uld && B().contour === s.contour && keinPlatz(B()), k = s ? s.id + B().uebung + fehlt : ''; if (k === gezeigt) return; gezeigt = k;
     root.querySelectorAll('[data-scen]').forEach(x => x.classList.toggle('primary', !!s && x.dataset.scen === s.id));
-    root.querySelector('#b-scen').innerHTML = s ? `<div class="explain" style="--c:#F2C200"><i></i><span><b>${esc(s.title)}.</b> ${esc(s.goal)}</span></div><div class="pos-actions" style="margin:10px 0"><button class="btn primary" data-bact="eval">Auswerten</button></div><div id="b-scenres" role="status"></div>` : '';
+    root.querySelector('#b-scen').innerHTML = s ? `<div class="explain" style="--c:#F2C200"><i></i><span><b>${esc(s.title)}.</b> ${esc(s.goal)}${fehlt ? ' ' + esc(woPasst(B())) : ''}</span></div><div class="pos-actions" style="margin:10px 0"><button class="btn primary" data-bact="eval">Auswerten</button></div><div id="b-scenres" role="status"></div>` : '';
   }
 
   function bind(){
@@ -381,13 +397,13 @@ window.A300F = window.A300F || {};
       const t = e.target, b = B();
       const u = t.closest('[data-buld]'); if (u){ if (b.uld !== u.dataset.buld){ b.uld = u.dataset.buld; b.contour = contoursFor(b.uld)[0][0]; R().autoPlace(b); sel = null; changed(); } return; }
       const v = t.closest('[data-bview]'); if (v){ setView(v.dataset.bview); return; }
-      const d = t.closest('[data-del]'); if (d){ b.pieces = b.pieces.filter(p => p.id !== +d.dataset.del); if (sel === +d.dataset.del) sel = null; changed(true); return; }
-      const sc = t.closest('[data-scen]'); if (sc){ startScenario(sc.dataset.scen); return; }
-      const bxe = t.closest('[data-bex]'); if (bxe){ loadExampleBuild(+bxe.dataset.bex); return; }
+      const d = t.closest('[data-del]'); if (d){ arbeit(); b.pieces = b.pieces.filter(p => p.id !== +d.dataset.del); if (sel === +d.dataset.del) sel = null; changed(true); return; }
+      const sc = t.closest('[data-scen]'); if (sc){ if (darfErsetzen(sc)) startScenario(sc.dataset.scen); return; }
+      const bxe = t.closest('[data-bex]'); if (bxe){ if (darfErsetzen(bxe)) loadExampleBuild(+bxe.dataset.bex); return; }
       const tr = t.closest('tr[data-pid]'); if (tr){ sel = +tr.dataset.pid; refresh(); return; }
       const mv = t.closest('[data-mv]');
       if (mv){
-        const p = b.pieces.find(q => q.id === sel); if (!p) return; const a = mv.dataset.mv;
+        const p = b.pieces.find(q => q.id === sel); if (!p) return; const a = mv.dataset.mv; arbeit();
         if (a === 'del'){ b.pieces = b.pieces.filter(q => q !== p); sel = null; changed(true); return; }
         if (a === 'rot') p.rot = p.rot ? 0 : 1;
         else if (a === 'tilt'){ if (p.up) return; const h = p.h; p.h = p.l; p.l = h; }
@@ -407,9 +423,9 @@ window.A300F = window.A300F || {};
       }
       if (a === 'assign'){
         const pid = root.querySelector('#b-pos').value, out = root.querySelector('#b-assign');
-        if (!pid){ out.innerHTML = '<p class="lead">Im aktuellen Ladeplan gibt es keine Position für diese Kontur. Stell oben im Modell einen anderen Plan ein.</p>'; return; }
+        if (!pid){ out.innerHTML = `<p class="lead">Im aktuellen Ladeplan gibt es keine Position für diese Kontur. ${esc(woPasst(b))}</p>`; return; }
         const res = R().checkBuild(b), bad = res.list.filter(m => m.lvl === 'bad');
-        const r = ctx.assign(pid, b, res);
+        b.offen = false; const r = ctx.assign(pid, b, res);
         b.assignedTo = pid; ctx.save();
         out.innerHTML = `<ul class="warns">${bad.length ? `<li class="w w-bad"><span class="w-pos">Stopp</span><span>Übernommen, aber der Aufbau hat noch ${bad.length} Fehler. Im echten Betrieb darf diese ULD so nicht fliegen.</span></li>` : ''}${r.map(m => `<li class="w w-${m.lvl}"><span class="w-pos">${m.lvl === 'bad' ? 'Stopp' : 'Tipp'}</span><span>${esc(m.txt)} ${ruleTag(m.rule)}</span></li>`).join('')}<li class="w w-ok"><span class="w-pos">${esc(pid)}</span><span>Im Ladeplan eingetragen mit ${kg(res.totals.gross)} kg brutto.</span></li></ul>`;
       }
@@ -421,7 +437,7 @@ window.A300F = window.A300F || {};
       if (t.id === 'b-sec'){ b.secured = t.checked; changed(); }
       if (t.id === 'b-spr'){ b.spreader = t.checked; changed(); }
       if (t.id === 'p-cat') root.querySelector('#p-dgrow').hidden = t.value !== 'dgr';
-      if (t.id === 's-dg' || t.id === 's-un'){ const p = b.pieces.find(q => q.id === sel); if (p){ if (t.id === 's-dg') p.dg = t.value; else p.un = t.value.trim().toUpperCase().slice(0, 12); changed(); } }
+      if (t.id === 's-dg' || t.id === 's-un'){ const p = b.pieces.find(q => q.id === sel); if (p){ arbeit(); if (t.id === 's-dg') p.dg = t.value; else p.un = t.value.trim().toUpperCase().slice(0, 12); changed(); } }
     });
     root.addEventListener('input', e => { if (e.target.id === 'b-num'){ B().num = e.target.value.trim().slice(0, 16); ctx.save(); } });
   }
@@ -431,12 +447,12 @@ window.A300F = window.A300F || {};
     refresh(){ if (root) refresh(); },
     // Die 3D Ansicht entsteht erst, wenn der Reiter offen ist. Das spart Speicher auf dem Handy
     resize(){ if (V){ size(V); return; } if (V === false || !root.querySelector('#b-stage').clientWidth) return; V = initView() || false; root.querySelector('#b-nogl').hidden = !!V; refresh(); if (V) setView('iso', true); },
-    get view(){ return V; },
+    get view(){ return V; }, offen,
     openFor(pos, entry){
       let b;
       if (entry && entry.build) b = JSON.parse(JSON.stringify(entry.build));
       else { const uld = entry && entry.uld && entry.uld !== 'BULK' && pos.uld.includes(entry.uld) ? entry.uld : pos.uld[0]; b = newBuild(uld, A.contourFor(pos, uld)); }
-      b.assignedTo = null; ctx.setBuild(b); sel = null; ctx.save(); if (root) refresh();
+      b.assignedTo = null; neuerBau(b);
     },
     scenarios:SCEN, examples:EXAMPLES, exampleBuild
   };

@@ -136,6 +136,10 @@ h2,h3,h4{font-family:var(--f-display);font-weight:700;letter-spacing:.01em;text-
 .play::before{content:"";width:0;height:0;border-left:10px solid #141B22;border-top:6px solid transparent;border-bottom:6px solid transparent}
 .play.stop::before{width:10px;height:10px;border:0;background:#141B22}
 
+/* Flache Fenster am Desktop. Die Leiste rollt in sich, die Filmknöpfe bleiben unten stehen */
+@media (min-width:1000px){.stage{min-height:min(360px,50%)}.toolbar{flex:0 1 auto;min-height:0;overflow-y:auto;scroll-padding-bottom:64px}}
+@media (min-width:1000px) and (max-height:820px){.toolbar .playrow{position:sticky;bottom:-12px;z-index:1;flex:1 0 100%;margin-bottom:-12px;padding-block:6px 12px;background:var(--surface);box-shadow:0 -8px 8px -4px var(--surface)}}
+
 /* Panel */
 .panel{min-width:0;background:var(--bg)}
 /* Reiter Animation in voller Breite, die große Bühne macht so lange Pause */
@@ -926,7 +930,7 @@ if (saved && typeof saved === 'object'){
   ['labels','apron','isExample'].forEach(k => { state[k] = !!state[k]; });
   if (!saved.plan || typeof saved.plan !== 'object' || Array.isArray(saved.plan)){ state.plan = {}; neuesBeispiel = true; } else state.plan = planPruefen(state.plan);
   if (state.isExample && !Object.keys(state.plan).length) neuesBeispiel = true;
-  Object.entries(state.planByAc).forEach(([id, v]) => { if (!A300F.FLEET[id] || !v || typeof v.plan !== 'object') delete state.planByAc[id]; else v.plan = planPruefen(v.plan); });
+  Object.entries(state.planByAc).forEach(([id, v]) => { if (!A300F.FLEET[id] || !v || typeof v.plan !== 'object') delete state.planByAc[id]; else { v.plan = planPruefen(v.plan); if (v.wb && !['oew','tof','trip'].every(k => isFinite(parseFloat(v.wb[k])))) delete v.wb; } });
   if (!bauOK(state.build)) state.build = null;
   ['oew','tof','trip'].forEach((k, i) => { if (!isFinite(parseFloat(state.wb[k]))) state.wb[k] = [A300F.FLEET[state.ac].oew.v, 22000, 15000][i]; });
   if (!state.names || typeof state.names !== 'object') state.names = {};
@@ -1411,9 +1415,8 @@ function processHtml(){
 }
 // Auf dem Handy liegt die Bühne oft weit über dem Knopf. Dann springt die Seite dorthin
 function zurBuehne(){
-  const ziel = () => { const v = $('.viewer').getBoundingClientRect(), oben = getComputedStyle($('#top')).position === 'sticky' ? $('#top').offsetHeight : 0; return v.top > oben - 40 && v.top + $('#stage').offsetHeight < innerHeight + 40 ? null : Math.max(0, scrollY + v.top - oben); };
-  const z = T ? ziel() : null, y0 = scrollY; if (z == null) return; scrollTo({top:z, behavior:reduced ? 'auto' : 'smooth'});
-  setTimeout(() => { const n = ziel(); if (n != null && Math.abs(scrollY - y0) < 4) scrollTo(0, n); }, 700); // hat das weiche Rollen nicht angefangen, springt die Seite
+  const oben = () => getComputedStyle($('#top')).position === 'sticky' ? $('#top').offsetHeight : 0, v = () => $('.viewer').getBoundingClientRect().top; if (!T) return;
+  if (v() > oben() - 40 && v() + $('#stage').offsetHeight < innerHeight + 40) return; A300F.kit.rolle(() => v() - oben(), reduced);
 }
 function runProc(a){
   if (anim) stopAnim();
@@ -1443,8 +1446,16 @@ function renderSpec(){
   $('#info-spec').insertAdjacentHTML('beforeend', fleetSpecHtml());
   $('#info-src').innerHTML = Object.values(S).filter(s => s.url).map(s => `<li><a href="${s.url}" target="_blank" rel="noopener">${esc(s.name)}</a></li>`).join('');
 }
+// Wo gibt es diese Kontur. Geht alle Flugzeuge und Einteilungen durch und nennt die erste passende
+function konturOrt(contour, uld){
+  const alt = {ac:state.ac, mainCfg:state.mainCfg, lowerCfg:state.lowerCfg}, passt = () => buildPositions().find(p => A300F.contourFor(p, uld) === contour && p.uld.includes(uld)); let r = '';
+  const wahl = [[state.ac, state.mainCfg, state.lowerCfg]]; Object.keys(A300F.FLEET).forEach(ac => ['a21','sbs','single'].forEach(m => ['pal','ld3'].forEach(l => { if (ac === 'A300F' || (m === 'a21' && l === 'pal')) wahl.push([ac, m, l]); })));
+  for (const [ac, m, l] of wahl){ state.ac = ac; state.mainCfg = m; state.lowerCfg = l; applyAircraftGlobals(); const p = passt(); if (!p) continue;
+    const knopf = (k, v) => $(`#toolbar [data-key="${k}"] [data-val="${v}"]`).textContent; r = 'Flugzeug ' + knopf('ac', ac) + (ac !== 'A300F' ? '' : p.deck === 'main' ? ' und Hauptdeck ' + knopf('mainCfg', m) : ' und Unterdeck ' + knopf('lowerCfg', l)); break; }
+  Object.assign(state, alt); applyAircraftGlobals(); return r;
+}
 function builderCtx(){
-  return {cats:CATS, catOrder:CAT_ORDER, person:id => { const w = TEAM_BY[id]; return {name:state.names[id] || w.name, rolle:w.short, vest:w.vest}; }, quali:() => state.quali || 'hoch', getBuild:() => state.build, setBuild:b => { state.build = b; }, save, positions:() => POS, occupied:id => !!entry(id),
+  return {cats:CATS, catOrder:CAT_ORDER, person:id => { const w = TEAM_BY[id]; return {name:state.names[id] || w.name, rolle:w.short, vest:w.vest}; }, quali:() => state.quali || 'hoch', getBuild:() => state.build, setBuild:b => { state.build = b; }, save, positions:() => POS, occupied:id => !!entry(id), nachfragen, wo:konturOrt,
     assign:(pid, b, res) => {
       const order = ['dgr','avi','per','xps','mal','gen'], cats = new Set(b.pieces.map(p => p.cat));
       const cat = order.find(c => cats.has(c)) || 'gen';
@@ -1518,12 +1529,12 @@ function changeAircraft(id){
   if (!A300F.FLEET[id] || id === state.ac) return;
   if (anim) stopAnim(true);
   state.planByAc = state.planByAc || {};
-  state.planByAc[state.ac] = {plan:state.plan, isExample:state.isExample, mainCfg:state.mainCfg, lowerCfg:state.lowerCfg};
+  state.planByAc[state.ac] = {plan:state.plan, isExample:state.isExample, mainCfg:state.mainCfg, lowerCfg:state.lowerCfg, wb:Object.assign({}, state.wb)};
   state.ac = id; applyAircraftGlobals();
   const pv = state.planByAc[id];
   if (pv && pv.plan){ state.plan = pv.plan; state.isExample = pv.isExample; if (pv.mainCfg) state.mainCfg = pv.mainCfg; if (pv.lowerCfg) state.lowerCfg = pv.lowerCfg; }
   else loadExample();
-  state.wb.oew = curAC().oew.v; state.selected = null; state.selWorker = null;
+  state.wb = pv && pv.wb ? Object.assign({}, pv.wb) : {oew:curAC().oew.v, tof:22000, trip:15000}; state.selected = null; state.selWorker = null;
   POS = buildPositions(); BYID = Object.fromEntries(POS.map(p => [p.id, p]));
   if (T){ T.setAircraft(); T.setPositions(); setPhase(state.phase, true, true); }
   save(); renderAll(); renderSpec(); goView(state.apron ? 'apron' : 'iso');
@@ -1895,7 +1906,7 @@ posBox.addEventListener('click', e => {
   if (d && id){ const en = state.plan[id]; en.dg = en.dg || []; const k = d.dataset.dg; const i = en.dg.indexOf(k); if (i >= 0) en.dg.splice(i, 1); else en.dg.push(k); en.dg.sort((a,b) => DG_CLASSES.indexOf(a) - DG_CLASSES.indexOf(b)); changed(); return; }
   const a = e.target.closest('[data-act]'); if (!a) return;
   const act = a.dataset.act;
-  if (act === 'build' && id){ A300F.Builder.openFor(BYID[id], entry(id)); setTab('build'); return; }
+  if (act === 'build' && id){ if (A300F.Builder.offen() && !nachfragen(a, 'Angefangene ULD ersetzen?')) return; A300F.Builder.openFor(BYID[id], entry(id)); setTab('build'); return; }
   if (act === 'clear' && id){ delete state.plan[id]; changed(); return; }
   if ((act === 'prev' || act === 'next') && id){
     const order = POS.slice().sort((x,y) => (x.deck === 'main' ? 0 : 1) - (y.deck === 'main' ? 0 : 1) || x.x0 - y.x0 || (x.side === 'R' ? -1 : 1));
@@ -1917,8 +1928,8 @@ posBox.addEventListener('input', e => {
 // Knöpfe, die etwas leeren, fragen einmal nach. scharf merkt sich, welcher wartet
 let scharf = null;
 function nachfragen(b, frage){
-  if (scharf && scharf.b === b){ clearTimeout(scharf.t); scharf = null; return true; }
-  if (scharf) scharf.zu(); const alt = b.textContent, zu = () => { clearTimeout(scharf.t); scharf = null; b.classList.remove('armed'); b.textContent = alt; };
+  if (scharf && scharf.b === b){ scharf.zu(); return true; }
+  if (scharf) scharf.zu(); const alt = [...b.childNodes], zu = () => { clearTimeout(scharf.t); scharf = null; b.classList.remove('armed'); b.replaceChildren(...alt); };
   b.classList.add('armed'); b.textContent = frage; scharf = {b, zu, t:setTimeout(zu, 3500)}; return false;
 }
 $('#tab-plan').addEventListener('click', e => {
@@ -1936,13 +1947,20 @@ $('#tab-plan').addEventListener('click', e => {
     try { navigator.clipboard.writeText(txt).then(() => { b.textContent = 'Kopiert'; setTimeout(() => b.textContent = 'Als Text kopieren', 1800); }, fallback); } catch (err) { fallback(); }
   }
 });
-$('#tab-plan').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('pl')){ e.preventDefault(); select(e.target.dataset.id); } });
+$('#tab-plan').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('pl')){ e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click', {bubbles:true})); } });
 $('#tab-quiz').addEventListener('click', e => {
   const o = e.target.closest('[data-opt]'); if (o && quiz.picked == null){ quiz.picked = +o.dataset.opt; if (quiz.picked === QUIZ[quiz.i].c) quiz.score++; renderQuiz(); return; }
   const b = e.target.closest('[data-quiz]'); if (!b) return;
   if (b.dataset.quiz === 'next'){ quiz.i++; quiz.picked = null; } else { quiz.i = 0; quiz.score = 0; quiz.picked = null; }
   renderQuiz();
 });
+// Viele Knöpfe zeichnen ihren Reiter neu. Wer mit der Tastatur drückt, steht danach wieder auf demselben Knopf, sonst auf dem nächsten passenden
+document.addEventListener('click', e => {
+  const a = document.activeElement, box = a && a.closest && a.closest('[role="tabpanel"],#quick'); if (e.detail || !box) return;
+  const s = a.id ? '#' + CSS.escape(a.id) : a.localName + [...a.attributes].filter(t => t.name.startsWith('data-')).map(t => `[${t.name}="${CSS.escape(t.value)}"]`).join('');
+  setTimeout(() => { const n = document.activeElement; if (n && n !== document.body && n.getClientRects().length) return;
+    const z = [...box.querySelectorAll(s), ...box.querySelectorAll('.btn.primary:not(:disabled),.q-opt:not(:disabled)'), $('.tab[aria-selected="true"]')].find(q => q && !q.disabled && q.getClientRects().length); if (z) z.focus({preventScroll:true}); });
+}, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && (state.selected || state.selWorker) && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) select(null); });
 const teamBox = $('#tab-team');
 teamBox.addEventListener('click', e => {

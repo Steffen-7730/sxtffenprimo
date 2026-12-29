@@ -44,6 +44,15 @@
   kit.smooth = (a, b, v) => { const k = kit.clamp((v - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
   kit.ease = k => { k = kit.clamp(k, 0, 1); return k * k * k * (k * (k * 6 - 15) + 10); };
 
+  // Rollt die Seite weich, bis weit() null ergibt. Das Ziel wird in jedem Bild neu gemessen, weil sich der Text darüber ändern kann. Wer selbst rollt oder tippt, hat Vorrang
+  let rollNr = 0; const EIGEN = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+  kit.rolle = (weit, sofort) => {
+    const n = ++rollNr, d0 = weit(), T = 350 + Math.min(350, Math.abs(d0) * 0.15), t0 = performance.now(), hin = d => { if (Math.abs(d) >= 0.5) window.scrollBy({top:d, left:0, behavior:'instant'}); };
+    if (sofort) return hin(d0);
+    const halt = () => { rollNr++; ab(); }, ab = () => EIGEN.forEach(e => window.removeEventListener(e, halt, true)), bild = () => { if (n !== rollNr) return ab(); const e = Math.min(1, (performance.now() - t0) / T); hin(weit() - d0 * (1 - kit.smooth(0, 1, e))); if (e < 1) requestAnimationFrame(bild); else ab(); };
+    EIGEN.forEach(e => window.addEventListener(e, halt, {capture:true, passive:true})); requestAnimationFrame(bild);
+  };
+
   /* ---------- Texturen ---------- */
   kit.canvasTex = function (w, h, draw, o) {
     o = o || {}; const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const x = cv.getContext('2d'); draw(x, w, h);

@@ -882,29 +882,30 @@ function planPruefen(plan){
 }
 const LS = 'a300f-ladeplan-v1';
 const state = {ac:'A300F', planByAc:{}, mainCfg:'a21', build:null, wb:{oew:78335, tof:22000, trip:15000}, lowerCfg:'pal', colorMode:'cat', hull:'xray', showMain:true, showLower:true, labels:true, doors:false, plan:{}, selected:null, isExample:true, tab:'pos', view:'iso', apron:true, phase:'turn', selWorker:null, names:{}, mood:'tag', quali:null};
-let saved = null;
+let saved = null, neuesBeispiel = false; // das Beispiel wird erst ganz am Ende geladen, vorher fehlen noch die Daten vom Flugzeug
 try { saved = JSON.parse(localStorage.getItem(LS) || 'null'); } catch (e) { saved = null; }
 if (saved && typeof saved === 'object'){
   ['mainCfg','lowerCfg','colorMode','hull','labels','plan','selected','isExample','tab','apron','phase','selWorker','names','build','wb','ac','planByAc','mood','quali'].forEach(k => { if (saved[k] !== undefined) state[k] = saved[k]; });
   if (!A300F.FLEET[state.ac]) state.ac = 'A300F';
   if (!state.planByAc || typeof state.planByAc !== 'object') state.planByAc = {};
-  if (!state.wb || typeof state.wb !== 'object') state.wb = {oew:78335, tof:22000, trip:15000};
+  if (!saved.wb || typeof saved.wb !== 'object') state.wb = {oew:A300F.FLEET[state.ac].oew.v, tof:22000, trip:15000};
   if (saved.ver !== 3){
     const mapU = {AAX:'PAG', AAC:'PAJ', LAY:'PAG', AKN:'AKE', RKN:'AKE'};
     Object.values(state.plan || {}).forEach(e => { if (e && mapU[e.uld]) e.uld = mapU[e.uld]; });
-    if (state.isExample){ state.mainCfg = 'a21'; state.lowerCfg = 'pal'; loadExample(); }
+    if (state.isExample){ state.mainCfg = 'a21'; state.lowerCfg = 'pal'; neuesBeispiel = true; }
   }
   const nur = (k, l) => { if (!l.includes(state[k])) state[k] = l[0]; };
   nur('mainCfg', ['a21','sbs','single']); nur('lowerCfg', ['pal','ld3']); nur('hull', ['xray','paint','cut','off']); nur('colorMode', ['cat','uld']); nur('tab', ['pos','plan','build','team','info','quiz']);
   ['labels','apron','isExample'].forEach(k => { state[k] = !!state[k]; });
-  if (!saved.plan || typeof saved.plan !== 'object' || Array.isArray(saved.plan)) loadExample(); else state.plan = planPruefen(state.plan);
+  if (!saved.plan || typeof saved.plan !== 'object' || Array.isArray(saved.plan)){ state.plan = {}; neuesBeispiel = true; } else state.plan = planPruefen(state.plan);
+  if (state.isExample && !Object.keys(state.plan).length) neuesBeispiel = true;
   Object.entries(state.planByAc).forEach(([id, v]) => { if (!A300F.FLEET[id] || !v || typeof v.plan !== 'object') delete state.planByAc[id]; else v.plan = planPruefen(v.plan); });
   if (!bauOK(state.build)) state.build = null;
   ['oew','tof','trip'].forEach((k, i) => { if (!isFinite(parseFloat(state.wb[k]))) state.wb[k] = [A300F.FLEET[state.ac].oew.v, 22000, 15000][i]; });
   if (!state.names || typeof state.names !== 'object') state.names = {};
   Object.keys(state.names).forEach(k => { if (typeof state.names[k] !== 'string') delete state.names[k]; });
   if (!['arr','turn','dep'].includes(state.phase)) state.phase = 'turn';
-} else loadExample();
+} else neuesBeispiel = true;
 if (!['tag','abend','nacht','regen'].includes(state.mood)) state.mood = 'tag';
 if (!['hoch','sparsam'].includes(state.quali)) state.quali = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || Math.min(screen.width, screen.height) < 700 ? 'sparsam' : 'hoch';
 function save(){ try { localStorage.setItem(LS, JSON.stringify({mainCfg:state.mainCfg, lowerCfg:state.lowerCfg, colorMode:state.colorMode, hull:state.hull, labels:state.labels, plan:state.plan, selected:state.selected, isExample:state.isExample, tab:state.tab, ver:3, ac:state.ac, planByAc:state.planByAc, build:state.build, wb:state.wb, apron:state.apron, phase:state.phase, selWorker:state.selWorker, names:state.names, mood:state.mood, quali:state.quali})); } catch (e) {} }
@@ -971,12 +972,12 @@ function stats(){
 let T = null;
 function webglOK(){ try { const c = document.createElement('canvas'); return !!(window.WebGLRenderingContext && (c.getContext('webgl') || c.getContext('experimental-webgl'))); } catch (e) { return false; } }
 function host3D(){
-  const stage = $('#stage'); let felder = [], n = 0, m = 0, rd = [0, 0, 0, 0];
+  const stage = $('#stage'); let felder = [], n = -1e9, m = 0, rd = [0, 0, 0, 0];
   return {state, team:TEAM, reduced, AC:curAC, pos:() => POS, prof:k => PROF[k], entry, farbe:colorFor, code:codeLine, kg, cg:() => stats().cg,
     name:id => { const w = TEAM_BY[id]; return {a:state.names[id] || w.name, b:w.short, col:w.vest}; },
     folgt:() => !!(anim && anim.follow), vorBild:animTick, onUserCam:() => { if (anim && anim.follow){ anim.follow = false; renderCaption(); } },
     // Knöpfe und Tafeln auf der Bühne. Dort sollen keine Schilder liegen
-    sperr:() => { if (n++ % 15 === 0){ const s = stage.getBoundingClientRect(); felder = $$('.ov', stage).filter(o => !o.hidden).map(o => { const r = o.getBoundingClientRect(); return [r.left - s.left, r.top - s.top, r.width, r.height]; }); } return felder; },
+    sperr:() => { const z = performance.now(); if (z - n > 200){ n = z; const s = stage.getBoundingClientRect(); felder = $$('.ov', stage).filter(o => !o.hidden).map(o => { const r = o.getBoundingClientRect(); return [r.left - s.left, r.top - s.top, r.width, r.height]; }); } return felder; },
     // Platz, den Tafeln am Rand brauchen. Links, oben, rechts, unten
     rand:neu => { if (neu || m++ % 15 === 0){ const w = stage.clientWidth, hoch = o => o.hidden ? 0 : o.offsetHeight + 14, l = $('#legend'); rd = [0, 48, !l.hidden && w > 820 ? l.offsetWidth + 14 : 0, Math.max(hoch($('#caption')), hoch($('#quick')))]; } return rd; },
     // Der Browser hat den Grafikspeicher weggenommen oder zurückgegeben
@@ -1378,7 +1379,7 @@ const PROCESS = [
 function processHtml(){
   return `<div class="card" style="display:flex;flex-direction:column;gap:10px">
     <div class="sec-title">Ablauf in 6 Schritten</div>
-    <div class="proc">${PROCESS.map((s, i) => `<div class="proc-step"><span class="proc-n">${i + 1}</span><div><h4>${s.t}</h4><p>${s.what}</p><p class="proc-why"><b>Warum?</b> ${s.why}</p><div style="margin-top:8px"><button class="btn sm" data-proc="${s.id}">${s.btn}</button>${s.btn2 ? ` <button class="btn sm" data-proc="${s.id2}">${s.btn2}</button>` : ''}</div></div></div>`).join('')}</div>
+    <div class="proc">${PROCESS.map((s, i) => `<div class="proc-step"><span class="proc-n">${i + 1}</span><div><h4>${s.t}</h4><p>${s.what}</p><p class="proc-why"><b>Grund.</b> ${s.why}</p><div style="margin-top:8px"><button class="btn sm" data-proc="${s.id}">${s.btn}</button>${s.btn2 ? ` <button class="btn sm" data-proc="${s.id2}">${s.btn2}</button>` : ''}</div></div></div>`).join('')}</div>
   </div>`;
 }
 // Auf dem Handy liegt die Bühne oft weit über dem Knopf. Dann springt die Seite dorthin
@@ -1690,7 +1691,7 @@ function renderPlanTab(){
     <div class="bar${st.total > PAYLOAD ? ' over' : ''}" role="img" aria-label="${Math.round(pct)} Prozent der Nutzlast"><span style="width:${pct}%"></span></div>
     <div class="sum-chips"><span class="schip"><b>${st.used}</b> von ${POS.length} belegt</span>${CAT_ORDER.filter(k => st.cnt[k]).map(k => `<span class="schip" style="--c:${CATS[k].color}"><i></i>${CATS[k].code} <b>${st.cnt[k]}</b></span>`).join('')}</div>
     <p class="cg">${cgTxt}</p>
-    ${state.isExample ? '<p class="cg" style="color:var(--ink)"><b>Beispieldaten.</b>' + (W.some(w => /getrennt werden/.test(w.t)) ? ' Im Beispiel steckt absichtlich ein Fehler bei Gefahrgut. Findest du ihn?' : ' Ändere, was du willst.') + '</p>' : ''}
+    ${state.isExample ? '<p class="cg" style="color:var(--ink)"><b>Beispieldaten.</b>' + (W.some(w => /getrennt werden/.test(w.t)) ? ' Im Beispiel steckt absichtlich ein Fehler bei Gefahrgut. Such ihn.' : ' Ändere, was du willst.') + '</p>' : ''}
     ${versteckt ? `<p class="cg" style="color:var(--ink)">${versteckt === 1 ? 'Eine Eintragung gehört' : versteckt + ' Eintragungen gehören'} zu einer anderen Einteilung vom Deck. Schaltest du zurück, sind sie wieder da.</p>` : ''}
   </div>
   ${st.dg.length ? `<div class="notoc"><h4>Gefahrgut an Bord</h4>${st.dg.map(p => { const e = entry(p.id); return `<div><b class="mono">${esc(p.label || p.id)}</b> Klasse ${esc((e.dg || []).join(', ') || 'fehlt')}${e.un ? ', ' + esc(e.un) : ''}${e.cao ? ', CAO' : ''}</div>`; }).join('')}<div style="margin-top:6px">NOTOC an den Kapitän. ULDs mit dem rot schraffierten Anhänger kennzeichnen.</div></div>` : ''}
@@ -1910,6 +1911,7 @@ function setTopH(){ document.documentElement.style.setProperty('--top-h', $('#to
 new ResizeObserver(setTopH).observe($('#top')); setTopH();
 
 /* ---------- Start ---------- */
+if (neuesBeispiel) loadExample();
 if (window.matchMedia('(min-width: 1000px)').matches){ $('#legend').hidden = false; $('#legendToggle').setAttribute('aria-expanded', 'true'); $('#legendToggle').classList.add('on'); }
 applyAircraftGlobals();
 POS = buildPositions(); BYID = Object.fromEntries(POS.map(p => [p.id, p]));

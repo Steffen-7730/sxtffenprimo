@@ -389,7 +389,8 @@
       // Beim Hauptdeck läuft die Kamera rechts vom Zug, beim Unterdeck wechselt sie hinter dem Zug nach links. So steht nichts davor
       if (k === 'drive') { const zg = film.zuege.S.jetzt || film.zuege.S.zug, p = zg.pose, c = Math.cos(p.h), d = -Math.sin(p.h), e = 6.5 * (it.tuer === 'main' ? 1 : lerp(-1, 1, W((p.z - 6) / 26))); return setzC(C, 'fahrt', [p.x - 11 * c - 1.35 * e * d, 1.4, p.z - 11 * d + 1.35 * e * c], [p.x - 2 * c, -3.7, p.z - 2 * d], 7.5); }
     }
-    if (it.tuer === 'main') { const w = (it.x - P.xM) * (['roll', 'lock', 'side'].includes(k) ? 0.42 : 0.24); const t = k === 'dolly' || k === 'take' ? 1 : k === 'lift' ? 0.6 : 0; const hinten = P.xM > P.AC.L * 0.5; return setzC(C, 'main', [P.xM + (hinten ? 13 : -10) + w * 0.7, 12.5, (hinten ? 30 : 33) + 2 * t], [P.xM + w, -0.8 - 1.9 * t, 3 + 4.5 * t], 13); }
+    // Im Rumpf geht die Kamera mit der ULD mit, an der Tür bleibt sie fast stehen
+    if (it.tuer === 'main') { const o = S.uld[it.i], cx = o && o.vis ? o.x : it.x, w = ['roll', 'lock', 'side'].includes(k) ? (cx - P.xM) * 0.42 : clamp((it.x - P.xM) * 0.24, -2.5, 2.5); const t = k === 'dolly' || k === 'take' ? 1 : k === 'lift' ? 0.6 : 0; const hinten = P.xM > P.AC.L * 0.5; return setzC(C, 'main', [P.xM + (hinten ? 13 : -10) + w * 0.7, 12.5, (hinten ? 30 : 33) + 2 * t], [P.xM + w, -0.8 - 1.9 * t, 3 + 4.5 * t], 13); }
     if (it.tuer === 'lfwd') return setzC(C, 'lfwd', [P.xF - 12, 4.6, -26], [P.xF + 1.5, -2.6, -5], 10);
     if (it.tuer === 'laft') return setzC(C, 'laft', [P.xA + 11, 4.6, -27], [P.xA - 1.5, -2.6, -5], 10);
     return setzC(C, 'bulk', [P.xB + 9, 0.6, -18.5], [P.xB + 0.9, -2.9, -5.2], 7);

@@ -87,7 +87,7 @@ h2,h3,h4{font-family:var(--f-display);font-weight:700;letter-spacing:.01em;text-
 .caption .cap-step{display:block;font-family:var(--f-display);font-size:17px;font-weight:700;letter-spacing:.02em;line-height:1.2}
 .caption .cap-step small{font-size:13px;font-weight:600;color:var(--hazard);margin-right:7px;letter-spacing:.03em}
 .caption p{margin:2px 0 0;color:var(--scene-muted);line-height:1.38;min-height:2.76em}
-.caption p b{color:var(--scene-ink)}
+.caption p b{color:var(--scene-ink)}#cap-zahl{font-variant-numeric:tabular-nums}
 .cap-ctrl{display:flex;gap:5px;align-items:center}
 .cap-ctrl .gbtn{display:grid;place-items:center;width:36px;height:36px;min-height:0;padding:0;font-size:14px}
 .cap-ctrl .gbtn.los{width:46px;background:var(--hazard);color:#141B22;border-color:var(--hazard)}
@@ -6614,7 +6614,7 @@ function capBau(c){
   <input type="range" class="cap-range" id="cap-range" min="0" max="1000" value="0" aria-label="Zeitleiste">`;
 }
 function capKey(){ const A = anim, c = A.cur; return [c ? c.i : -1, c ? c.k : '', A.playing || !!A.zieht, A.dir, A.speed, A.follow, A.t >= A.T, A.t <= 0].join('|'); }
-function updateCaption(){ if (!anim) return; if (capKey() !== anim.key) renderCaption(); if (anim.zieht == null){ const r = $('#cap-range'), v = Math.round(anim.t / anim.T * 1000); if (r && +r.value !== v) r.value = v; } }
+function updateCaption(){ if (!anim) return; if (capKey() !== anim.key) renderCaption(); const z = $('#cap-zahl'); if (z && anim.cur && anim.cur.k === 'build'){ const s = String(stueckZahl(anim.cur)); if (z.textContent !== s) z.textContent = s; } if (anim.zieht == null){ const r = $('#cap-range'), v = Math.round(anim.t / anim.T * 1000); if (r && +r.value !== v) r.value = v; } }
 function renderCaption(){
   const c = $('#caption'), A = anim; if (!A){ c.hidden = true; return; }
   c.hidden = false; const cur = A.cur, tx = cur ? segText(cur) : null, n = A.items.length;
@@ -6631,9 +6631,11 @@ function renderCaption(){
   const te = kn('speed'), ka = kn('follow'); te.textContent = A.speed + '×'; te.setAttribute('aria-label', `Tempo ${A.speed}fach`); ka.classList.toggle('on', A.follow); ka.setAttribute('aria-pressed', A.follow);
   A.key = capKey();
 }
+// So viele Stücke liegen gerade auf der ULD, mit alle die ganze Zahl
+function stueckZahl(cur, alle){ const o = T.fracht.get(cur.it.id); return o && o.C ? alle ? o.C.n : o.C.zahl(cur.e) : 0; }
 function chainExtra(cur){
   if (!anim || anim.mode !== 'chain') return ''; const it = cur.it, e = entry(it.id) || {}, k = cur.k, p = BYID[it.id];
-  if (k === 'build'){ const o = T.fracht.get(it.id), n = o && o.C ? o.C.n : 0; return n ? ` ${n} ${n === 1 ? 'Stück' : 'Stücke'} ${it.con ? 'in' : 'auf'} ${esc(e.uld || '')} für Position ${esc((p && p.label) || it.id)}.` : ''; }
+  if (k === 'build'){ const n = stueckZahl(cur, true), wo = ` ${it.con ? 'in' : 'auf'} ${esc(e.uld || '')} für Position ${esc((p && p.label) || it.id)}.`; return n > 1 ? ` <b><span id="cap-zahl">${stueckZahl(cur)}</span> von ${n}</b> Stücken${wo}` : n ? ' 1 Stück' + wo : ''; }
   if (k === 'gauge') return it.passt ? ' <b>Grün.</b> Die ULD liegt in der Kontur.' : ' <b>Rot.</b> Die ULD ragt über die Kontur und muss umgebaut werden. So fährt sie im echten Betrieb nicht raus.';
   if (k === 'weigh') return ` Angezeigt ${e.kg ? kg(e.kg) : 0} kg brutto.` + (it.schwer ? ` <b>Zu schwer.</b> Erlaubt sind ${kg(it.grenze)} kg. So darf die ULD nicht mit.` : '');
   return '';
@@ -6710,10 +6712,10 @@ const TEAM = [
    where:'Im Lager', tasks:['Plant, welche ULD wann gebaut wird','Achtet auf die Cut Off Zeiten','Gibt fertige ULDs für das Vorfeld frei'],
    talks:'Load Control, Vorfeld Aufsicht', safety:'Wege für Stapler und Fußgänger trennen.'},
   {id:'bld1', name:'Erik', short:'Palettenbau', role:'Palettenbauer', en:'Build Up Agent', vest:VEST.yellow,
-   where:'Im Lager an den Baustationen', tasks:['Baut ULDs nach Plan auf','Stellt schwere Stücke nach unten und leichte nach oben','Legt Netz und Gurte an'],
+   where:'Im Lager vorn auf der Bühne an den Baustationen', tasks:['Baut ULDs nach Plan auf','Stellt schwere Stücke nach unten und leichte nach oben','Legt kleine Stücke von Hand auf und weist große ein','Legt Netz und Gurte an'],
    talks:'Lagerleitung, Kontrolle', safety:'Richtig heben. Nie unter eine angehobene Last.'},
   {id:'bld2', name:'Fatma', short:'Palettenbau', role:'Palettenbauerin', en:'Build Up Agent', vest:VEST.yellow,
-   where:'Im Lager an den Baustationen', tasks:['Baut ULDs nach Plan auf','Füllt AKE, AKH und Kühlcontainer','Prüft Etiketten und Stückzahl'],
+   where:'Im Lager hinten auf der Bühne an den Baustationen', tasks:['Baut ULDs nach Plan auf','Füllt AKE, AKH und Kühlcontainer','Legt mit Erik Netz und Gurte an','Prüft Etiketten und Stückzahl'],
    talks:'Lagerleitung, Kontrolle', safety:'Richtig heben. Nie unter eine angehobene Last.'},
   {id:'chk', name:'Jana', short:'Kontrolle', role:'Kontrolle Waage und Kontur', en:'Build Up Check', vest:VEST.green,
    where:'An Konturlehre und Waage', tasks:['Prüft jede ULD in der Konturlehre','Wiegt die ULD und meldet das Gewicht an Load Control','Schickt zu hohe ULDs zurück zum Umbau'],

@@ -177,7 +177,7 @@
       p.line(-3.5, 0, 138, 0, 0.24, Y); p.line(nx, -3.2, nx, 3.2, 0.3, Y); p.line(nx + 6, -1.6, nx + 6, 1.6, 0.18, Y); p.line(nx - 3, -1.6, nx - 3, 1.6, 0.18, Y);
       const E = AC.eng; [1, -1].forEach(s => { p.arc(E.x - E.len / 2 - 0.4, s * E.z, 3.4, Math.PI * 0.5, Math.PI * 1.5, 0.12, 0xd01d2a); });
       // Stellflächen hinter der roten Linie
-      const g0 = hs + 1.6, g1 = hs + 13.4, gx1 = Math.max(34, AC.doors.main ? AC.doors.main.x0 + 8 : 0), gx2 = AC.doors.bulk.x0 + 14; p.frame(-8, g0, gx1, g1, 0.16, W); p.frame(-8, -g1, gx2, -g0, 0.16, W); p.hatch(gx1 + 0.4, g0, gx1 + 6, g1, 1.4, 0.14, W); p.hatch(gx2 + 0.4, -g1, gx2 + 6, -g0, 1.4, 0.14, W);
+      const g0 = hs + 4.6, g1 = hs + 16.8, gx1 = Math.max(34, AC.doors.main ? AC.doors.main.x0 + 8 : 0), gx2 = AC.doors.bulk.x0 + 14; p.frame(-8, g0, gx1, g1, 0.16, W); p.frame(-8, -g1, gx2, -g0, 0.16, W); p.hatch(gx1 + 0.4, g0, gx1 + 6, g1, 1.4, 0.14, W); p.hatch(gx2 + 0.4, -g1, gx2 + 6, -g0, 1.4, 0.14, W);
       [[1, gx1], [-1, gx2]].forEach(q => { const m = groundText('GERÄTE', 8, '#f2f4f5'); m.position.x = q[1] - 6; m.position.z = q[0] * (g1 - 1.9); dyn.add(m); });
       dyn.add(p.mesh(pm)); const t = groundText('F 12', 9, '#ffcc00', {dreh:-Math.PI / 2}); t.position.x = -13.2; dyn.add(t); const u = groundText(AC.short || AC.id, 3.4, '#ffcc00', {dreh:-Math.PI / 2}); u.position.set(nx - 1.7, 0.016, 5.2); dyn.add(u);
     };

@@ -135,7 +135,8 @@
     const tk = lok(z.fuel, g.fuel.stand[0], g.fuel.stand[1]), f = steht(S, 'fuel', tk[0], BODEN + z.fuel.hub, tk[1], H, 'tanken'); f.blick = zuPerson(f, P.tank.punkt[0], AC.cy - AC.R * 0.55, P.tank.punkt[1] + 0.8);
     steht(S, 'marsh', P.crew[0] - 2.2, BODEN, P.crew[2] + 6.6, -0.6, u % 27 < 15 ? 'warten' : 'stehen'); steht(S, 'wing', P.wx, BODEN, P.hs - 0.9, PI, u % 31 < 16 ? 'warten' : 'stehen');
   }
-  R.turn = (P, t, S) => { geraete(P, t, S); leuteTurn(P, t, S); return S; };
+  // frei: eigene Uhr für Lager und Stapler, damit dort beim Wechsel der Phase nichts springt
+  R.turn = (P, t, S, frei) => { geraete(P, t, S); if (frei != null) P.U.fork(frei, S.fz.fork); leuteTurn(P, t, S, frei); return S; };
   const trocken = (P, n, art) => new M.Zug(P.g.tug, Array.from({length:n}, () => art === 'wagen' ? P.g.wagen : P.g.dolly));
   // Punkt auf dem Gurt vom Bandwagen. k 0 unten, 1 oben. h ist die Höhe der Spitze
   const gurt = R.gurt = (P, h, k, o) => { const b = P.g.belt, si = (h - b.unten) / b.l, t = (1 - k) * b.l; o.x = P.fz.belt.x; o.z = P.fz.belt.z - t * Math.sqrt(1 - si * si); o.y = BODEN + h - t * si; o.ry = -H; o.rz = Math.asin(si); return o; };
@@ -299,7 +300,7 @@
     const segAt = u => { let a = 0, b = alleSegs.length - 1; if (b < 0 || u < alleSegs[0].t0) return null; while (a < b) { const m = (a + b + 1) >> 1; if (alleSegs[m].t0 <= u) a = m; else b = m - 1; } return alleSegs[a]; };
     film.segAt = segAt;
     film.at = (u, S) => {
-      R.turn(P, u, S); u = clamp(u, 0, film.T); const z = S.fz; if (AC.cargoMain) { z.mdl.hm = hz.main.at(u); z.mdl.roll = roll.main.at(u); } z.ldlF.hm = hz.lfwd.at(u); z.ldlF.roll = roll.lfwd.at(u); z.ldlA.hm = hz.laft.at(u); z.ldlA.roll = roll.laft.at(u); z.belt.run = bandZ.at(u); if (kette) S.cart.vis = false;
+      R.turn(P, u, S); u = clamp(u, 0, film.T); const z = S.fz; if (kette) { P.U.fork(21, z.fork); z.fork.auf = false; } if (AC.cargoMain) { z.mdl.hm = hz.main.at(u); z.mdl.roll = roll.main.at(u); } z.ldlF.hm = hz.lfwd.at(u); z.ldlF.roll = roll.lfwd.at(u); z.ldlA.hm = hz.laft.at(u); z.ldlA.roll = roll.laft.at(u); z.belt.run = bandZ.at(u); if (kette) S.cart.vis = false;
       // Züge
       ['L', 'R', 'S'].forEach(k => { const f = ZG[k], q = S.zug[k]; if (!f) { if (k !== 'S') zugStand(P, S, k, k === 'L' ? 'w1' : 'w2', P.stand[k === 'L' ? 'w1' : 'w2']); return; } const nach = f.tausch != null && u >= f.tausch, zg = f.jetzt = nach ? f.zugB : f.zug; q.path = f.path; q.s = f.z.at(u); q.n = f.n; q.art = nach ? 'wagen' : f.art; zg.set(f.path, q.s, 0, false); });
       // Ladung

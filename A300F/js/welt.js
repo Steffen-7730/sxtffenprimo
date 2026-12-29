@@ -90,7 +90,7 @@
 
     /* ---------- Flugzeug wechseln ---------- */
     X.setAircraft = () => {
-      AC = host.AC(); if (plane) flug.remove(plane.root); plane = planes[AC.id] || (planes[AC.id] = A.plane3d.build(AC)); plane.root.position.y = AC.cy; flug.position.x = 0; flug.add(plane.root); P = plaene[AC.id] || (plaene[AC.id] = R.bau(AC)); if (!plane.pilot) { const g = new THREE.Group(); g.position.set(P.pilot.x, P.pilot.y - AC.cy, P.pilot.z); g.rotation.y = P.pilot.h; plane.root.add(g); plane.pilot = {root:g, sitz:[0, 0.47, 0], bodenY:0, frei:true}; } ort.layout(AC); Object.keys(alt).forEach(k => delete alt[k]);
+      AC = host.AC(); if (plane) flug.remove(plane.root); plane = planes[AC.id] || (planes[AC.id] = A.plane3d.build(AC)); plane.root.position.y = AC.cy; flug.position.x = 0; flug.add(plane.root); P = plaene[AC.id] || (plaene[AC.id] = R.bau(AC)); if (!plane.pilot) { const g = new THREE.Group(); g.position.set(P.pilot.x, P.pilot.y - AC.cy, P.pilot.z); g.rotation.y = P.pilot.h; plane.root.add(g); plane.pilot = {root:g, sitz:[0, 0.42, 0], bodenY:0, frei:true}; } ort.layout(AC); Object.keys(alt).forEach(k => delete alt[k]);
       geisterWeg(); flug.updateMatrixWorld(true); plane.setMode(HULL[st.hull] || 'roentgen'); X.plane = plane; X.P = P; ziel = punkte[AC.id] || (punkte[AC.id] = messen()); ringG(); demo(); ph.t0 = uhr; X.dirty = true;
     };
     // Punkt unter dem Rumpf für das Stromkabel, Punkt unter dem Flügel für den Tankschlauch

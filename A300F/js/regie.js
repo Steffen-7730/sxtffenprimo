@@ -482,9 +482,9 @@
     }
     // Im Rumpf geht die Kamera mit der ULD mit, an der Tür bleibt sie fast stehen
     if (it.tuer === 'main') { const o = S.uld[it.i], cx = o && o.vis ? o.x : it.x, w = ['roll', 'lock', 'side'].includes(k) ? (cx - P.xM) * 0.42 : clamp((it.x - P.xM) * 0.24, -2.5, 2.5); const t = k === 'dolly' || k === 'take' ? 1 : k === 'lift' ? 0.6 : 0; const hinten = P.xM > P.AC.L * 0.5; return setzC(C, 'main', [P.xM + (hinten ? 13 : -10) + w * 0.7, 12.5, (hinten ? 30 : 33) + 2 * t], [P.xM + w, -0.8 - 1.9 * t, 3 + 4.5 * t], 13); }
-    if (it.tuer === 'lfwd') return setzC(C, 'lfwd', [P.xF - 12, 4.6, -26], [P.xF + 1.5, -2.6, -5], 10);
-    if (it.tuer === 'laft') return setzC(C, 'laft', [P.xA + 11, 4.6, -27], [P.xA - 1.5, -2.6, -5], 10);
-    return setzC(C, 'bulk', [P.xB + 9, 0.6, -18.5], [P.xB + 0.9, -2.9, -5.2], 7);
+    if (it.tuer === 'lfwd') return setzC(C, 'lfwd', [P.xF - 12, 5.4, -29], [P.xF + 1, -3.2, -7.6], 10.2);
+    if (it.tuer === 'laft') return setzC(C, 'laft', [P.xA + 11, 5.4, -30], [P.xA - 1, -3.2, -7.6], 10.2);
+    return setzC(C, 'bulk', [P.xB + 10, 2.3, -21.8], [P.xB + 0.6, -3.5, -7.9], 8.2);
   }
 
   /* ---------- Ankunft und Abflug ----------

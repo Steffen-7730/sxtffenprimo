@@ -150,6 +150,7 @@ h2,h3,h4{font-family:var(--f-display);font-weight:700;letter-spacing:.01em;text-
 .film-wahl button:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
 .film-bild{height:max(440px,calc(100dvh - var(--top-h) - 220px))}
 .film-bild[hidden]{display:none}
+@media (max-height:480px) and (max-width:999px){.film-bild{height:max(260px,calc(100dvh - 62px))}}
 .tabs{display:flex;gap:2px;background:var(--surface);border-bottom:1px solid var(--line);padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:max(10px,env(safe-area-inset-right,0px));position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--top-h));z-index:6;overflow-x:auto}
 /* Passen nicht alle Reiter hin, wird der rechte Rand weich. So sieht man, dass noch mehr kommt */
 .tabs::after{content:"";position:sticky;right:0;flex:none;width:26px;pointer-events:none;background:linear-gradient(90deg,transparent,var(--surface))}

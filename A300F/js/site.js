@@ -99,13 +99,13 @@
     const g = 0xb9c1c6;
     const haus = (x, z, w, h, t, c, f) => { const b = h2; b.box(w, h, t, x, h / 2, z, c || g, {m:'clean', b:0}); b.box(w + 0.6, 0.5, t + 0.6, x, h + 0.2, z, 0x8b959b, {m:'clean', b:0}); if (f) { const n = Math.floor(h / 3.6); for (let k = 0; k < n; k++) { b.box(w + 0.12, 1.5, t - 2, x, 2.2 + k * 3.5, z, 0x2a3b49, {m:'gloss', b:0}); b.box(w - 2, 1.5, t + 0.12, x, 2.2 + k * 3.5, z, 0x2a3b49, {m:'gloss', b:0}); } } };
     haus(-104, -8, 26, 13, 92, 0xc9cfd3, 1); haus(-100, 72, 22, 9, 46, 0xbcc4c9, 1); haus(-96, -92, 30, 15, 54, 0xa9b3ba); haus(-118, 128, 40, 17, 52, 0xb4bdc3);
-    haus(-60, -132, 46, 14, 30, 0xb0bac1); haus(8, 150, 60, 12, 28, 0xbfc7cc, 1); haus(96, 158, 44, 16, 34, 0xa9b3ba); haus(30, -168, 80, 11, 26, 0xc3cacf, 1);
+    haus(-60, -132, 46, 14, 30, 0xb0bac1); haus(8, 178, 60, 12, 28, 0xbfc7cc, 1); haus(96, 184, 44, 16, 34, 0xa9b3ba); haus(30, -168, 80, 11, 26, 0xc3cacf, 1);
     h2.cyl([3.2, 2.5], 34, -86, 17, 46, 0xd5dadd, {m:'clean', seg:16}); h2.cyl([4.4, 5.6], 4, -86, 36, 46, 0x24333f, {m:'gloss', seg:16}); h2.cyl(5.9, 0.7, -86, 38.4, 46, 0xe4e8ea, {m:'clean', seg:16}); h2.cyl(0.18, 8, -86, 42.5, 46, R, {seg:6});
     // Grünfläche, Bäume und Hügel hinter dem Rollweg
     const rnd = kit.rng('wald'); for (let k = 0; k < 90; k++) { const x = 235 + rnd() * 40, z = -300 + k * 6.8 + rnd() * 4, h = 7 + rnd() * 8; h2.ball(1, x, h * 0.52, z, [0x4b6340, 0x566f47, 0x42583a][k % 3], {m:'matte', sx:4 + rnd() * 3, sy:h * 0.55, sz:4 + rnd() * 3, seg:7, rows:5}); }
     // Abgestellte Flugzeuge als ruhige Silhouetten
     const jet = (x, z, ry, s, c) => b.at(x, 0, z, {ry, s}, q => { const y = 4.2; q.lathe([[0, 0], [0.9, 0.7], [1.55, 2.2], [1.95, 5], [1.95, 24], [1.5, 30], [0.45, 36], [0, 36.6]], 0, y, 0, c, {axis:'x', rx:0, seg:14, m:'gloss'}); [1, -1].forEach(e => { q.plate([[12, e * 1.4], [19.5, e * 16.8], [21, e * 16.8], [18.4, e * 1.4]], 0.32, 0, y - 0.9, 0, 0xaab4bb, {m:'gloss'}); q.cyl([0.95, 1.05], 3.6, 12, y - 2.0, e * 5.6, 0x8d99a2, {axis:'x', m:'gloss', seg:12}); q.plate([[31.2, e * 0.3], [34, e * 6], [35.4, e * 6], [34.6, e * 0.3]], 0.2, 0, y + 0.8, 0, 0xaab4bb, {m:'gloss'}); q.cyl(0.55, 0.9, 16.4, 0.55, e * 2.6, 0x15181a, {axis:'z', m:'rubber', seg:10}); q.cyl(0.12, 3, 16.4, 2, e * 2.6, ST, {seg:6}); }); q.plate([[29.6, 1.5], [34, 8.4], [36, 8.4], [35.6, 1]], 0.26, 0, y, 0, [0x3b6ea5, 0x8a949c, 0x2f7f6d][Math.abs(Math.round(x + z)) % 3], {plane:'xy', m:'gloss'}); q.cyl(0.4, 0.5, 4.4, 0.4, 0, 0x15181a, {axis:'z', m:'rubber', seg:10}); q.cyl(0.1, 2.6, 4.4, 1.6, 0, ST, {seg:6}); });
-    jet(4, 92, 0, 1.15, 0xe9edef); jet(2, -84, 0, 1.1, 0xdfe5e8); jet(8, -126, 0, 0.98, 0xe9edef); jet(150, 40, Math.PI / 2 + 0.05, 1.2, 0xe4e9ec);
+    jet(-6, 132, 0, 1.15, 0xe9edef); jet(2, -84, 0, 1.1, 0xdfe5e8); jet(8, -126, 0, 0.98, 0xe9edef); jet(150, 40, Math.PI / 2 + 0.05, 1.2, 0xe4e9ec);
     [[-66, 66], [-70, -48], [70, 96], [66, -96]].forEach(([x, z]) => mast(b, lamp, x, z));
   }
   function mast(b, lamp, x, z) { b.cyl([0.34, 0.2], 24, x, 12, z, 0xaab3ba, {m:'metal', seg:10, b:0}); b.cyl(0.62, 0.5, x, 0.25, z, 0x8d9499, {m:'concrete', seg:12}); b.box(0.3, 0.3, 3.4, x, 23.8, z, 0x59636b); const a = Math.atan2(-(0 - z), 26 - x), n = 4;
@@ -134,7 +134,7 @@
     const sm1 = st.mesh(pm); rt.add(sm1); S.pm = pm;
     [['LANGSAM', sm + 2.1, 22, Math.PI / 2, 5, '#f2f4f5'], ['STOPP', sm - 2.2, 34, -Math.PI / 2, 4.4, '#f2f4f5'], ['GEFAHRGUT', H.x0 + 3.8, 57.2, 0, 3.6, '#e23b3b'], ['ABHOLUNG', P.dolly + 2.6, 50, Math.PI / 2, 3.6, '#ffcc00']].forEach(q => { const m = groundText(q[0], q[4], q[5], {dreh:q[3]}); m.position.x = q[1]; m.position.z = q[2]; rt.add(m); });
     // Feste Bauten
-    const b = new kit.Batch(), lamp = new kit.Batch(); hall(b, lamp); racks(b); conveyor(b);
+    const b = new kit.Batch(), lamp = new kit.Batch(), rg0 = new kit.Batch(); hall(b, lamp); racks(rg0); conveyor(b);
     [[-27.2, 35.6], [58, -46], [58, 46]].forEach(q => mast(b, lamp, q[0], q[1]));
     // Gefahrgut Ecke und Pult
     { const gx = H.x0 + 3.8, gz = 58.4; [-0.4, 0, 0.4].forEach(d => b.box(1.18, 0.09, 0.1, gx - 1.3, 0.045, gz + d, 0x9a7650, {m:'wood'})); b.box(1.2, 0.03, 1.0, gx - 1.3, 0.11, gz, 0xa98358, {m:'wood'}); [[-0.29, -0.24], [0.29, -0.24], [-0.29, 0.24], [0.29, 0.24]].forEach(q => { b.cyl(0.255, 0.8, gx - 1.3 + q[0], 0.53, gz + q[1], 0x2e6fb0, {m:'metal', rough:0.45, metal:0.3, seg:16}); [0.36, 0.7].forEach(y => b.cyl(0.264, 0.03, gx - 1.3 + q[0], y, gz + q[1], 0x25598f, {m:'metal', rough:0.5, metal:0.3, seg:16, b:0})); });
@@ -144,9 +144,9 @@
     // Waage: Rahmen und Anzeige
     const wx = P.waage; [-1.75, 1.75].forEach(d => { for (let k = 0; k < 10; k++) b.box(0.34, 0.06, 0.15, wx - 1.53 + k * 0.34, P.hoch + 0.012, P.z + d, k % 2 ? 0x1c2024 : Y, {m:'matte', b:0.004}); }); b.box(3.5, 0.12, 3.2, wx, 0.12, P.z, 0x7f8a92, {m:'steel'}); b.box(0.13, 2.5, 0.13, wx, 1.25, P.z - 2.45, 0x59646e, {m:'steel'}); b.box(0.36, 0.03, 0.36, wx, 0.02, P.z - 2.45, DK, {m:'steel'}); b.box(2.3, 0.92, 0.16, wx, 2.75, P.z - 2.45, 0x15191c, {m:'plastic'});
     const c2 = new kit.Batch(), h2 = new kit.Batch(); city(c2, h2, lamp);
-    const solid = b.build(), lights = lamp.build({cast:false, receive:false, mat:kit.uber({key:'lampe'})}); rt.add(solid, lights, c2.build(), h2.build({cast:false})); S.solid = solid; S.lights = lights;
+    const solid = b.build(), lights = lamp.build({cast:false, receive:false, mat:kit.uber({key:'lampe'})}); rt.add(solid, lights, c2.build(), h2.build({cast:false})); S.solid = solid; S.lights = lights; S.regal = rg0.build(); rt.add(S.regal); // von weit weg ausgeblendet
     // Rollen der Bahn
-    const N = Math.floor((P.ende + 53.2) / 0.3), rg = rollerGeo(), ro = new THREE.InstancedMesh(rg, kit.solidMat(), N), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), E1 = new THREE.Vector3(1, 1, 1), AZ = new THREE.Vector3(0, 0, 1); ro.receiveShadow = true; ro.castShadow = false; ro.frustumCulled = false; rt.add(ro); let lastR = null;
+    const N = Math.floor((P.ende + 53.2) / 0.3), rg = rollerGeo(), ro = kit.weiss(new THREE.InstancedMesh(rg, kit.solidMat(), N)), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), E1 = new THREE.Vector3(1, 1, 1), AZ = new THREE.Vector3(0, 0, 1); ro.receiveShadow = true; ro.castShadow = false; ro.frustumCulled = false; rt.add(ro); let lastR = null;
     S.setRoll = d => { if (d === lastR) return; lastR = d; Q.setFromAxisAngle(AZ, -d / 0.055); for (let k = 0; k < N; k++) ro.setMatrixAt(k, M.compose(V.set(-53.2 + k * 0.3, P.hoch - 0.055, P.z), Q, E1)); ro.instanceMatrix.needsUpdate = true; }; S.setRoll(0);
     // Kontur aus Licht
     const lm = new THREE.MeshStandardMaterial({color:0x111111, emissive:0xffffff, emissiveIntensity:1.5, roughness:0.4}), KC = {aus:0xc9a227, ok:0x21d07a, rot:0xff3030}, cache = {}; let kon = null; const kg = new THREE.Group(); kg.position.set(lx, P.hoch, P.z); rt.add(kg);

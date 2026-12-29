@@ -14,14 +14,15 @@
   // Stimmungen. sun: Richtung zur Sonne
   const MOODS = {
     tag:{zen:0x4c7eb4, hor:0xccd9e4, gnd:0x8d8f90, sunC:0xfff1dc, sunI:2.1, dir:[-0.42, 0.72, 0.56], envI:1.0, glow:0.9, cloud:0.55, fog:[170, 520], exp:0.80},
-    abend:{zen:0x31517f, hor:0xf0c49a, gnd:0x7a726c, sunC:0xffb877, sunI:2.0, dir:[-0.72, 0.34, 0.6], envI:0.85, glow:1.5, cloud:0.5, fog:[150, 460], exp:1.05},
+    abend:{zen:0x3d5f94, hor:0xf2c9a4, gnd:0x7a746f, sunC:0xffd8b0, sunI:2.1, dir:[-0.72, 0.36, 0.6], glow:1.3, cloud:0.5, fog:[150, 460], exp:0.92, envOf:'abendlicht'},
+    abendlicht:{zen:0x4f73aa, hor:0xaeb6cc, gnd:0x6c6f78, sunC:0xffdcbc, dir:[-0.72, 0.36, 0.6], glow:0.7, cloud:0.4}, // nur Streulicht: kühle Schatten zur warmen Sonne
     nacht:{zen:0x060b16, hor:0x182338, gnd:0x15181d, sunC:0xe2ecff, sunI:0.72, dir:[-0.38, 0.82, 0.43], envI:1.0, glow:0.0, cloud:0.12, fog:[120, 380], exp:1.0},
     regen:{zen:0x75828e, hor:0xb3bec8, gnd:0x6d7276, sunC:0xe9f0f6, sunI:0.42, dir:[-0.3, 0.86, 0.4], envI:1.05, glow:0.1, cloud:1.0, fog:[90, 330], exp:1.0},
     studio:{zen:0x33475a, hor:0x1c2a37, gnd:0x0f171f, sunC:0xfff4e4, sunI:1.9, dir:[-0.42, 0.72, 0.56], envI:1.0, glow:0.0, cloud:0.0, fog:[150, 420], exp:0.80, envOf:'tag'}
   };
   const SKY_V = 'varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }';
   const SKY_F = [
-    'uniform vec3 zen, hor, gnd, sunC, sunD; uniform float glow, cloud, disc, stars; varying vec3 vD;',
+    'uniform vec3 zen, hor, gnd, sunC, sunD; uniform float glow, cloud, disc, stars, grau; varying vec3 vD;',
     'float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }',
     'float ns(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), f.x), f.y); }',
     'float fbm(vec2 p){ float s = 0.0, a = 0.5; for (int i = 0; i < 5; i++){ s += a * ns(p); p = p * 2.03 + 7.1; a *= 0.5; } return s; }',
@@ -30,12 +31,12 @@
     ' float sd = max(0.0, dot(d, sunD)); c += sunC * glow * (0.22 * pow(sd, 8.0) + 0.55 * pow(sd, 90.0)) * smoothstep(-0.06, 0.06, h); c += sunC * disc * smoothstep(0.99955, 0.9998, sd) * 9.0;',
     ' if (h > 0.02 && cloud > 0.0){ vec2 q = d.xz / (h + 0.16) * 1.15; float f = fbm(q + 3.7); float g = fbm(q + 3.7 + sunD.xz * 0.16); float k = smoothstep(0.62 - cloud * 0.30, 0.92 - cloud * 0.22, f) * smoothstep(0.02, 0.22, h); vec3 cl = mix(hor * 0.72, vec3(1.02, 1.01, 1.0) * (0.55 + 0.6 * dot(hor, vec3(0.333))), clamp(0.62 + (f - g) * 2.6, 0.0, 1.0)); c = mix(c, cl, k * 0.86); }',
     ' if (stars > 0.0 && h > 0.05){ vec2 s = floor(d.xz / (h + 0.4) * 130.0); float r = h2(s); c += vec3(0.8, 0.88, 1.0) * step(0.9965, r) * stars * h2(s + 3.0) * smoothstep(0.05, 0.4, h); }',
-    ' gl_FragColor = vec4(c, 1.0);',
+    ' c = mix(c, vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), grau); gl_FragColor = vec4(c, 1.0);',
     '#include <tonemapping_fragment>',
     '#include <encodings_fragment>', '}'].join('\n');
   function skyMesh(disc) {
     const m = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 20), new THREE.ShaderMaterial({vertexShader:SKY_V, fragmentShader:SKY_F, side:THREE.BackSide, depthWrite:false, fog:false,
-      uniforms:{zen:{value:new THREE.Color()}, hor:{value:new THREE.Color()}, gnd:{value:new THREE.Color()}, sunC:{value:new THREE.Color()}, sunD:{value:new THREE.Vector3(0, 1, 0)}, glow:{value:1}, cloud:{value:0.5}, disc:{value:disc ? 1 : 0}, stars:{value:0}}}));
+      uniforms:{zen:{value:new THREE.Color()}, hor:{value:new THREE.Color()}, gnd:{value:new THREE.Color()}, sunC:{value:new THREE.Color()}, sunD:{value:new THREE.Vector3(0, 1, 0)}, glow:{value:1}, cloud:{value:0.5}, disc:{value:disc ? 1 : 0}, stars:{value:0}, grau:{value:disc ? 0 : 0.55}}}));
     m.frustumCulled = false; m.renderOrder = -100; return m;
   }
   function fillSky(m, M) { const u = m.material.uniforms; u.zen.value.set(M.zen); u.hor.value.set(M.hor); u.gnd.value.set(M.gnd); u.sunC.value.set(M.sunC); u.sunD.value.set(...M.dir).normalize(); u.glow.value = M.glow; u.cloud.value = M.cloud; }
@@ -54,7 +55,7 @@
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     const sky = L.sky = skyMesh(true); scene.add(sky);
     const sun = L.sun = new THREE.DirectionalLight(0xffffff, 2); sun.castShadow = true; sun.shadow.bias = -0.00035; sun.shadow.normalBias = 0.035; scene.add(sun, sun.target);
-    const fill = L.fill = new THREE.DirectionalLight(0xbcd6ff, 0.22); fill.position.set(30, 14, -40); scene.add(fill);
+    const fill = L.fill = new THREE.DirectionalLight(0xe6edf6, 0.22); fill.position.set(30, 14, -40); scene.add(fill);
     scene.fog = new THREE.Fog(0xc9dbea, 170, 520);
     const pm = new THREE.PMREMGenerator(renderer), envs = {}, envScene = new THREE.Scene(), envSky = skyMesh(false); envScene.add(envSky);
     const envFor = name => { if (envs[name]) return envs[name]; const M = MOODS[name]; fillSky(envSky, M); const tm = renderer.toneMapping; const rt = pm.fromScene(envScene, 0.03, 0.1, 1000); renderer.toneMapping = tm; return envs[name] = rt.texture; };
@@ -99,5 +100,14 @@
     L.tick = function (camera, target) { L.eye = camera.position; L.follow(target, camera.position.distanceTo(target)); L.blobs.update(); };
     L.setQuality(o.quality); L.setMood(o.mood); return L;
   }
-  A.look = {setup, MOODS};
+  /* Dunkler Boden mit weichem Rand und feinem Raster. o: r Radius, weit halbe Breite vom Raster, raster Abstand, farbe, stark */
+  function boden(o) {
+    o = Object.assign({r:120, weit:100, raster:10, farbe:0x2b3a47, stark:0.16}, o || {}); const g = new THREE.Group();
+    const t = kit.canvasTex(512, 512, x => { const r = x.createRadialGradient(256, 256, 20, 256, 256, 256); r.addColorStop(0, '#fff'); r.addColorStop(0.45, '#d8d8d8'); r.addColorStop(1, '#000'); x.fillStyle = r; x.fillRect(0, 0, 512, 512); }, {repeat:false, data:true});
+    const m = new THREE.Mesh(new THREE.CircleGeometry(o.r, 64), new THREE.MeshStandardMaterial({color:o.farbe, roughness:0.86, metalness:0, transparent:true, alphaMap:t, depthWrite:false})); m.rotation.x = -Math.PI / 2; m.receiveShadow = true; m.renderOrder = -2; g.add(m);
+    const n = [], c = [], W = o.weit, lp = (a, b, k) => a + (b - a) * k, put = (a, b, d, e, s) => { for (let k = 0; k < 24; k++) [k / 24, (k + 1) / 24].forEach(u => { const x = lp(a, d, u), z = lp(b, e, u); n.push(x, W * 0.0001, z); c.push(0.62, 0.75, 0.86, kit.clamp(1 - Math.hypot(x, z) / (W * 1.05), 0, 1) * s); }); };
+    for (let k = -Math.round(W / o.raster); k * o.raster <= W + 1e-6; k++) { put(k * o.raster, -W, k * o.raster, W, o.stark); put(-W, k * o.raster, W, k * o.raster, o.stark); }
+    const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(n, 3)); q.setAttribute('color', new THREE.Float32BufferAttribute(c, 4)); const l = new THREE.LineSegments(q, new THREE.LineBasicMaterial({vertexColors:true, transparent:true, depthWrite:false, toneMapped:false})); l.renderOrder = -1; g.add(l); return g;
+  }
+  A.look = {setup, boden, MOODS};
 })(typeof window !== 'undefined' ? window : this);

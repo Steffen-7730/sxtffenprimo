@@ -128,6 +128,8 @@
   };
   let mSolid = null, mGlass = null;
   kit.solidMat = () => mSolid || (mSolid = kit.uber());
+  // Teilen sich mehrere InstancedMesh ein Material, müssen alle eine Farbe je Stück haben. Sonst bricht r128 ab
+  kit.weiss = im => { im.instanceColor = new THREE.BufferAttribute(new Float32Array(im.instanceMatrix.count * 3).fill(1), 3); return im; };
   kit.glassMat = () => mGlass || (mGlass = new THREE.MeshStandardMaterial({color:0x9fc0d6, roughness:0.06, metalness:0, transparent:true, opacity:0.26, depthWrite:false, side:THREE.DoubleSide, envMapIntensity:1.6}));
 
   /* ---------- Formen. Jede gibt {p,n,uv,i} zurück, UV in Metern ---------- */
@@ -281,7 +283,7 @@
   }
   /* list: [{x, y, z, r, w, steer, color}] Achse z, Fahrt nach +x. set(Weg in m, Lenkwinkel) */
   kit.wheels = function (list) {
-    const im = new THREE.InstancedMesh(wheelGeometry(), kit.solidMat(), list.length), q = new THREE.Quaternion(), qs = new THREE.Quaternion(), M = new THREE.Matrix4(), P = new THREE.Vector3(), S = new THREE.Vector3(), ez = new THREE.Vector3(0, 0, 1), ey = new THREE.Vector3(0, 1, 0);
+    const im = kit.weiss(new THREE.InstancedMesh(wheelGeometry(), kit.solidMat(), list.length)), q = new THREE.Quaternion(), qs = new THREE.Quaternion(), M = new THREE.Matrix4(), P = new THREE.Vector3(), S = new THREE.Vector3(), ez = new THREE.Vector3(0, 0, 1), ey = new THREE.Vector3(0, 1, 0);
     im.castShadow = im.receiveShadow = true; im.frustumCulled = false; let last = null;
     const set = (dist, steer) => { const key = dist + '|' + steer; if (key === last) return; last = key;
       list.forEach((w, i) => { q.setFromAxisAngle(ez, -dist / w.r + i * 0.7); qs.setFromAxisAngle(ey, w.steer ? steer * (w.steer === true ? 1 : w.steer) : 0); qs.multiply(q); M.compose(P.set(w.x, w.y != null ? w.y : w.r, w.z), qs, S.set(w.r, w.r, w.w)); im.setMatrixAt(i, M); }); im.instanceMatrix.needsUpdate = true; };

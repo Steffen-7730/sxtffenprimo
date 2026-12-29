@@ -478,7 +478,7 @@
     // Fahrwerk
     const fw = fahrwerkBauen(F, AC, fl, gy), beine = mesh(fw.b.geometry(), mD, 'fahrwerk'), lenk = mesh(fw.v.geometry(), mD, 'bugrad'); lenk.position.set(fw.xn, gy, 0);
     const M4 = new THREE.Matrix4(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), vP = new THREE.Vector3(), vS = new THREE.Vector3(), vA = new THREE.Vector3(), vB = new THREE.Vector3(), vD = new THREE.Vector3(), eX = new THREE.Vector3(1, 0, 0), eY = new THREE.Vector3(0, 1, 0), eZ = new THREE.Vector3(0, 0, 1);
-    const inst = (geo, n, name) => { const o = new THREE.InstancedMesh(geo, mD, n); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; o.name = name; root.add(o); return o; };
+    const inst = (geo, n, name) => { const o = kit.weiss(new THREE.InstancedMesh(geo, mD, n)); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; o.name = name; root.add(o); return o; };
     const nSeg = fw.raeder.length > 10 ? 20 : 26, rad = inst(geoRad[nSeg] || (geoRad[nSeg] = radForm(nSeg)), fw.raeder.length, 'raeder'); let weg = 0, lenkW = 0;
     const raeder = () => { fw.raeder.forEach((w, i) => { q1.setFromAxisAngle(eZ, weg / w.r + i * 0.7); vP.set(w.x, w.y, w.z); if (w.bug) { q2.setFromAxisAngle(eY, lenkW); vP.set(w.x + Math.sin(lenkW) * w.z, w.y, Math.cos(lenkW) * w.z); q1.premultiply(q2); } M4.compose(vP, q1, vS.set(w.r, w.r, w.w)); rad.setMatrixAt(i, M4); }); rad.instanceMatrix.needsUpdate = true; };
     P.rollen = d => { weg = d; raeder(); }; P.bug = w => { lenkW = w; lenk.rotation.y = w; raeder(); }; P.bug(0);

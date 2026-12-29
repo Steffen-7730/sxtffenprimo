@@ -65,7 +65,10 @@ h2,h3,h4{font-family:var(--f-display);font-weight:700;letter-spacing:.01em;text-
 .stage{position:relative;height:min(62vh,560px);min-height:360px;overflow:hidden;background:radial-gradient(120% 90% at 50% 18%,var(--scene-a),var(--scene-b) 72%);color:var(--scene-ink)}
 .stage canvas.gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
 .ov{position:absolute;z-index:3}
-.views{top:10px;left:max(10px,env(safe-area-inset-left,0px));display:flex;gap:6px;flex-wrap:wrap;max-width:calc(100% - 110px)}
+.views{top:10px;left:max(10px,env(safe-area-inset-left,0px));display:flex;gap:6px;max-width:calc(100% - 112px);overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.views::-webkit-scrollbar{display:none}
+.views .gbtn{flex:none}
+@media (max-width:620px){.views{padding-right:22px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent)}.views .gbtn,.legend-toggle.gbtn{font-size:14px;padding:6px 9px}}
 .gbtn{appearance:none;border:1px solid var(--scene-line);background:var(--scene-glass);color:var(--scene-ink);border-radius:8px;padding:6px 11px;font-family:var(--f-display);font-weight:600;font-size:15px;letter-spacing:.03em;line-height:1.1;min-height:34px;backdrop-filter:blur(6px)}
 .gbtn:hover{border-color:rgba(255,255,255,.4)}
 .gbtn.on{background:var(--hazard);color:#141B22;border-color:var(--hazard)}
@@ -79,11 +82,18 @@ h2,h3,h4{font-family:var(--f-display);font-weight:700;letter-spacing:.01em;text-
 .legend .sw.hatch{background:repeating-linear-gradient(-45deg,#E23B3B 0 3px,#8f1b1b 3px 6px)}
 .legend code{font-family:var(--f-mono);font-size:11.5px;color:var(--scene-muted)}
 .legend .lg-note{margin:8px 0 0;color:var(--scene-muted);font-size:12px;line-height:1.4}
-.caption{bottom:max(10px,env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);width:min(560px,calc(100% - 20px));background:var(--scene-glass);border:1px solid var(--scene-line);border-left:4px solid var(--hazard);border-radius:10px;padding:9px 12px;font-size:13.5px;backdrop-filter:blur(6px)}
-.caption .cap-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-.caption .cap-step{font-family:var(--f-display);font-size:18px;font-weight:700;letter-spacing:.02em}
-.caption .cap-btns{display:flex;gap:6px}
-.caption p{margin:4px 0 0;color:var(--scene-muted)}
+.caption{bottom:max(10px,env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);width:min(900px,calc(100% - 20px));background:var(--scene-glass);border:1px solid var(--scene-line);border-radius:12px;padding:9px 14px 7px;font-size:13.5px;backdrop-filter:blur(6px);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;align-items:center}
+.caption .cap-step{display:block;font-family:var(--f-display);font-size:17px;font-weight:700;letter-spacing:.02em;line-height:1.2}
+.caption .cap-step small{font-size:13px;font-weight:600;color:var(--hazard);margin-right:7px;letter-spacing:.03em}
+.caption p{margin:2px 0 0;color:var(--scene-muted);line-height:1.38;min-height:2.76em}
+.caption p b{color:var(--scene-ink)}
+.cap-ctrl{display:flex;gap:5px;align-items:center}
+.cap-ctrl .gbtn{display:grid;place-items:center;width:36px;height:36px;min-height:0;padding:0;font-size:14px}
+.cap-ctrl .gbtn.los{width:46px;background:var(--hazard);color:#141B22;border-color:var(--hazard)}
+.cap-ctrl .gbtn.cam{margin-left:4px}
+.cap-ctrl .cap-x{border-color:transparent;background:transparent}
+.cap-range{grid-column:1/-1;width:100%;margin:3px 0 0;height:20px;accent-color:var(--hazard);touch-action:none}
+@media (max-width:820px){.caption{grid-template-columns:minmax(0,1fr);padding:7px 11px 5px;gap:3px;width:calc(100% - 16px);bottom:8px}.caption .cap-step{font-size:15.5px;padding-right:30px}.caption p{font-size:12.5px;line-height:1.32;min-height:2.64em;margin-top:1px}.cap-ctrl{justify-content:space-between}.cap-ctrl .gbtn{width:auto;flex:1 1 0;height:33px}.cap-ctrl .gbtn.los{flex:1.5 1 0;width:auto}.cap-ctrl .gbtn.cam{margin-left:0}.cap-ctrl .cap-x{position:absolute;top:2px;right:4px;width:32px;height:32px;flex:none}.cap-range{height:16px;margin:0}}
 .quick{left:max(10px,env(safe-area-inset-left,0px));right:max(10px,env(safe-area-inset-right,0px));bottom:max(10px,env(safe-area-inset-bottom,0px));background:var(--scene-glass);border:1px solid var(--scene-line);border-radius:12px;padding:8px 10px 10px;backdrop-filter:blur(6px);max-width:560px;margin-inline:auto}
 .quick-head{display:flex;align-items:center;gap:10px;margin-bottom:7px}
 .quick-id{font-family:var(--f-display);font-weight:700;font-size:24px;line-height:1;color:var(--hazard)}
@@ -91,6 +101,7 @@ h2,h3,h4{font-family:var(--f-display);font-weight:700;letter-spacing:.01em;text-
 .quick-x{appearance:none;border:0;background:transparent;color:var(--scene-ink);font-size:18px;width:32px;height:32px;border-radius:8px}
 .quick-x:hover{background:rgba(255,255,255,.1)}
 .quick-chips{display:flex;flex-wrap:wrap;gap:6px}
+@media (max-width:620px){.quick{padding:6px 9px 8px}.quick-head{margin-bottom:4px}.quick .quick-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-9px;padding-inline:9px}.quick .quick-chips::-webkit-scrollbar{display:none}.quick .qchip{flex:none}}
 .qchip{appearance:none;border:1px solid var(--scene-line);background:rgba(255,255,255,.04);color:var(--scene-ink);border-radius:8px;padding:5px 9px;min-height:34px;font-family:var(--f-mono);font-size:12.5px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
 .qchip i{width:10px;height:10px;border-radius:2px;background:var(--c);display:inline-block}
 .qchip.on{background:var(--c);color:var(--ci);border-color:var(--c)}
@@ -276,6 +287,7 @@ tbody tr.sel td{background:var(--info-bg)}
 .bsel{left:10px;right:10px;bottom:10px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;background:var(--scene-glass);border:1px solid var(--scene-line);border-radius:10px;padding:6px 8px}
 .bsel .gbtn[disabled]{opacity:.4;cursor:not-allowed}
 .bsel-id{font-family:var(--f-display);font-weight:700;font-size:20px;color:var(--hazard);margin-right:4px}
+@media (max-width:620px){.bviews,.bsel{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.bviews{right:10px}.bviews .gbtn,.bsel .gbtn{flex:none}}
 .bnogl{inset:0;display:flex;align-items:center;justify-content:center;padding:20px;text-align:center}
 .grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 @media (max-width:620px){.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -283,8 +295,6 @@ tbody tr.sel td{background:var(--info-bg)}
 @media (max-width:520px){.grid3{grid-template-columns:minmax(0,1fr)}}
 .dotst{font-size:12px;font-weight:700}.dotst.bad{color:var(--bad)}.dotst.warn{color:var(--warn)}.dotst.ok{color:var(--ok)}
 .scen{display:flex;flex-wrap:wrap;gap:8px}
-.cap-ctrl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
-.cap-ctrl input[type=range]{flex:1 1 140px;min-width:120px;accent-color:var(--hazard)}
 .trainbanner{border:2px dashed var(--warn);color:var(--ink);background:var(--warn-bg);border-radius:10px;padding:8px 12px;font-size:13.5px;font-weight:700;margin-bottom:10px}
 .wbrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;margin-top:12px;font-size:14px}
 .wbrow .bar{grid-column:1/-1;margin-top:0}
@@ -937,12 +947,14 @@ function stats(){
 let T = null;
 function webglOK(){ try { const c = document.createElement('canvas'); return !!(window.WebGLRenderingContext && (c.getContext('webgl') || c.getContext('experimental-webgl'))); } catch (e) { return false; } }
 function host3D(){
-  const stage = $('#stage'); let felder = [], n = 0;
+  const stage = $('#stage'); let felder = [], n = 0, m = 0, rd = [0, 0, 0, 0];
   return {state, team:TEAM, reduced, AC:curAC, pos:() => POS, prof:k => PROF[k], entry, farbe:colorFor, code:codeLine, kg, cg:() => stats().cg,
     name:id => { const w = TEAM_BY[id]; return {a:state.names[id] || w.name, b:w.short, col:w.vest}; },
     folgt:() => !!(anim && anim.follow), vorBild:animTick, onUserCam:() => { if (anim && anim.follow){ anim.follow = false; renderCaption(); } },
     // Knöpfe und Tafeln auf der Bühne. Dort sollen keine Schilder liegen
     sperr:() => { if (n++ % 15 === 0){ const s = stage.getBoundingClientRect(); felder = $$('.ov', stage).filter(o => !o.hidden).map(o => { const r = o.getBoundingClientRect(); return [r.left - s.left, r.top - s.top, r.width, r.height]; }); } return felder; },
+    // Platz, den Tafeln am Rand brauchen. Links, oben, rechts, unten
+    rand:() => { if (m++ % 15 === 0){ const w = stage.clientWidth, hoch = o => o.hidden ? 0 : o.offsetHeight + 14, l = $('#legend'); rd = [0, 48, !l.hidden && w > 820 ? l.offsetWidth + 14 : 0, Math.max(hoch($('#caption')), hoch($('#quick')))]; } return rd; },
     onPick:(kind, id) => { if (kind === 'worker') selectWorker(id); else select(kind === 'pos' ? id : null, true); }};
 }
 function init3D(){
@@ -961,7 +973,8 @@ function apply3D(){ if (T) T.apply(); }
 
 /* Film. Die Regie rechnet jedes Bild aus der Zeit, darum geht auch rückwärts und springen. */
 let anim = null;
-const NBSP_PLAY = '▶︎', NBSP_BACK = '◀︎';
+const ICO = {start:'M6 5h2.4v14H6zM20 5v14L9.6 12z', back:'M12 5v14L2.5 12zM21.5 5v14L12 12z', play:'M7 4.5v15L20 12z', pause:'M6.5 5h4v14h-4zM13.5 5h4v14h-4z', fwd:'M12 5v14l9.5-7zM2.5 5v14L12 12z', end:'M15.6 5H18v14h-2.4zM4 5v14l10.4-7z', cam:'M3 7.5A1.5 1.5 0 0 1 4.5 6h9A1.5 1.5 0 0 1 15 7.5v2.6l5.2-3v9.8l-5.2-3v2.6a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 3 16.5z', zu:'M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6 10.6 12 5 6.4z'};
+const ico = n => `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="${ICO[n]}"/></svg>`;
 const SEGTXT = {
   dolly:['ULD steht auf dem Dolly','Sie kommt gewogen und mit Anhänger aus dem Lager.'],
   take:['Loader übernimmt','Die ULD rollt vom Dolly auf die Bühne. Vorher prüft der Lademeister Kontur, Schäden und Anhänger.'],
@@ -1010,7 +1023,7 @@ function startAnim(mode){
   const F = T.filmPlan(mode, items, ghost), one = items.length === 1;
   anim = {mode, F, items:F.items, T:F.f.T, t:0, dir:1, playing:true, follow:true, speed:mode === 'chain' ? (one ? 1 : 4) : 2, ghost, key:'', cur:null};
   T.filmStart(F, 0, () => { state.apron = state.showMain = state.showLower = state.doors = true; state.phase = 'turn'; state.view = ''; if (state.hull === 'paint' || state.hull === 'off') state.hull = 'xray'; save(); renderViews(); renderToolbar(); renderTeamTab(); apply3D(); });
-  renderQuick(); animButtons(); renderCaption(); if (window.innerWidth < 1000){ const L = $('#legend'); L.hidden = true; $('#legendToggle').setAttribute('aria-expanded', 'false'); $('#legendToggle').classList.remove('on'); }
+  renderQuick(); animButtons(); renderCaption(); { const L = $('#legend'); L.hidden = true; $('#legendToggle').setAttribute('aria-expanded', 'false'); $('#legendToggle').classList.remove('on'); }
 }
 function animTick(dt){
   const A = anim; if (!A) return;
@@ -1035,16 +1048,18 @@ function renderCaption(){
   else if (cur){ const p = BYID[cur.it.id]; head = n > 1 ? `${cur.i + 1} von ${n} · ${esc((p && p.label) || cur.it.id)}` : `Position ${esc((p && p.label) || cur.it.id)}`; txt = `<b>${tx[0]}.</b> ${tx[1]}` + chainExtra(cur); }
   else if (A.t <= 0){ head = 'Bereit'; txt = 'Mit Start geht es los.'; }
   else { head = 'Nächste ULD'; txt = 'Die nächste ULD kommt.'; }
-  c.innerHTML = `<div class="cap-top"><span class="cap-step">${title} · ${head}</span><button class="quick-x" data-cap="stop" aria-label="Film schließen">✕</button></div><p>${txt}${A.ghost ? ' Dein Plan ist leer, darum laufen graue Platzhalter.' : ''}</p>
+  c.innerHTML = `<div><span class="cap-step"><small>${title}</small>${head}</span><p>${txt}${A.ghost ? ' Dein Plan ist leer, darum laufen graue Platzhalter.' : ''}</p></div>
   <div class="cap-ctrl">
-    <button class="gbtn" data-cap="start" aria-label="An den Anfang">❘${NBSP_BACK}</button>
-    <button class="gbtn${A.playing && A.dir < 0 ? ' on' : ''}" data-cap="back" aria-label="Rückwärts abspielen">${NBSP_BACK}${NBSP_BACK}</button>
-    <button class="gbtn wide" data-cap="play" aria-label="${A.playing ? 'Pause' : 'Weiter'}">${A.playing ? '❚❚' : NBSP_PLAY}</button>
-    <button class="gbtn${A.playing && A.dir > 0 ? ' on' : ''}" data-cap="fwd" aria-label="Vorwärts abspielen">${NBSP_PLAY}${NBSP_PLAY}</button>
-    <button class="gbtn" data-cap="end" aria-label="Ans Ende">${NBSP_PLAY}❘</button>
-    <button class="gbtn" data-cap="speed" aria-label="Tempo">×${A.speed}</button><button class="gbtn${A.follow ? ' on' : ''}" data-cap="follow" aria-pressed="${A.follow}">Kamera folgt</button>
-    <input type="range" id="cap-range" min="0" max="1000" value="${Math.round(A.t / A.T * 1000)}" aria-label="Zeitleiste">
-  </div>`;
+    <button class="gbtn" data-cap="start" aria-label="An den Anfang">${ico('start')}</button>
+    <button class="gbtn${A.playing && A.dir < 0 ? ' on' : ''}" data-cap="back" aria-label="Rückwärts abspielen">${ico('back')}</button>
+    <button class="gbtn los" data-cap="play" aria-label="${A.playing ? 'Pause' : 'Weiter'}">${ico(A.playing ? 'pause' : 'play')}</button>
+    <button class="gbtn${A.playing && A.dir > 0 ? ' on' : ''}" data-cap="fwd" aria-label="Vorwärts abspielen">${ico('fwd')}</button>
+    <button class="gbtn" data-cap="end" aria-label="Ans Ende">${ico('end')}</button>
+    <button class="gbtn" data-cap="speed" aria-label="Tempo ${A.speed}fach">${A.speed}×</button>
+    <button class="gbtn cam${A.follow ? ' on' : ''}" data-cap="follow" aria-pressed="${A.follow}" aria-label="Kamera folgt" title="Kamera folgt">${ico('cam')}</button>
+    <button class="gbtn cap-x" data-cap="stop" aria-label="Film schließen">${ico('zu')}</button>
+  </div>
+  <input type="range" class="cap-range" id="cap-range" min="0" max="1000" value="${Math.round(A.t / A.T * 1000)}" aria-label="Zeitleiste">`;
   A.key = capKey();
 }
 function chainExtra(cur){
@@ -1337,7 +1352,7 @@ function renderSpec(){
   $('#info-src').innerHTML = Object.values(S).filter(s => s.url).map(s => `<li><a href="${s.url}" target="_blank" rel="noopener">${esc(s.name)}</a></li>`).join('');
 }
 function builderCtx(){
-  return {cats:CATS, catOrder:CAT_ORDER, getBuild:() => state.build, setBuild:b => { state.build = b; }, save, positions:() => POS, occupied:id => !!entry(id),
+  return {cats:CATS, catOrder:CAT_ORDER, person:id => { const w = TEAM_BY[id]; return {name:state.names[id] || w.name, rolle:w.short, vest:w.vest}; }, quali:() => state.quali || 'hoch', getBuild:() => state.build, setBuild:b => { state.build = b; }, save, positions:() => POS, occupied:id => !!entry(id),
     assign:(pid, b, res) => {
       const order = ['dgr','avi','per','xps','mal','gen'], cats = new Set(b.pieces.map(p => p.cat));
       const cat = order.find(c => cats.has(c)) || 'gen';
@@ -1438,7 +1453,9 @@ function fleetSpecHtml(){
 }
 
 /* ---------- Oberfläche ---------- */
+let schnellAuf = false; // Schnellwahl erst zeigen, wenn jemand etwas antippt. So ist die Bühne am Anfang frei
 function select(id, fromScene){
+  schnellAuf = !!id;
   state.selected = id && BYID[id] ? id : null; state.selWorker = null;
   save(); apply3D(); renderQuick(); renderPosTab(); renderPlanTab(); renderTeamTab();
   if (state.selected && !fromScene && state.tab !== 'pos' && state.tab !== 'plan') setTab('pos');
@@ -1471,7 +1488,7 @@ function chipStyle(c){ return `--c:${c.color};--ci:${c.ink}`; }
 function renderLegend(){
   const L = $('#legend');
   if (state.colorMode === 'cat'){
-    L.innerHTML = `<h4>Frachtart</h4><ul>${CAT_ORDER.map(k => { const c = CATS[k]; return `<li><span class="sw${k === 'dgr' ? ' hatch' : ''}" style="background:${k === 'dgr' ? '' : c.color}"></span><code>${c.code}</code><span>${c.name}</span></li>`; }).join('')}<li><span class="sw free"></span><code>FREI</code><span>Position leer</span></li></ul><p class="lg-note">Rot sind die Türen. Der gelbe Ring zeigt grob den Schwerpunkt der Ladung.</p>`;
+    L.innerHTML = `<h4>Frachtart</h4><ul>${CAT_ORDER.map(k => { const c = CATS[k]; return `<li><span class="sw${k === 'dgr' ? ' hatch' : ''}" style="background:${k === 'dgr' ? '' : c.color}"></span><code>${c.code}</code><span>${c.name}</span></li>`; }).join('')}<li><span class="sw free"></span><code>FREI</code><span>Position leer</span></li></ul><p class="lg-note">Rote Schilder zeigen die Türen. Der gelbe Ring zeigt grob den Schwerpunkt der Ladung.</p>`;
   } else {
     const used = new Set(POS.flatMap(p => p.uld));
     L.innerHTML = `<h4>ULD Typ</h4><ul>${Object.entries(ULDS).filter(([k]) => used.has(k)).map(([k,u]) => `<li><span class="sw" style="background:${u.color}"></span><code>${k}</code><span>${esc(u.name.replace(k + ' ', ''))}</span></li>`).join('')}<li><span class="sw free"></span><code>FREI</code><span>Position leer</span></li></ul>`;
@@ -1485,7 +1502,7 @@ function renderQuick(){
     q.innerHTML = `<div class="quick-head"><span class="wdot lg" style="--c:${wd.vest}"></span><span class="quick-id">${esc(nm || wd.name || wd.role)}</span><span class="quick-sub">${esc(wd.role)}</span><button class="quick-x" data-q="close" aria-label="Auswahl schließen">✕</button></div><p class="quick-text">${esc(wd.tasks[0])}. ${esc(wd.tasks[1])}.</p><div class="quick-chips"><button class="qchip" data-q="team">Mehr im Reiter Team</button></div>`;
     return;
   }
-  if (!p || anim){ q.hidden = true; hint.hidden = !!anim; return; }
+  if (!p || anim || !schnellAuf){ q.hidden = true; hint.hidden = !!anim; return; }
   q.hidden = false; hint.hidden = true;
   const e = entry(p.id);
   q.innerHTML = `<div class="quick-head"><span class="quick-id">${esc(p.label || p.id)}</span><span class="quick-sub">${deckName(p)}, ${sideName(p)}. Frachtart antippen.</span><button class="quick-x" data-q="close" aria-label="Auswahl schließen">✕</button></div>

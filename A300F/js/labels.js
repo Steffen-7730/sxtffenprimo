@@ -13,7 +13,7 @@
       const s1 = art === 'platz' ? 14 : art === 'tafel' ? 14 : 15, s2 = 10.5, k = document.createElement('canvas'), g = k.getContext('2d'), dot = art === 'person' ? 13 : 0, px = 7; g.font = '700 ' + s1 + 'px ' + F1; const w1 = g.measureText(l1).width; g.font = '600 ' + s2 + 'px ' + F2; const w2 = l2 ? g.measureText(l2).width : 0;
       const w = Math.ceil(Math.max(w1, w2) + dot + px * 2), h = l2 ? 33 : 21; k.width = w * D; k.height = h * D; g.scale(D, D); g.fillStyle = art === 'tafel' ? col : hell ? 'rgba(10,18,26,.94)' : 'rgba(10,18,26,.80)'; rr(g, 0, 0, w, h, 5); g.fill();
       if (art === 'platz' && col) { g.save(); rr(g, 0, 0, w, h, 5); g.clip(); g.fillStyle = col; g.fillRect(0, h - 3, w, 3); g.restore(); } if (hell) { g.strokeStyle = '#ffd43b'; g.lineWidth = 1.6; rr(g, 0.8, 0.8, w - 1.6, h - 1.6, 4.5); g.stroke(); }
-      g.textBaseline = 'middle'; g.textAlign = art === 'person' ? 'left' : 'center'; const tx = art === 'person' ? px + dot : w / 2; if (dot) { g.fillStyle = col; g.beginPath(); g.arc(px + 4, 11, 4, 0, 7); g.fill(); }
+      g.textBaseline = 'middle'; g.textAlign = art === 'person' ? 'left' : 'center'; const tx = art === 'person' ? px + dot : w / 2; if (dot) { g.fillStyle = col; g.beginPath(); g.arc(px + 4, 11, 4, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 1; g.stroke(); }
       g.font = '700 ' + s1 + 'px ' + F1; g.fillStyle = '#fff'; g.fillText(l1, tx, 11.5); if (l2) { g.font = '600 ' + s2 + 'px ' + F2; g.fillStyle = art === 'platz' && col ? hellFarbe(col) : '#b9c7d3'; g.fillText(l2, tx, 23.5); }
       c = {k, w, h}; cache.set(key, c); return c;
     }
@@ -33,7 +33,7 @@
         for (const q of list) { q.soll = 0; if (!q.get(v)) { q.al = 0; continue; } const d = v.distanceTo(cam.position); v.project(cam); if (v.z > 1 || Math.abs(v.x) > 1.05 || Math.abs(v.y) > 1.05) { q.al = 0; continue; } q.sx = (v.x + 1) * W / 2; q.sy = (1 - v.y) * H / 2; q.pm = f / d; q.d = d; q.sel = !!(q.wahl && q.wahl()); sicht.push(q); }
         sicht.sort((a, b) => (b.sel - a.sel) || (a.rang - b.rang) || (a.d - b.d));
         for (const q of sicht) {
-          const t = q.text(q.pm); q.punkt = null; if (!t) continue; const b = bild(t.a, t.b || '', t.col || '', q.art, q.sel), ox = q.sx - b.w / 2, oy = q.sy - b.h - 4; let ok = -1;
+          const t = q.text(q.pm); q.punkt = null; if (!t) continue; const b = bild(t.a, t.b || '', t.col || '', q.art, q.sel), ox = Math.max(3, Math.min(W - b.w - 3, q.sx - b.w / 2)), oy = q.sy - b.h - 4; let ok = -1;
           const n = q.art === 'platz' ? 1 : q.art === 'tafel' ? 3 : 5; for (let i = 0; i < n; i++) { const c = (i === 0 ? q.ver : i - 1 < q.ver ? i - 1 : i); if (c >= n) continue; const p = lage(c, b); if (frei(ox + p[0], oy + p[1], b.w, b.h)) { ok = c; break; } }
           q.b = b; if (ok >= 0) { q.ver = ok; const p = lage(ok, b); q.px = ox + p[0]; q.py = oy + p[1]; q.soll = 1; taken.push(q.px - 1, q.py - 1, b.w + 2, b.h + 2); } else if (q.sel) { q.px = ox; q.py = oy; q.soll = 1; } else q.punkt = t.col;
         }

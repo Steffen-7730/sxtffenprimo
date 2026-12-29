@@ -376,9 +376,10 @@
       if (k === 'build' || k === 'net') return setzC(C, 'bau' + it.st, [it.st + 5, 0.6, 61.5], [it.st, -3.4, 49], 5.2);
       if (k === 'gauge') return setzC(C, 'lehre', [-24, 0, 59], [-32.4, -3.2, 50], 6.5);
       if (k === 'weigh') return setzC(C, 'waage', [-14, 0.6, 60], [-25, -3.6, 50], 7);
-      if (k === 'drive') { const zg = film.zuege.S.jetzt || film.zuege.S.zug, p = zg.pose, c = Math.cos(p.h), d = -Math.sin(p.h); return setzC(C, 'fahrt', [p.x - 10 * c + 6.5 * d, 0.8, p.z - 10 * d - 6.5 * c], [p.x + 3 * c, -4, p.z + 3 * d], 7); }
+      // Beim Hauptdeck läuft die Kamera rechts vom Zug, beim Unterdeck wechselt sie hinter dem Zug nach links. So steht nichts davor
+      if (k === 'drive') { const zg = film.zuege.S.jetzt || film.zuege.S.zug, p = zg.pose, c = Math.cos(p.h), d = -Math.sin(p.h), e = 6.5 * (it.tuer === 'main' ? 1 : lerp(-1, 1, W((p.z - 6) / 26))); return setzC(C, 'fahrt', [p.x - 11 * c - 1.35 * e * d, 1.4, p.z - 11 * d + 1.35 * e * c], [p.x - 2 * c, -3.7, p.z - 2 * d], 7.5); }
     }
-    if (it.tuer === 'main') { const w = (it.x - P.xM) * (['roll', 'lock', 'side'].includes(k) ? 0.42 : 0.24); return setzC(C, 'main', [P.xM - 10 + w * 0.7, 12.5, 33], [P.xM + w, -0.8, 3], 13); }
+    if (it.tuer === 'main') { const w = (it.x - P.xM) * (['roll', 'lock', 'side'].includes(k) ? 0.42 : 0.24); const t = k === 'dolly' || k === 'take' ? 1 : k === 'lift' ? 0.6 : 0; return setzC(C, 'main', [P.xM - 10 + w * 0.7, 12.5, 33 + 2 * t], [P.xM + w, -0.8 - 1.9 * t, 3 + 4.5 * t], 13); }
     if (it.tuer === 'lfwd') return setzC(C, 'lfwd', [P.xF - 12, 4.6, -26], [P.xF + 1.5, -2.6, -5], 10);
     if (it.tuer === 'laft') return setzC(C, 'laft', [P.xA + 11, 4.6, -27], [P.xA - 1.5, -2.6, -5], 10);
     return setzC(C, 'bulk', [P.xB + 9, 0.6, -18.5], [P.xB + 0.9, -2.9, -5.2], 7);

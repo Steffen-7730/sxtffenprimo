@@ -313,7 +313,7 @@ float seil(float d, float w, float px) { return clamp((w - d) / px + 0.5, 0.0, 1
       a('position', this.p, 3); a('normal', this.n, 3); a('uv', this.u, 2); a('color', this.c, 3); a('aM', this.m, 4); a('aZ', this.z, 4); a('aT', this.t, 4); a('aS', this.s, 4); g.setIndex(new THREE.BufferAttribute(this.i.slice(0, this.k), 1)); g.computeBoundingSphere(); return g;
     }
   };
-  const S = new Sammler(16000, 60000), D = new Sammler(9000, 30000);
+  const S = new Sammler(40000, 140000), D = new Sammler(14000, 44000);
   // Kleinteile mit kit.Batch modellieren, einmal je Art. Weiß im Batch heißt: Farbe kommt vom Stück
   const vorl = {}, sq = (nr, x, y, z) => ({aS:[x, y, z, nr]});
   function vorlage(key, bau) { if (vorl[key]) return vorl[key]; const b = new kit.Batch(); bau(b); const q = b.solid, nv = q.p.length / 3, s = new Float32Array(nv * 4); if (q.x && q.x.aS) s.set(q.x.aS.v); const I = []; for (let k = 0; k < q.i.length; k += 3) { const [a, c, d] = [q.i[k] * 3, q.i[k + 1] * 3, q.i[k + 2] * 3], gl = (x, y) => Math.abs(q.p[x] - q.p[y]) + Math.abs(q.p[x + 1] - q.p[y + 1]) + Math.abs(q.p[x + 2] - q.p[y + 2]) < 1e-6; if (!gl(a, c) && !gl(c, d) && !gl(a, d)) I.push(q.i[k], q.i[k + 1], q.i[k + 2]); } return vorl[key] = {nv, p:new Float32Array(q.p), n:new Float32Array(q.n), u:new Float32Array(q.uv), c:new Float32Array(q.c), m:new Float32Array(q.m), s, i:new Uint16Array(I)}; }
@@ -381,14 +381,18 @@ float seil(float d, float w, float px) { return clamp((w - d) / px + 0.5, 0.0, 1
     uld(K, R, rnd, spec) { const o = []; if (!R.pal) return o; for (let k = 0; k < 5; k++) o.push({art:'platte', x:0, y:R.y0 + 0.10 + k * 0.042 + 0.018, z:(K.b0 + K.b1) / 2, w:spec.len - 0.01, h:0.036, d:K.b1 - K.b0 - 0.03, la:k, au:63, erste:!k}); return o; }
   };
   // Stücke vom Nutzer: genau so zeigen, nur das Aussehen kommt von hier
-  function eigene(L, cat, rnd) {
-    return L.map(p => { const v = p.w * p.h * p.d, c = p.cat || cat, u = {x:p.x, y:p.y, z:p.z, w:p.w, h:p.h, d:p.d, la:0, au:63, cat:c}, q = Math.min(p.w, p.d) / Math.max(p.w, p.d); u.f = BRAUN[Math.floor(rnd() * 6)]; u.tl = 1; u.art = 'karton';
+  const VERPACKUNG = {Karton:'karton', Kiste:'kiste', 'Palette (Holz)':'holzpalette', Fass:'fass', Sack:'saecke', Rolle:'rolle', Gitterbox:'gitterbox', 'Lose Teile':'lose'};
+  function eigene(L, cat, zufall) {
+    return L.map(p => { const rnd = p.id == null ? zufall : kit.rng('stueck' + p.id), v = p.w * p.h * p.d, c = p.cat || cat, u = {x:p.x, y:p.y, z:p.z, w:p.w, h:p.h, d:p.d, la:0, au:63, cat:c}, q = Math.min(p.w, p.d) / Math.max(p.w, p.d); u.f = BRAUN[Math.floor(rnd() * 6)]; u.tl = 1; u.art = 'karton';
       if (c === 'gen') { if (v > 0.75 || Math.max(p.w, p.h, p.d) > 1.25) u.art = 'kiste'; else if (v > 0.2 && rnd() < 0.3) u.tl = 2; } else if (c === 'xps') { u.f = XFARB[Math.floor(rnd() * 6)]; if (v > 0.1) { u.tl = 5; u.bunt = 1; } } else if (c === 'per') { u.art = 'styro'; u.f = 0xeef1f2; } else if (c === 'mal') { u.art = rnd() < 0.7 && p.h < 0.7 ? 'sack' : 'postkiste'; u.f = u.art === 'sack' ? (rnd() < 0.55 ? 0x8d959c : 0x7a5aa6) : 0xf2b90f; }
-      else if (c === 'avi') { u.art = 'tierbox'; u.f = rnd(); u.front = p.w > p.d ? 0 : 2; u.frei = 1; } else if (c === 'dgr') { u.dg = 1; u.art = q > 0.8 && p.w > 0.34 && p.h > 0.5 ? 'fass' : v > 0.35 ? 'kiste' : 'karton'; if (u.art === 'fass') u.f = 0x1f5fae; } else if (c === 'uld') u.art = p.h < 0.3 ? 'kiste' : 'karton'; return u; });
+      else if (c === 'avi') { u.art = 'tierbox'; u.f = rnd(); u.front = p.w > p.d ? 0 : 2; u.frei = 1; } else if (c === 'dgr') { u.dg = 1; u.art = q > 0.8 && p.w > 0.34 && p.h > 0.5 ? 'fass' : v > 0.35 ? 'kiste' : 'karton'; if (u.art === 'fass') u.f = 0x1f5fae; } else if (c === 'uld') u.art = p.h < 0.3 ? 'kiste' : 'karton';
+      const a = VERPACKUNG[p.pack]; if (a && c !== 'avi') { u.id = p.id; u.tl = 1; if (a === 'karton') { if (c !== 'per' && c !== 'mal') u.art = 'karton'; } else { u.art = a; if (a === 'fass') { u.f = c === 'dgr' ? 0x1f5fae : [0x1f5fae, 0x2f6d52, 0x8b2a22][Math.floor(rnd() * 3)]; u.frei = p.h < 0.55; } else if (a === 'saecke') u.f = c === 'mal' ? [0x8d959c, 0x7a5aa6][Math.floor(rnd() * 2)] : [0xd9cdb4, 0xcfc0a0, 0xe4dccb][Math.floor(rnd() * 3)]; } }
+      return u; });
   }
 
   /* ---------- Stücke malen ---------- */
   const fassT = () => vorlage('fass', b => { b.lathe([[0.5, 0.0], [0.5, 0.965]], 0, 0, 0, 0xffffff, {m:'gloss', seg:10, extra:sq(13, 0, 1, 0)}); b.lathe([[0.5, 0.965], [0.49, 1.0], [0.455, 0.972]], 0, 0, 0, 0xffffff, {m:'gloss', seg:10}); b.lathe([[0.460, 0.972], [0, 0.972]], 0, 0, 0, 0xffffff, {m:'gloss', seg:10}); });
+  const rolleT = () => vorlage('rolle', b => { b.lathe([[0.5, -0.5], [0.5, 0.5]], 0, 0, 0, 0xffffff, {m:'card', seg:20, axis:'x'}); b.lathe([[0.1, 0.5], [0.5, 0.5]].reverse(), 0, 0, 0, 0xe9ddc6, {m:'card', seg:20, axis:'x'}); b.lathe([[0.1, -0.5], [0.5, -0.5]], 0, 0, 0, 0xe9ddc6, {m:'card', seg:20, axis:'x'}); b.lathe([[0, 0.49], [0.1, 0.49]].reverse(), 0, 0, 0, 0x2b241d, {m:'matte', seg:10, axis:'x'}); b.lathe([[0, -0.49], [0.1, -0.49]], 0, 0, 0, 0x2b241d, {m:'matte', seg:10, axis:'x'}); });
   // k: 1 mit Griff und Deckel, 0 nur der Körper in voller Höhe
   const kanT = k => vorlage('kanister' + k, b => { const h = k ? 0.84 : 1; b.box(1, h, 1, 0, h / 2, 0, 0xffffff, {m:'plastic', b:0, extra:sq(14, 0.5, h / 2, 0.5)}); if (!k) return; b.box(0.56, 0.16, 0.17, -0.14, 0.92, 0, 0xffffff, {m:'plastic', b:0}); b.box(0.2, 0.13, 0.22, 0.33, 0.90, 0, 0xb3261e, {m:'plastic', b:0}); });
   // Sack: Würfel mit 2 x 2 Feldern je Seite, zu einem Kissen gerundet, dazu ein Zipfel. Vier Formen
@@ -434,6 +438,35 @@ float seil(float d, float w, float px) { return clamp((w - d) / px + 0.5, 0.0, 1
       const b = (q ? u.w : u.d) * 0.66, hh = h * 0.62, t = (q ? u.d : u.w) / 2; S.farbe(0xffffff).stoff('clean', 0).tafel(u.x + s.n[0] * (t + 0.014), y0 + h * 0.47, u.z + s.n[2] * (t + 0.014), s.U, s.V, b / 2, hh / 2, 10, rnd()); S.farbe(0x7d858b).stoff('metal').kasten(q ? b + 0.03 : 0.024, hh + 0.03, q ? 0.024 : b + 0.03, u.x + s.n[0] * (t + 0.001), y0 + h * 0.47, u.z + s.n[2] * (t + 0.001), 0, 0, q ? 48 : 3);
       [0, 1, 2, 3].forEach(j => { if (j !== u.front && u.au & [1, 2, 16, 32][j]) { const e = SEITE[j], tt = (j > 1 ? u.d : u.w) / 2 + 0.005, bb = Math.min(0.34, (j > 1 ? u.w : u.d) * 0.6); D.farbe(0xffffff).stoff('clean', 0).bild('tierzettel', u.x + e.n[0] * tt, y0 + h * 0.25, u.z + e.n[2] * tt, e.U, e.V, bb, bb / 2); } }); D.farbe(0xffffff).stoff('clean', 0).bild('oben', u.x + s.n[0] * (t + 0.016) + s.U[0] * (b / 2 + 0.001), y0 + h * 0.2, u.z + s.n[2] * (t + 0.016) + s.U[2] * (b / 2 + 0.001), s.U, s.V, 0.11, 0.11);
     },
+    // Holzpalette mit Kartons darauf
+    holzpalette(u, rnd) {
+      const w = u.w - 0.014, d = u.d - 0.014, y0 = u.y - u.h / 2, hp = Math.min(0.144, u.h * 0.3), hh = u.h - hp - 0.004, n = Math.min(3, Math.max(1, Math.round(w / 0.6))), m = Math.min(3, Math.max(1, Math.round(d / 0.5))), l = Math.min(4, Math.max(1, Math.round(hh / 0.42))); bretter(u.x, y0, u.z, w, hp, d, rnd);
+      const f = u.cat === 'per' ? 0xeef1f2 : u.f, gb = 0.012; for (let r = 0; r < l; r++) for (let i = 0; i < n; i++) for (let k = 0; k < m; k++) { if (r < l - 1 && i > 0 && i < n - 1 && k > 0 && k < m - 1) continue; S.farbe(f, 0.93 + rnd() * 0.1).stoff(u.cat === 'per' ? 'clean' : 'card', 0.2).kasten(w / n - gb, hh / l - 0.006, d / m - gb, u.x + (i - (n - 1) / 2) * w / n, y0 + hp + hh / l * (r + 0.5), u.z + (k - (m - 1) / 2) * d / m, u.cat === 'per' ? 3 : 1, rnd()); }
+      aufkleber(u, [u.x - w / 2, u.x + w / 2, y0 + hp, y0 + u.h, u.z - d / 2, u.z + d / 2], rnd, u.dg ? 'dg' : u.cat === 'per' ? 'per' : u.cat === 'xps' ? 'xps' : 'kiste');
+    },
+    // Sackware in Lagen
+    saecke(u, rnd) {
+      const y0 = u.y - u.h / 2, l = Math.min(5, Math.max(1, Math.round(u.h / 0.3))), n = Math.min(3, Math.max(1, Math.round(u.w / 0.7))), m = Math.min(3, Math.max(1, Math.round(u.d / 0.5))), h = u.h / l, a = u.w / n, b = u.d / m, q = b > a;
+      for (let r = 0; r < l; r++) for (let i = 0; i < n; i++) for (let k = 0; k < m; k++) S.vorlage(sackT(Math.floor(rnd() * 4), l * n * m > 12 ? (r === l - 1 ? 2 : 1) : 0), u.x + (i - (n - 1) / 2) * a, y0 + h * (r + 0.5), u.z + (k - (m - 1) / 2) * b, {ry:q ? PI / 2 : 0, sx:(q ? b : a) * 1.0, sy:h * 1.1, sz:(q ? a : b) * 1.0, farbe:u.f, sd:rnd()});
+    },
+    // Rolle liegend auf zwei Keilen
+    rolle(u, rnd) {
+      const quer = u.d > u.w, L = (quer ? u.d : u.w) - 0.014, b = quer ? u.w : u.d, r = Math.min(b, u.h) / 2 - 0.004, y0 = u.y - u.h / 2, f = u.dg ? 0x9aa3aa : [0xcdb287, 0xd8c39b, 0xe6e3da][Math.floor(rnd() * 3)];
+      S.vorlage(rolleT(), u.x, y0 + r + 0.004, u.z, {ry:quer ? PI / 2 : 0, sx:L, sy:r * 2, sz:r * 2, farbe:f, sd:rnd()}); const kl = Math.min(0.12, r * 0.4), off = r * 0.72;
+      [-1, 1].forEach(s => [-1, 1].forEach(t => S.farbe(0xb08850).stoff('wood', 0.3).kasten(quer ? kl : 0.1, kl * 0.8, quer ? 0.1 : kl, u.x + (quer ? t * off : s * L * 0.3), y0 + kl * 0.4, u.z + (quer ? s * L * 0.3 : t * off), 17, rnd())));
+      if (u.dg) aufkleber(u, [u.x - u.w / 2, u.x + u.w / 2, y0 + u.h * 0.2, y0 + u.h * 0.8, u.z - u.d / 2, u.z + u.d / 2], rnd, 'dg');
+    },
+    // Gitterbox aus Stahl mit Ware darin
+    gitterbox(u, rnd) {
+      const w = u.w - 0.014, d = u.d - 0.014, y0 = u.y - u.h / 2, h = u.h - 0.006, t = 0.035, fu = Math.min(0.1, h * 0.16), st = 0x7f8a92, X = w / 2 - t / 2, Z = d / 2 - t / 2;
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(q => S.farbe(st).stoff('steel', 0.4).kasten(t, h, t, u.x + q[0] * X, y0 + h / 2, u.z + q[1] * Z, 0, 0)); S.farbe(0x5e676e).kasten(w - 0.02, 0.03, d - 0.02, u.x, y0 + fu, u.z, 0, 0);
+      S.farbe(BRAUN[Math.floor(rnd() * 6)]).stoff('card', 0.25).kasten(w - 0.09, (h - fu) * 0.82, d - 0.09, u.x, y0 + fu + (h - fu) * 0.41 + 0.01, u.z, 1, rnd()); S.stoff('steel', 0.4);
+      for (let r = 1; r <= 4; r++) { const y = y0 + fu + (h - fu - 0.012) * r / 4, e = r === 4 ? 0.024 : 0.009; S.farbe(st); [-1, 1].forEach(s => S.kasten(w - 0.03, e, e, u.x, y, u.z + s * Z, 0, 0, 3).kasten(e, e, d - 0.03, u.x + s * X, y, u.z, 0, 0, 48)); }
+      const nx = Math.max(2, Math.min(6, Math.round(w / 0.2))), nz = Math.max(2, Math.min(6, Math.round(d / 0.2))); for (let i = 1; i < nx; i++) [-1, 1].forEach(s => S.kasten(0.009, h - fu, 0.009, u.x - w / 2 + w * i / nx, y0 + fu + (h - fu) / 2, u.z + s * Z, 0, 0, 12)); for (let i = 1; i < nz; i++) [-1, 1].forEach(s => S.kasten(0.009, h - fu, 0.009, u.x + s * X, y0 + fu + (h - fu) / 2, u.z - d / 2 + d * i / nz, 0, 0, 12));
+      const q = [u.x - w / 2, u.x + w / 2, y0 + fu, y0 + h * 0.7, u.z - d / 2, u.z + d / 2]; if (u.dg) aufkleber(u, q, rnd, 'dg'); else D.farbe(0xffffff).stoff('clean', 0).bild('versand', u.x + w * 0.2, y0 + h * 0.55, u.z + d / 2 + 0.004, SEITE[2].U, SEITE[2].V, Math.min(0.28, w * 0.4), Math.min(0.19, w * 0.27));
+    },
+    // Lose Teile: mehrere kleine Stücke auf dem Platz von einem
+    lose(u, rnd) { u.tl = u.w * u.d > 0.2 ? 5 : 2; MAL.karton(u, rnd, {au:63}); },
     platte(u, rnd) { if (u.erste) [-0.34, 0, 0.34].forEach(k => S.farbe(0xb58a55).stoff('wood', 0.3).kasten(0.11, 0.095, u.d * 0.94, u.x + k * u.w, u.y - u.h / 2 - 0.05, u.z, 17, rnd())); alu(u.w, u.d, u.x, u.y - u.h / 2, u.z, 0, rnd()); }
   };
   // Oberteil einer Transportbox, nach oben leicht enger
@@ -638,7 +671,7 @@ float seil(float d, float w, float px) { return clamp((w - d) / px + 0.5, 0.0, 1
     const con = /^(AKE|AKH|RKN|RAP|RLP)/.test(q.uld), pal = !con; q.kalt = /^(RKN|RAP|RLP)/.test(q.uld); if (!q.poly || q.poly.length < 3) { const b = {PMC:3.175, PAG:3.175, PAJ:3.175, RAP:3.175, RLP:3.175}[q.uld] || 1.562; q.poly = [[-b / 2, 0], [b / 2, 0], [b / 2, 1.6], [-b / 2, 1.6]]; }
     const K = kontur(q.poly), rnd = kit.rng((q.key || q.code) + '|' + q.uld + '|' + q.cat), len = q.len; atlas(); S.leer(); D.leer(); dgListe = q.dg;
     // 1. Packen
-    const m = pal ? 0.034 : q.kalt ? 0.09 : 0.05, R = {pal, con, m, x0:-len / 2 + (pal ? 0.05 : 0.06), x1:len / 2 - (pal ? 0.05 : q.kalt ? 0.11 : 0.10), y0:pal ? 0.036 : 0.055, top:K.hMax - m - (q.kalt ? 0.06 : con ? 0.016 : 0)}; let U = q.pieces && q.pieces.length ? eigene(q.pieces, q.cat, rnd) : PACK[q.cat](K, R, rnd, q);
+    const m = pal ? 0.034 : q.kalt ? 0.09 : 0.05, R = {pal, con, m, x0:-len / 2 + (pal ? 0.05 : 0.06), x1:len / 2 - (pal ? 0.05 : q.kalt ? 0.11 : 0.10), y0:pal ? 0.036 : 0.055, top:K.hMax - m - (q.kalt ? 0.06 : con ? 0.016 : 0)}; let U = q.leer ? [] : q.pieces && q.pieces.length ? eigene(q.pieces, q.cat, rnd) : PACK[q.cat](K, R, rnd, q);
     if (q.kalt && !(q.pieces && q.pieces.length)) U = U.filter(u => K.fach(u.y - u.h / 2, u.y + u.h / 2, m));
     const ei = q.pieces && q.pieces.length, ax = q.stapelSeite[1], sg = q.stapelSeite[0] === '+' ? 1 : -1, au = ax === 'x' ? 'z' : 'x', weit = pal ? (a, b) => sg * (a[ax] - b[ax]) || a[au] - b[au] : (a, b) => a.x - b.x || a.z - b.z; // was weit weg vom Stapel liegt, kommt zuerst
     U.sort((a, b) => ei ? (a.y - a.h / 2) - (b.y - b.h / 2) || weit(a, b) : a.la - b.la || (a.art === 'kiste' && a.la === 0 ? -1 : 0) - (b.art === 'kiste' && b.la === 0 ? -1 : 0) || weit(a, b));
@@ -647,7 +680,7 @@ float seil(float d, float w, float px) { return clamp((w - d) / px + 0.5, 0.0, 1
     // Flughöhe: so hoch, dass das Stück über alles kommt, was auf seinem Weg noch oder schon liegt
     U.forEach((u, i) => { const v = u.von, a0 = Math.min(v[0], u.x) - u.w / 2, a1 = Math.max(v[0], u.x) + u.w / 2, b0 = Math.min(v[2], u.z) - u.d / 2, b1 = Math.max(v[2], u.z) + u.d / 2; let t = -9; for (let j = 0; j < n; j++) { const o = U[j]; if (j === i || (j < i && !pal)) continue; const x = j < i ? o.x : o.von[0], y = j < i ? o.y : o.von[1], z = j < i ? o.z : o.von[2]; if (!pal || u.dreh || (x + o.w / 2 > a0 + 0.02 && x - o.w / 2 < a1 - 0.02 && z + o.d / 2 > b0 + 0.02 && z - o.d / 2 < b1 - 0.02)) t = Math.max(t, y + o.h / 2); } u.H = Math.max(u.H, t + 0.06 + u.h / 2 - u.y); });
     let vol = 0, hoch = con ? K.hMax : 0.036; U.forEach(u => { vol += u.w * u.h * u.d; if (pal) hoch = Math.max(hoch, u.y + u.h / 2); }); let fl = 0; K.P.forEach((p, i) => { const e = K.P[(i + 1) % K.P.length]; fl += (p[0] * e[1] - e[0] * p[1]) / 2; });
-    const malen = () => U.forEach(u => { S.bew(1, u.i, u.H, u.off[0], u.off[1], u.off[2], u.off[3]); D.bew(1, u.i, u.H, u.off[0], u.off[1], u.off[2], u.off[3]); const v0 = S.k; MAL[u.art](u, rnd, {au:u.au}); if (q.zaehl) q.zaehl[u.art] = (q.zaehl[u.art] || 0) + (S.k - v0) / 3; });
+    const malen = () => U.forEach(u => { S.bew(1, u.i, u.H, u.off[0], u.off[1], u.off[2], u.off[3]); D.bew(1, u.i, u.H, u.off[0], u.off[1], u.off[2], u.off[3]); const v0 = S.k, ru = u.id == null ? rnd : kit.rng('mal' + u.id); if (S.v > 30000 && MAL[u.art] !== MAL.karton) { u.tl = 1; MAL.karton(u, ru, {au:0}); } else MAL[u.art](u, ru, {au:u.au}); if (q.zaehl) q.zaehl[u.art] = (q.zaehl[u.art] || 0) + (S.k - v0) / 3; });
     // 2. Malen. Reihenfolge der Dreiecke: Grundform, Ladung, Kleinteile, Wartepalette
     const G = {}, s2 = SEITE[2], s3 = SEITE[3];
     if (pal) {

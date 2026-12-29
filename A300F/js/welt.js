@@ -23,8 +23,8 @@
   const STATION = {sup:0.4, lm:3.1, mdlOp:5.2, inMain:1.7, ldlFOp:7.7, ldlAOp:9.4, tech:2.2, bsup:4.4, chk:6.1}; // eigene Uhr je Person, sonst atmen alle gleich
   const DINGE = {tablet:'tablet', klemmbrett:'klemmbrett', einwinken:'kellen', stopp:'kellen', fluegel:'kellen', tragen:'karton'};
   const VIEWS = {
-    iso:{pos:[-6, 15, 36], tgt:[24.5, -0.8, 0], fit:21}, side:{pos:[24, 0.6, 58], tgt:[24, -0.8, 0], fit:29}, top:{pos:[24, 64, 0.01], tgt:[24, 0, 0], fit:29},
-    lower:{pos:[12, 8, -36], tgt:[22.5, -1.6, 0], fit:22}, door:{tuer:true}, apron:{pos:[-30, 34, 62], tgt:[20, -4, 3], fit:30},
+    iso:{pos:[-9, 16, 38], tgt:[20.5, -1.2, 0], fit:24}, side:{pos:[24, 0.6, 58], tgt:[24, -0.8, 0], fit:29}, top:{pos:[24, 64, 0.01], tgt:[24, 0, 0], fit:29},
+    lower:{pos:[12, 8, -36], tgt:[22.5, -1.6, 0], fit:22}, door:{tuer:true}, apron:{pos:[-24, 33, 58], tgt:[25.5, -2.6, 0], fit:28},
     lager:{pos:[-20, 9.5, 78], tgt:[-43.5, -3.0, 50], abs:true}, chain:{pos:[-30, 44, 96], tgt:[-14, -4, 30], abs:true}
   };
   const HULL = {xray:'roentgen', paint:'lack', cut:'schnitt', off:'aus'}, GEIST = '#8ea3b8';
@@ -38,9 +38,9 @@
   }
   function stuecke(e, F) {
     const L = e.build && e.build.pieces ? e.build.pieces.filter(q => !q.unplaced) : []; if (!L.length) return null;
-    return L.map(q => { const f = A.rules.footprint(q), z = (q.z + f.W / 2 - F.m) / 100; return {x:(q.x + f.L / 2) / 100 - F.C.len / 200, y:(q.y + q.h / 2) / 100 + (F.con ? 0.05 : 0.03), z:F.rechts ? -z : z, w:f.L / 100, h:q.h / 100, d:f.W / 100, cat:q.cat || e.cat}; });
+    return L.map(q => { const f = A.rules.footprint(q), z = (q.z + f.W / 2 - F.m) / 100; return {x:(q.x + f.L / 2) / 100 - F.C.len / 200, y:(q.y + q.h / 2) / 100 + (F.con ? 0.05 : 0.03), z:F.rechts ? -z : z, w:f.L / 100, h:q.h / 100, d:f.W / 100, cat:q.cat || e.cat, id:q.id, pack:q.pack}; });
   }
-  const schluessel = (p, e) => JSON.stringify([p.id, p.prof, p.len, e.uld, e.cat, e.kg || 0, e.note || '', e.dg || 0, e.un || '', e.num || '', e.build && e.build.pieces ? [e.build.contour, e.build.pieces.map(q => [q.x, q.y, q.z, q.rot, q.l, q.w, q.h, q.cat, q.unplaced ? 1 : 0])] : 0]);
+  const schluessel = (p, e) => JSON.stringify([p.id, p.prof, p.len, e.uld, e.cat, e.kg || 0, e.note || '', e.dg || 0, e.un || '', e.num || '', e.build && e.build.pieces ? [e.build.contour, e.build.pieces.map(q => [q.x, q.y, q.z, q.rot, q.l, q.w, q.h, q.cat, q.pack, q.unplaced ? 1 : 0])] : 0]);
 
   function create(stage, host) {
     let renderer; try { renderer = new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'}); } catch (e) { return null; }
@@ -56,7 +56,7 @@
     const alt = {}, neu = (k, v) => alt[k] === v ? false : (alt[k] = v, true), neu3 = (k, a, b, c) => { const q = alt[k]; if (q && q[0] === a && q[1] === b && q[2] === c) return false; alt[k] = [a, b, c]; return true; };
 
     /* ---------- Aufbau der festen Teile ---------- */
-    const flug = new THREE.Group(), vf = new THREE.Group(), ort = A.site.build(L), ladung = new THREE.Group(), platzG = [new THREE.Group(), new THREE.Group()], studio = studioBoden();
+    const flug = new THREE.Group(), vf = new THREE.Group(), ort = A.site.build(L), ladung = new THREE.Group(), platzG = [new THREE.Group(), new THREE.Group()], studio = A.look.boden({r:120, weit:100, raster:10}); studio.position.set(27, BODEN, 0);
     ort.root.position.y = BODEN; scene.add(flug, vf, ort.root, studio); flug.add(ladung, platzG[0], platzG[1]); vf.name = 'vorfeld'; X.ort = ort;
     const G = A.gse3d, fz = X.fz = {mdl:G.mainLoader({nr:'L 04'}), ldlF:G.lowerLoader({nr:'L 07'}), ldlA:G.lowerLoader({nr:'L 09'}), belt:G.beltLoader({nr:'B 03'}), stairs:G.stairs({nr:'S 21'}), gpu:G.gpu({nr:'G 05'}), fuel:G.fuel({nr:'F 08'}), push:G.pushback({nr:'P 02'}), fork:G.forklift({nr:'R 06'})};
     const KS = {mdl:[9.2, 4.6, -4.5], ldlF:[9.6, 3.9, -4.8], ldlA:[9.6, 3.9, -4.8], belt:[7.3, 1.9, -3.6], stairs:[7.8, 1.6, -4], gpu:[3.1, 1.7, 0], fuel:[7.4, 2.5, 0], push:[5.5, 2.7, 0], fork:[2.8, 1.25, -0.2]};
@@ -74,12 +74,7 @@
     (host.team || []).forEach((w, i) => { const D = Object.assign({id:w.id, vest:w.vest, uniform:!!w.uniform}, TYP[w.id] || {}), Q = A.people.create(D), q = X.leute[w.id] = {w, P:Q, auf:null, ding:null, da:false, t:STATION[w.id] == null ? i * 1.37 : STATION[w.id], ort:new V3()}; vf.add(Q.root); q.blob = L.blobs.add(Q.root, 0.66, 0.56); });
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.46, 0.58, 40), new THREE.MeshBasicMaterial({color:0xffd43b, transparent:true, opacity:0.95, depthWrite:false, toneMapped:false, side:THREE.DoubleSide, polygonOffset:true, polygonOffsetFactor:-4, polygonOffsetUnits:-4})); ring.rotation.x = -H; ring.renderOrder = 4; ring.visible = false; vf.add(ring);
 
-    function studioBoden() {
-      const g = new THREE.Group(), t = kit.canvasTex(512, 512, x => { const r = x.createRadialGradient(256, 256, 20, 256, 256, 256); r.addColorStop(0, '#fff'); r.addColorStop(0.45, '#d8d8d8'); r.addColorStop(1, '#000'); x.fillStyle = r; x.fillRect(0, 0, 512, 512); }, {repeat:false, data:true});
-      const m = new THREE.Mesh(new THREE.CircleGeometry(120, 64), new THREE.MeshStandardMaterial({color:0x2b3a47, roughness:0.86, metalness:0, transparent:true, alphaMap:t, depthWrite:false})); m.rotation.x = -H; m.receiveShadow = true; m.renderOrder = -2; g.add(m);
-      const n = [], c = [], put = (a, b, d, e, s) => { for (let k = 0; k < 24; k++) { const u = k / 24, v = (k + 1) / 24, P1 = [lerp(a, d, u), lerp(b, e, u)], P2 = [lerp(a, d, v), lerp(b, e, v)]; [P1, P2].forEach(q => { n.push(q[0], 0.01, q[1]); const r = clamp(1 - Math.hypot(q[0], q[1]) / 105, 0, 1); c.push(0.62, 0.75, 0.86, r * s); }); } };
-      for (let k = -100; k <= 100; k += 10) { put(k, -100, k, 100, 0.16); put(-100, k, 100, k, 0.16); } const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(n, 3)); q.setAttribute('color', new THREE.Float32BufferAttribute(c, 4)); const l = new THREE.LineSegments(q, new THREE.LineBasicMaterial({vertexColors:true, transparent:true, depthWrite:false, toneMapped:false})); l.renderOrder = -1; g.add(l); g.position.set(27, BODEN, 0); return g;
-    }
+
 
     /* ---------- Licht der Masten bei Nacht, Regen ---------- */
     const lachen = (() => { const t = kit.canvasTex(128, 128, x => { const r = x.createRadialGradient(64, 64, 2, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.35, 'rgba(255,255,255,.55)'); r.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = r; x.fillRect(0, 0, 128, 128); }, {repeat:false}), O = [[-27.2, 35.6, 34, 26], [58, -46, 46, 46], [58, 46, 46, 46], [-66, 66, 40, 40], [-70, -48, 40, 40], [70, 96, 40, 40], [66, -96, 40, 40], [-45, 50, 40, 24], [12, 24, 54, 38], [14, -24, 54, 38]];
@@ -265,10 +260,13 @@
     X.jetzt = () => S.cur;
 
     /* ---------- Kamera ---------- */
-    let tween = null, folge = null, benutzt = false; const vA = new V3(), vB = new V3(), filmCam = {key:null, k:1, p:new V3(), t:new V3()};
-    const weite = (d0, fit) => Math.max(d0 * (camera.aspect < 1.2 ? 1 : 0.85), fit / (Math.tan(camera.fov * PI / 360) * Math.min(camera.aspect, 1.9)));
+    let tween = null, folge = null; const vA = new V3(), vB = new V3(), filmCam = {key:null, k:1, p:new V3(), t:new V3()};
+    // Freier Teil der Bühne ohne Knöpfe und Tafeln. Das Ziel sitzt in seiner Mitte, nicht unter der Tafel
+    const rand = [0, 0, 0, 0]; let randX = 0, randY = 0; const frei = () => { const r = host.rand ? host.rand() : rand; return {r, w:Math.max(bw * 0.4, bw - r[0] - r[2]), h:Math.max(bh * 0.4, bh - r[1] - r[3])}; };
+    function ausschnitt(dt) { const r = frei().r, x = (r[2] - r[0]) / 2, y = (r[3] - r[1]) / 2, e = X.sofort || host.reduced ? 1 : 1 - Math.exp(-dt * 7); if (Math.abs(x - randX) + Math.abs(y - randY) < 0.6 && camera.view) return; randX += (x - randX) * e; randY += (y - randY) * e; camera.setViewOffset(bw, bh, randX, randY, bw, bh); X.dirty = true; }
+    const weite = (d0, fit) => { const f = frei(), a = f.w / f.h; return Math.max(d0 * (a < 1.2 ? 1 : 0.85), fit / (Math.tan(camera.fov * PI / 360) * f.h / bh * Math.min(a, 1.9))); };
     X.viewPose = name => { const v = VIEWS[name] || VIEWS.iso, tgt = new V3(), pos = new V3(), k = v.abs ? 1 : AC.L / 54.08; if (v.tuer) { const m = AC.cargoMain, d = AC.doors[m ? 'main' : 'lfwd'], x = d.x0 + d.w / 2; tgt.set(x, AC.cy + (m ? AC.mainOff : AC.lowOff) + 0.6, 0); pos.set(x - 9.5, tgt.y + 3.3, (m ? 1 : -1) * 16); const r = pos.clone().sub(tgt); pos.copy(tgt).add(r.setLength(weite(r.length(), 4.6))); return {pos, tgt}; }
-      tgt.fromArray(v.tgt); pos.fromArray(v.pos); tgt.x *= k; pos.x *= k; if (v.fit) { const r = pos.clone().sub(tgt); pos.copy(tgt).add(r.setLength(weite(r.length(), v.fit * k))); } else if (camera.aspect < 1.2) { const r = pos.clone().sub(tgt); pos.copy(tgt).add(r.multiplyScalar(Math.min(1.7, 1.25 / camera.aspect))); } return {pos, tgt}; };
+      tgt.fromArray(v.tgt); pos.fromArray(v.pos); if (v.fit) { const r = pos.clone().sub(tgt).multiplyScalar(k); tgt.x *= k; pos.copy(tgt).add(r.setLength(weite(r.length(), v.fit * k))); } else if (camera.aspect < 1.2) { const r = pos.clone().sub(tgt); pos.copy(tgt).add(r.multiplyScalar(Math.min(1.7, 1.25 / camera.aspect))); } return {pos, tgt}; };
     function fliege(pos, tgt, dauer, sofort) { if (sofort || host.reduced || X.sofort) { camera.position.copy(pos); controls.target.copy(tgt); controls.update(); tween = null; } else tween = {fp:camera.position.clone(), ft:controls.target.clone(), tp:pos.clone(), tt:tgt.clone(), k:0, d:dauer || 1.0}; X.dirty = true; }
     X.goView = (name, sofort) => { folge = null; const v = X.viewPose(name); fliege(v.pos, v.tgt, 1.05, sofort); };
     X.focusWorker = (id, sofort) => { const p = X.leute[id]; if (!p) return; if (blende && blende.fn) { const g = blende.fn; blende.fn = () => { g(); X.focusWorker(id, true); }; return; } schritt(0); if (!p.da) { X.goView(/^(bsup|bld|chk|dgc|fork|shut)/.test(id) ? 'lager' : 'apron', sofort); return; } p.P.root.updateWorldMatrix(true, false); const o = new V3().setFromMatrixPosition(p.P.root.matrixWorld); p.ort.copy(o); const halle = o.x < -27 && o.z > 38, s = halle ? 1 : o.z >= -0.5 ? 1 : -1, d = camera.aspect < 1 ? 9.5 : 8, t = o.clone().add(vA.set(0, 1.05, 0)); fliege(t.clone().add(vB.set(-0.45, 0.36, s * 0.9).setLength(d)), t, 1.1, sofort); folge = {id, alt:o.clone()}; };
@@ -281,9 +279,9 @@
         if (q.key == null || X.sofort) { camera.position.copy(vA); controls.target.copy(vB); q.key = c.key; q.k = 1; } else { if (q.key !== c.key) { q.key = c.key; q.k = 0; q.p.copy(camera.position); q.t.copy(controls.target); }
           if (c.key === 'fahrt') { q.k = Math.min(1, q.k + dt / 1.6); const e = W(q.k); camera.position.lerpVectors(q.p, vA, e); controls.target.lerpVectors(q.t, vB, e); } else { const e = 1 - Math.exp(-dt * 2.6); camera.position.lerp(vA, e); controls.target.lerp(vB, e); } } X.dirty = true; }
       else if (film) filmCam.key = 'frei';
-      if (controls.update()) X.dirty = true; const min = st.apron ? BODEN + 0.35 : BODEN + 0.2; if (camera.position.y < min) { camera.position.y = min; camera.lookAt(controls.target); }
+      ausschnitt(dt); if (controls.update()) X.dirty = true; const min = st.apron ? BODEN + 0.35 : BODEN + 0.2; if (camera.position.y < min) { camera.position.y = min; camera.lookAt(controls.target); }
     }
-    controls.addEventListener('start', () => { tween = null; benutzt = true; if (film) host.onUserCam(); X.dirty = true; });
+    controls.addEventListener('start', () => { tween = null; if (film) host.onUserCam(); X.dirty = true; });
 
     /* ---------- Antippen ---------- */
     const ray = new THREE.Raycaster(), maus = new THREE.Vector2(), box = new THREE.Box3(), punkt = new V3();
@@ -299,7 +297,7 @@
 
     /* ---------- Ein Bild ---------- */
     let bw = 0, bh = 0, dichte = null, zeiten = [], sicht = true;
-    X.resize = () => { const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; bw = w; bh = h; const pr = dichte || Math.min(root.devicePixelRatio || 1, L.quality === 'hoch' ? 2 : 1.5); renderer.setPixelRatio(pr); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); schilder.size(w, h); X.dirty = true; };
+    X.resize = () => { const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; bw = w; bh = h; const pr = dichte || Math.min(root.devicePixelRatio || 1, L.quality === 'hoch' ? 2 : 1.5); renderer.setPixelRatio(pr); renderer.setSize(w, h, false); camera.aspect = w / h; camera.setViewOffset(w, h, randX, randY, w, h); schilder.size(w, h); X.dirty = true; };
     if (root.ResizeObserver) new ResizeObserver(() => X.resize()).observe(stage); if (root.IntersectionObserver) new IntersectionObserver(l => { sicht = l[l.length - 1].isIntersecting; if (sicht) X.dirty = true; }).observe(stage);
     // Zustand für diesen Augenblick rechnen und zeigen
     function schritt(dt) {
@@ -312,6 +310,8 @@
     X.takt = dt => {
       uhr += dt; host.vorBild(dt); blenden(dt); phase(dt); if (wartet.length) schlange(X.auto ? 12 : null); schritt(dt); kamera(dt); scene.updateMatrixWorld(); detail(X.sofort);
       if (regen.visible) { regen.material.uniforms.uT.value = uhr % 1000; regen.material.uniforms.uC.value.copy(camera.position); }
+      // Weit weg sieht man vom Regal nur die Wand. Sparsam: Schatten nur in jedem zweiten Bild
+      ort.regal.visible = vA.set(-45, 0, 45).distanceTo(camera.position) < (L.quality === 'sparsam' ? 70 : 120); const sm = renderer.shadowMap; sm.autoUpdate = L.quality !== 'sparsam'; if (!sm.autoUpdate && (X.sofort || X.bilder % 2 === 0)) sm.needsUpdate = true;
       L.tick(camera, controls.target); renderer.info.reset(); renderer.render(scene, camera); X.bilder++; X.ruhig = schilder.draw(camera, true, host.sperr()); if (!X.ruhig) rest = Math.max(rest, 2);
     };
     let letzt = 0; function bild(now) {

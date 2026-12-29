@@ -534,7 +534,7 @@
   function viele(name, liste, bau) {
     if (!KLEIN[name]) { const b = new kit.Batch(); bau(b); KLEIN[name] = b.geometry(); }
     const R = new THREE.Group(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), p = new THREE.Vector3(), e = new THREE.Vector3(1, 1, 1), y = new THREE.Vector3(0, 1, 0); let im = null; R.name = name;
-    const set = l => { l = l || []; if (!im || l.length > im.instanceMatrix.count) { if (im) R.remove(im); im = new THREE.InstancedMesh(KLEIN[name], kit.solidMat(), Math.max(8, l.length)); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; R.add(im); }
+    const set = l => { l = l || []; if (!im || l.length > im.instanceMatrix.count) { if (im) R.remove(im); im = kit.weiss(new THREE.InstancedMesh(KLEIN[name], kit.solidMat(), Math.max(8, l.length))); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; R.add(im); }
       l.forEach((q, i) => im.setMatrixAt(i, M.compose(p.set(q[0], 0, q[1]), Q.setFromAxisAngle(y, q[2] || 0), e))); im.count = l.length; im.visible = l.length > 0; im.instanceMatrix.needsUpdate = true; };
     set(liste); return {root:R, set};
   }

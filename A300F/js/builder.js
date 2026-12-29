@@ -69,96 +69,120 @@ window.A300F = window.A300F || {};
   function changed(resettle){ const b = B(); if (resettle) R().settle(b.pieces); ctx.save(); refresh(); }
 
   /* ---------- 3D ---------- */
+  // Die ULD kommt aus cargo3d, genau wie im Lager und im Flugzeug. Dazu Kanten in der Farbe der Frachtart, Kontur, Maße und eine Person als Maßstab
+  const ruhig = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   function initView(){
-    if (typeof THREE === 'undefined' || !THREE.OrbitControls) return null;
+    if (typeof THREE === 'undefined' || !THREE.OrbitControls || !A.look || !A.cargo3d) return null;
     const stage = root.querySelector('#b-stage');
-    let renderer; try { renderer = new THREE.WebGLRenderer({antialias:true, alpha:true}); } catch (e) { return null; }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); renderer.setClearColor(0, 0);
-    renderer.domElement.className = 'bgl'; stage.prepend(renderer.domElement);
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(38, 1, 0.05, 100);
-    const controls = new THREE.OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true; controls.dampingFactor = 0.1; controls.screenSpacePanning = true; controls.minDistance = 1.2; controls.maxDistance = 20;
-    scene.add(new THREE.HemisphereLight(0xe6f0ff, 0x223040, 1.0));
-    const d = new THREE.DirectionalLight(0xffffff, 0.7); d.position.set(3, 6, 4); scene.add(d);
-    const grid = new THREE.GridHelper(10, 20, 0x30475a, 0x1c2b38); grid.material.transparent = true; grid.material.opacity = 0.6; scene.add(grid);
-    const v = {renderer, scene, camera, controls, stage, grp:new THREE.Group(), pcs:new THREE.Group(), deco:new THREE.Group(), meshes:{}, ray:new THREE.Raycaster(), dirty:true};
-    scene.add(v.grp, v.pcs, v.deco);
-    new ResizeObserver(() => { const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); v.dirty = true; }).observe(stage);
-    const tick = () => { requestAnimationFrame(tick); if (controls.update()) v.dirty = true; if (v.dirty && !document.hidden){ v.dirty = false; renderer.render(scene, camera); } };
+    let renderer; try { renderer = new THREE.WebGLRenderer({antialias:true, alpha:true, powerPreference:'high-performance'}); } catch (e) { return null; }
+    renderer.setClearColor(0, 0);
+    renderer.domElement.className = 'bgl'; renderer.domElement.setAttribute('aria-label', '3D Ansicht der ULD. Ziehen am Stück verschiebt es.'); stage.prepend(renderer.domElement);
+    const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(34, 1, 0.1, 120), controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true; controls.dampingFactor = 0.1; controls.screenSpacePanning = true; controls.minDistance = 1.4; controls.maxDistance = 22; controls.maxPolarAngle = Math.PI * 0.495;
+    const L = A.look.setup(renderer, scene, {quality:ctx.quali ? ctx.quali() : 'hoch', mood:'studio'}); L.sky.visible = false; scene.fog = null;
+    scene.add(A.look.boden({r:12, weit:9, raster:0.5, farbe:0x34434f, stark:0.2}));
+    const v = {renderer, scene, camera, controls, stage, L, grp:new THREE.Group(), pcs:new THREE.Group(), deco:new THREE.Group(), meshes:{}, ray:new THREE.Raycaster(), dirty:true, C:null, kb:1, ks:0, ziel:0, film:null, schilder:A.labels ? A.labels.create(stage) : null, masse:[]};
+    scene.add(v.grp, v.pcs, v.deco); v.blob = L.blobs.add(v.grp, 3, 2, {y:-0.04});
+    const w = ctx.person && A.people ? ctx.person('bld1') : null;
+    if (w){ v.mann = A.people.create(Object.assign({id:'bld1', vest:w.vest}, (A.welt && A.welt.TYP.bld1) || {})); v.mann.pose({act:'klemmbrett', t:0.6}); v.mann.prop('klemmbrett', true); scene.add(v.mann.root); L.blobs.add(v.mann.root, 0.66, 0.56);
+      if (v.schilder) v.schilder.add({art:'person', rang:1, get:o => { o.copy(v.mann.root.position); o.y += v.mann.h + 0.12; return true; }, text:() => { const q = ctx.person('bld1'); return {a:q.name, b:q.rolle, col:q.vest}; }}); }
+    if (v.schilder) [0, 1, 2].forEach(i => v.schilder.add({art:'platz', rang:2 + i, get:o => { const q = v.masse[i]; if (!q) return false; o.set(q[0], q[1], q[2]); return true; }, text:() => ({a:v.masse[i][3], b:'', col:''})}));
+    new ResizeObserver(() => size(v)).observe(stage);
+    let alt = 0;
+    const tick = t => {
+      requestAnimationFrame(tick); const dt = Math.min(0.1, (t - alt) / 1000 || 0); alt = t; if (document.hidden || !stage.offsetParent) return;
+      if (controls.update()) v.dirty = true;
+      if (v.film){ const f = v.film; f.t += dt; v.kb = Math.min(1, f.t / f.d); if (v.kb >= 1){ v.film = null; v.ziel = B().secured ? 1 : 0; zeigen(v); } if (v.C) v.C.setBuild(v.kb); v.dirty = true; }
+      else if (v.ks !== v.ziel){ v.ks = ruhig() ? v.ziel : v.ziel > v.ks ? Math.min(1, v.ks + dt / 1.8) : Math.max(0, v.ks - dt / 0.5); if (v.C) v.C.setSecure(v.ks); zeigen(v); v.dirty = true; }
+      if (v.dirty){ v.dirty = false; malen(v); }
+    };
     requestAnimationFrame(tick);
-    bindPointer(v);
+    renderer.domElement.addEventListener('webglcontextrestored', () => { v.L.setMood('studio'); v.dirty = true; });
+    bindPointer(v); size(v);
     return v;
   }
+  function malen(v){ v.L.tick(v.camera, v.controls.target); v.renderer.render(v.scene, v.camera); if (v.schilder && !v.schilder.draw(v.camera, true, v.sperr || [])) v.dirty = true; }
+  function size(v){
+    const w = v.stage.clientWidth, h = v.stage.clientHeight; if (!w || !h) return;
+    v.renderer.setSize(w, h, false); v.camera.aspect = w / h; v.camera.updateProjectionMatrix(); if (v.schilder) v.schilder.size(w, h);
+    const r = v.stage.getBoundingClientRect(); v.sperr = [...v.stage.querySelectorAll('.bviews,.bsel')].filter(e => !e.hidden).map(e => { const q = e.getBoundingClientRect(); return [q.left - r.left, q.top - r.top, q.width, q.height]; }); v.dirty = true;
+  }
+  // Kanten und Kontur nur zeigen, wenn nichts läuft und kein Netz davor liegt
+  function zeigen(v){ v.pcs.visible = !v.film; v.kanten && (v.kanten.visible = !v.film && v.ks < 0.5); if (v.kontur) v.kontur.visible = v.ks < 0.98 || !!v.schlecht; }
   const M = () => ({len:A.CONTOURS[B().contour].len, wid:A.CONTOURS[B().contour].wid, th:(A.ULD[B().uld].thick || 0) / 100});
   function toW(x, y, z){ const m = M(); return new THREE.Vector3(x / 100 - m.len / 200, y / 100 + m.th, z / 100 - m.wid / 200); }
+  function weg(g){ g.children.slice().forEach(o => { g.remove(o); o.traverse(q => { if (q.geometry) q.geometry.dispose(); if (q.material && q.material.userData.eigen) q.material.dispose(); }); }); }
+  const eigen = m => { m.userData.eigen = true; return m; };
+  const linie = (farbe, deck) => eigen(new THREE.LineBasicMaterial({color:farbe, transparent:deck < 1, opacity:deck == null ? 1 : deck, toneMapped:false}));
 
   function extrudePoly(poly, len, mat, edgeMat, th){
     const C = A.CONTOURS[B().contour], s = new THREE.Shape();
     poly.forEach((p, i) => { const u = -(p[0] / 100 - C.wid / 200), w = p[1] / 100 + th; if (i) s.lineTo(u, w); else s.moveTo(u, w); });
     s.closePath();
     const g = new THREE.ExtrudeGeometry(s, {depth:len / 100, bevelEnabled:false}); g.rotateY(Math.PI / 2); g.translate(-len / 200, 0, 0);
-    const grp = new THREE.Group(); grp.add(new THREE.Mesh(g, mat)); if (edgeMat) grp.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 20), edgeMat));
+    const grp = new THREE.Group(); if (mat) grp.add(new THREE.Mesh(g, mat)); if (edgeMat) grp.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 20), edgeMat));
     return grp;
   }
   function buildBase(){
     if (!V) return;
-    V.grp.clear();
-    const b = B(), U = A.ULD[b.uld], C = A.CONTOURS[b.contour], m = M();
-    if (U.kind === 'pallet'){
-      const plate = new THREE.Mesh(new THREE.BoxGeometry(C.len / 100, m.th, C.wid / 100), new THREE.MeshStandardMaterial({color:0xb7c2cc, metalness:0.6, roughness:0.4}));
-      plate.position.y = m.th / 2; V.grp.add(plate);
-      const rim = new THREE.LineSegments(new THREE.EdgesGeometry(plate.geometry), new THREE.LineBasicMaterial({color:0x5d6b78})); rim.position.y = m.th / 2; V.grp.add(rim);
-    } else {
-      V.grp.add(extrudePoly(C.outer, C.len + 4, new THREE.MeshStandardMaterial({color:0xb7c2cc, metalness:0.5, roughness:0.5, transparent:true, opacity:0.16, depthWrite:false, side:THREE.DoubleSide}), new THREE.LineBasicMaterial({color:0x9fb0bf}), 0));
+    weg(V.grp); weg(V.deco);
+    const b = B(), U = A.ULD[b.uld], C = A.CONTOURS[b.contour], m = M(), l2 = C.len / 200, w2 = C.wid / 200, hm = C.hMax / 100;
+    if (U.kind !== 'pallet'){ // Container: Rahmen aus Alu, Wände durchsichtig, damit man die Ladung sieht
+      const k = new A.kit.Batch(), x = l2 + 0.02, P = C.outer.map(p => [p[0] / 100 - w2, Math.max(0.02, p[1] / 100)]);
+      P.forEach((p, i) => { const q = P[(i + 1) % P.length]; if (Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.03) return; k.beam([-x, p[1], p[0]], [x, p[1], p[0]], 0.045, 0.045, 0xc6cdd2, {m:'metal'}); [-x, x].forEach(e => k.beam([e, p[1], p[0]], [e, q[1], q[0]], 0.045, 0.045, 0xc6cdd2, {m:'metal'})); });
+      V.grp.add(k.build({name:'rahmen'}));
+      V.grp.add(extrudePoly(C.outer, C.len + 4, eigen(new THREE.MeshStandardMaterial({color:0xcfe0ee, metalness:0, roughness:0.12, transparent:true, opacity:0.10, depthWrite:false, side:THREE.DoubleSide})), null, 0));
     }
-    V.grp.add(extrudePoly(C.poly, C.len, new THREE.MeshBasicMaterial({color:0xf2c200, transparent:true, opacity:0.07, depthWrite:false, side:THREE.DoubleSide}), new THREE.LineBasicMaterial({color:0xf2c200, transparent:true, opacity:0.75}), m.th));
+    V.kontur = extrudePoly(C.poly, C.len, eigen(new THREE.MeshBasicMaterial({color:0xf2c200, transparent:true, opacity:0.03, depthWrite:false, side:THREE.DoubleSide, toneMapped:false})), linie(0xf2c200, 0.8), m.th); V.grp.add(V.kontur);
+    // Maße am Boden und an der Seite
+    const p = [], strich = (a, c, t) => { p.push(...a, ...c, a[0] - t[0], a[1] - t[1], a[2] - t[2], a[0] + t[0], a[1] + t[1], a[2] + t[2], c[0] - t[0], c[1] - t[1], c[2] - t[2], c[0] + t[0], c[1] + t[1], c[2] + t[2]); }, z = w2 + 0.3, x = l2 + 0.3, g = new THREE.BufferGeometry();
+    strich([-l2, 0.01, z], [l2, 0.01, z], [0, 0, 0.07]); strich([x, 0.01, -w2], [x, 0.01, w2], [0.07, 0, 0]); strich([x, m.th, -z], [x, m.th + hm, -z], [0.05, 0, 0.05]); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); V.grp.add(new THREE.LineSegments(g, linie(0xa9bccb, 0.9)));
+    V.masse = [[0, 0, z + 0.02, f1(C.len) + ' cm'], [x + 0.02, 0, 0, f1(C.wid) + ' cm'], [x, m.th + hm, -z, 'H ' + f1(C.hMax) + ' cm']];
+    V.blob.w = C.len / 100 * 1.12; V.blob.d = C.wid / 100 * 1.12; if (V.mann){ V.mann.root.position.set(-l2 - 0.95, 0, w2 * 0.55); V.mann.root.rotation.y = 0.12; }
     setView(V.view || 'iso', true);
   }
   function setView(name, instant){
     if (!V) return; V.view = name;
-    const C = A.CONTOURS[B().contour], s = Math.max(C.len, C.wid) / 100;
-    const P = {iso:[s * 1.25, s * 1.0, s * 1.35], front:[s * 1.9, 0.9, 0.001], top:[0.001, s * 2.1, 0.001], side:[0.001, 0.9, s * 2.0]}[name];
-    V.camera.position.set(P[0], P[1], P[2]); V.controls.target.set(0, (C.hMax / 100) * 0.42, 0); V.controls.update(); V.dirty = true;
+    const C = A.CONTOURS[B().contour], s = Math.max(C.len, C.wid) / 100, h = C.hMax / 100;
+    // Richtung zur Kamera, dann so weit weg, dass Kontur und Maße genau in den freien Teil vom Bild passen
+    const D = new THREE.Vector3(...{iso:[0.62, 0.42, 0.72], front:[1, 0.1, 0.0004], top:[0, 1, 0.0004], side:[0.0004, 0.1, 1]}[name]).normalize(), cam = V.camera, T = V.controls.target, l2 = C.len / 200, w2 = C.wid / 200, q = new THREE.Vector3(), up = new THREE.Vector3(), re = new THREE.Vector3();
+    const X = [-l2 - (cam.aspect > 1.25 && name !== 'front' && V.mann ? 1.35 : 0.1), l2 + 0.42], Y = [0, h + 0.1], Z = [-w2 - 0.36, w2 + 0.42], hoch = V.stage.clientHeight || 400, frei = [-0.96, 0.96, -1 + 28 / hoch * 2, 1 - 62 / hoch * 2]; let d = s * 2; T.set(0, h * 0.4, 0);
+    for (let i = 0; i < 14; i++){
+      cam.position.copy(T).addScaledVector(D, d); cam.lookAt(T); cam.updateMatrixWorld(); let a = 9, b = -9, e = 9, f = -9; X.forEach(x => Y.forEach(y => Z.forEach(z => { q.set(x, y, z).project(cam); a = Math.min(a, q.x); b = Math.max(b, q.x); e = Math.min(e, q.y); f = Math.max(f, q.y); })));
+      const g = d * Math.tan(cam.fov * Math.PI / 360); cam.matrixWorld.extractBasis(re, up, q); T.addScaledVector(re, ((a + b) / 2 - (frei[0] + frei[1]) / 2) * g * cam.aspect * 0.9).addScaledVector(up, ((e + f) / 2 - (frei[2] + frei[3]) / 2) * g * 0.9); d *= 1 + (Math.max((b - a) / (frei[1] - frei[0]), (f - e) / (frei[3] - frei[2])) - 1) * 0.85;
+    }
+    cam.position.copy(T).addScaledVector(D, d); V.controls.maxDistance = Math.max(22, d * 1.6); V.controls.update(); V.dirty = true;
     root.querySelectorAll('[data-bview]').forEach(x => x.classList.toggle('on', x.dataset.bview === name));
+  }
+  // Auftrag für cargo3d. Mitte der Grundfläche ist dort der Nullpunkt
+  function auftrag(b, C, U){
+    const unten = C.poly.filter(p => p[1] < 0.5).map(p => p[0]), mitte = (Math.min(...unten) + Math.max(...unten)) / 2, m = M(), kg = {};
+    b.pieces.forEach(p => { if (!p.unplaced) kg[p.cat] = (kg[p.cat] || 0) + p.kg; }); const cat = Object.keys(kg).sort((x, y) => kg[y] - kg[x])[0] || 'gen';
+    return {mitte:mitte / 100 - C.wid / 200, spec:{key:'bau', uld:U.kind === 'pallet' ? b.uld : 'PMC', cat, len:C.len / 100, poly:C.poly.map(p => [(p[0] - mitte) / 100, p[1] / 100]), code:b.num || b.uld, kg:Object.values(kg).reduce((s, x) => s + x, 0), bodenY:0, stapelSeite:'-z',
+      dg:[...new Set(b.pieces.filter(p => p.cat === 'dgr' && p.dg).map(p => p.dg))], color:ctx.cats[cat] ? ctx.cats[cat].color : '#9AA6B2',
+      pieces:b.pieces.filter(p => !p.unplaced).map(p => { const f = R().footprint(p); return {id:p.id, pack:p.pack, cat:p.cat, x:(p.x + f.L / 2) / 100 - C.len / 200, y:(p.y + p.h / 2) / 100 + m.th, z:(p.z + f.W / 2 - mitte) / 100, w:f.L / 100, h:p.h / 100, d:f.W / 100}; })}};
   }
   function drawPieces(res){
     if (!V) return;
-    V.pcs.clear(); V.deco.clear(); V.meshes = {};
-    const b = B(), C = A.CONTOURS[b.contour];
+    weg(V.pcs); weg(V.deco); V.meshes = {}; V.kanten = null; if (V.C){ V.scene.remove(V.C.root); V.C.dispose(); V.C = null; }
+    const b = B(), C = A.CONTOURS[b.contour], U = A.ULD[b.uld], q = auftrag(b, C, U), P = [], F = [], f3 = new THREE.Color(), wahl = [], rot = eigen(new THREE.MeshBasicMaterial({color:0xff2b2b, transparent:true, opacity:0.42, depthWrite:false, toneMapped:false})), leer = !q.spec.pieces.length;
+    q.spec.leer = leer; // Leere ULD: nur die Grundplatte
+    V.C = A.cargo3d.build(q.spec); V.C.root.position.z = q.mitte; V.scene.add(V.C.root); V.schlecht = 0; V.film = null; V.kb = 1; V.ziel = b.secured && !leer && U.kind === 'pallet' ? 1 : 0; if (drag) V.ks = V.ziel; V.C.setBuild(1); V.C.setSecure(V.ks);
+    const kante = (a, c, farbe) => { f3.set(farbe); const e = [[a.x, a.y, a.z], [c.x, a.y, a.z], [c.x, a.y, c.z], [a.x, a.y, c.z], [a.x, c.y, a.z], [c.x, c.y, a.z], [c.x, c.y, c.z], [a.x, c.y, c.z]]; [0, 1, 1, 2, 2, 3, 3, 0, 4, 5, 5, 6, 6, 7, 7, 4, 0, 4, 1, 5, 2, 6, 3, 7].forEach(i => { P.push(...e[i]); F.push(f3.r, f3.g, f3.b); }); };
     for (const p of b.pieces){
       if (p.unplaced) continue;
-      const f = R().footprint(p), bad = (res.piece[p.id] || []).some(m => m.lvl === 'bad'), warn = (res.piece[p.id] || []).some(m => m.lvl === 'warn');
-      const c = ctx.cats[p.cat] ? ctx.cats[p.cat].color : '#9AA6B2';
-      const mat = new THREE.MeshStandardMaterial({color:bad ? 0xe23b3b : c, roughness:0.75, emissive:bad ? 0x6a0000 : 0x000000});
-      const geo = new THREE.BoxGeometry(f.L / 100 - 0.004, p.h / 100 - 0.004, f.W / 100 - 0.004);
-      const mesh = new THREE.Mesh(geo, mat); mesh.position.copy(toW(p.x + f.L / 2, p.y + p.h / 2, p.z + f.W / 2)); mesh.userData.pid = p.id;
-      const e = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({color:sel === p.id ? 0xffd43b : bad ? 0xffb3b3 : warn ? 0xffd28a : 0x0a1118}));
-      e.position.copy(mesh.position); if (sel === p.id) e.renderOrder = 5;
-      V.pcs.add(mesh, e); V.meshes[p.id] = mesh;
-      if (b.spreader && p.y < 0.5 && p.kg / (f.L * f.W / 1e4) > A.TRAIN.floorLoad.v){
-        const pl = new THREE.Mesh(new THREE.BoxGeometry(f.L / 100 + 0.12, 0.025, f.W / 100 + 0.12), new THREE.MeshStandardMaterial({color:0xb98a4e}));
-        pl.position.copy(toW(p.x + f.L / 2, -0.5, p.z + f.W / 2)); V.deco.add(pl);
-      }
+      const f = R().footprint(p), ms = res.piece[p.id] || [], bad = ms.some(m => m.lvl === 'bad'), warn = ms.some(m => m.lvl === 'warn'), c = ctx.cats[p.cat] ? ctx.cats[p.cat].color : '#9AA6B2';
+      const a = toW(p.x, p.y, p.z), e = toW(p.x + f.L, p.y + p.h, p.z + f.W), mesh = new THREE.Mesh(new THREE.BoxGeometry(e.x - a.x + 0.006, e.y - a.y + 0.006, e.z - a.z + 0.006), rot); mesh.position.copy(a).add(e).multiplyScalar(0.5); mesh.userData.pid = p.id; mesh.visible = bad; mesh.renderOrder = 3; if (bad) V.schlecht++;
+      V.pcs.add(mesh); V.meshes[p.id] = mesh; kante(a, e, bad ? '#ff5a5a' : warn ? '#ffb347' : c);
+      if (sel === p.id) wahl.push([a, e]);
+      if (b.spreader && p.y < 0.5 && p.kg / (f.L * f.W / 1e4) > A.TRAIN.floorLoad.v){ const k = new A.kit.Batch(); k.box(f.L / 100 + 0.12, 0.025, f.W / 100 + 0.12, 0, 0, 0, 0xc49a62, {m:'wood'}); const pl = k.build({name:'verteiler'}); pl.position.copy(toW(p.x + f.L / 2, 0.9, p.z + f.W / 2)); V.deco.add(pl); }
     }
-    if (b.secured && b.pieces.length && A.ULD[b.uld].kind === 'pallet'){
-      let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, h = 0;
-      b.pieces.forEach(p => { if (p.unplaced) return; const f = R().footprint(p); x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x + f.L); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z + f.W); h = Math.max(h, p.y + p.h); });
-      const a = toW(x0 - 1, 0, z0 - 1), c = toW(x1 + 1, h + 1.5, z1 + 1), pts = [], st = 0.25;
-      for (let x = a.x; x <= c.x + 1e-6; x += st){ pts.push(x, c.y, a.z, x, c.y, c.z, x, a.y, a.z, x, c.y, a.z, x, a.y, c.z, x, c.y, c.z); }
-      for (let z = a.z; z <= c.z + 1e-6; z += st){ pts.push(a.x, c.y, z, c.x, c.y, z, a.x, a.y, z, a.x, c.y, z, c.x, a.y, z, c.x, c.y, z); }
-      for (let y = a.y; y <= c.y + 1e-6; y += st){ pts.push(a.x, y, a.z, c.x, y, a.z, a.x, y, c.z, c.x, y, c.z, a.x, y, a.z, a.x, y, c.z, c.x, y, a.z, c.x, y, c.z); }
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-      V.deco.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({color:0x10241a, transparent:true, opacity:0.9})));
-      const n = Math.max(2, b.straps || 4);
-      for (let i = 0; i < n; i++){
-        const x = a.x + (c.x - a.x) * (i + 0.5) / n, sm = new THREE.MeshBasicMaterial({color:0xff9f1a});
-        const top = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.01, c.z - a.z + 0.02), sm); top.position.set(x, c.y + 0.006, (a.z + c.z) / 2); V.deco.add(top);
-        [a.z, c.z].forEach(z => { const sd = new THREE.Mesh(new THREE.BoxGeometry(0.05, c.y - a.y, 0.01), sm); sd.position.set(x, (a.y + c.y) / 2, z + (z === a.z ? -0.006 : 0.006)); V.deco.add(sd); });
-      }
-    }
-    V.dirty = true;
+    if (P.length){ const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(F, 3)); V.kanten = new THREE.LineSegments(g, eigen(new THREE.LineBasicMaterial({vertexColors:true, toneMapped:false}))); V.pcs.add(V.kanten); }
+    wahl.forEach(([a, e]) => { const k = new A.kit.Batch(), r = 0.012, o = 0.008, X = [a.x - o, e.x + o], Y = [a.y - o, e.y + o], Z = [a.z - o, e.z + o], w = (p, q) => k.beam(p, q, r, r, 0xffd43b, {m:'lamp', b:0}); Y.forEach(y => { Z.forEach(z => w([X[0], y, z], [X[1], y, z])); X.forEach(x => w([x, y, Z[0]], [x, y, Z[1]])); }); X.forEach(x => Z.forEach(z => w([x, Y[0], z], [x, Y[1], z]))); V.pcs.add(k.build({name:'wahl', cast:false})); });
+    zeigen(V); V.dirty = true;
   }
+  // Zeigt, wie die ULD Stück für Stück entsteht
+  function aufbauFilm(){ if (!V || !V.C || !V.C.n || !B().pieces.length) return; V.ks = 0; V.ziel = 0; V.C.setSecure(0); V.film = {t:0, d:ruhig() ? 0.01 : Math.min(24, Math.max(3, V.C.n * 0.7))}; zeigen(V); setView('iso'); }
   function bindPointer(v){
     const el = v.renderer.domElement;
     const ndc = e => { const r = el.getBoundingClientRect(); return new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); };
@@ -208,7 +232,7 @@ window.A300F = window.A300F || {};
       </div>
     </div>
     <div class="bstage" id="b-stage">
-      <div class="ov bviews">${[['iso','Schräg'],['front','Kontur'],['top','Oben'],['side','Seite']].map(([k,l]) => `<button class="gbtn" data-bview="${k}">${l}</button>`).join('')}</div>
+      <div class="ov bviews">${[['iso','Schräg'],['front','Kontur'],['top','Oben'],['side','Seite']].map(([k,l]) => `<button class="gbtn" data-bview="${k}">${l}</button>`).join('')}<button class="gbtn" data-bact="film">Aufbau zeigen</button></div>
       <div class="ov bsel" id="b-sel" hidden></div>
       <div class="ov bnogl" id="b-nogl" hidden>3D startet hier nicht. Die Prüfung und die Liste funktionieren trotzdem.</div>
     </div>
@@ -359,6 +383,7 @@ window.A300F = window.A300F || {};
         const g = id => root.querySelector(id);
         addPieces({l:parseFloat(g('#p-l').value), w:parseFloat(g('#p-w').value), h:parseFloat(g('#p-h').value), kg:parseFloat(g('#p-kg').value), n:parseInt(g('#p-n').value, 10), cat:g('#p-cat').value, pack:g('#p-pack').value, awb:g('#p-awb').value.trim(), stack:g('#p-stack').checked, up:g('#p-up').checked, dg:g('#p-cat').value === 'dgr' ? g('#p-dg').value : '', un:g('#p-cat').value === 'dgr' ? g('#p-un').value.trim() : ''});
       }
+      if (a === 'film'){ aufbauFilm(); return; }
       if (a === 'auto'){ b.pieces.forEach(p => { p.y = 9999; }); R().autoPlace(b); changed(); }
       if (a === 'clear'){
         if (ac.classList.contains('armed')){ b.pieces = []; b.secured = false; sel = null; ac.classList.remove('armed'); ac.textContent = 'Alles leeren'; changed(); }
@@ -385,9 +410,11 @@ window.A300F = window.A300F || {};
   }
 
   A.Builder = {
-    mount(el, c){ root = el; ctx = c; B(); shell(); bind(); V = initView(); if (!V) root.querySelector('#b-nogl').hidden = false; refresh(); },
+    mount(el, c){ root = el; ctx = c; B(); shell(); bind(); refresh(); },
     refresh(){ if (root) refresh(); },
-    resize(){ if (V){ const w = V.stage.clientWidth, h = V.stage.clientHeight; if (w && h){ V.renderer.setSize(w, h, false); V.camera.aspect = w / h; V.camera.updateProjectionMatrix(); V.dirty = true; } } },
+    // Die 3D Ansicht entsteht erst, wenn der Reiter offen ist. Das spart Speicher auf dem Handy
+    resize(){ if (V){ size(V); return; } if (V === false || !root.querySelector('#b-stage').clientWidth) return; V = initView() || false; root.querySelector('#b-nogl').hidden = !!V; refresh(); if (V) setView('iso', true); },
+    get view(){ return V; },
     openFor(pos, entry){
       let b;
       if (entry && entry.build) b = JSON.parse(JSON.stringify(entry.build));

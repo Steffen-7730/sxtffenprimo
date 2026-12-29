@@ -237,7 +237,10 @@ window.A300F = window.A300F || {};
   };
 
   const AC = A.AIRCRAFT, W = (v, st, src, note) => ({v, st, src, note});
-  /* Flugzeugtypen. Geometrie in m, Mitte Rumpf bei y = cy, Boden bei y = -5. */
+  /* Flugzeugtypen. Geometrie in m, Mitte Rumpf bei y = cy, Boden bei y = -5.
+     Nicht verifiziert, aus Zeichnungen und Geometrie abgeleitet: die Lage der Türen (x0), Triebwerke (eng), Fahrwerk (gear), Leitwerk (stab, fin),
+     Flügelkasten (wingBox) und der Einstieg der Crew (crew). Sie sind nur für das Bild und für die Hebelarme der Übung da.
+     Breite und Höhe der Türen haben ihren eigenen Status. */
   A.FLEET = {
     A300F:{id:'A300F', crew:[4.2, -0.25, 2.69], short:'A300F', name:'Airbus A300-600F', L:54.08, span:44.84, H:16.5, R:2.82, cy:0, mainOff:-0.27, lowOff:-2.10, cargoMain:true,
       noseLen:5.4, tailStart:44.6, barrier:5.72, wingBox:[18.2, 26.8], tipLe:28.8, hs:22.42,

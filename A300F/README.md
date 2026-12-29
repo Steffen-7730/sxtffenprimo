@@ -7,15 +7,15 @@ Nur für Schulung. Er ersetzt keine freigegebenen Ladeverfahren, keine LIR, kein
 
 ## So startest du ihn
 
-* Fertige Seite: `dist/index.html` im Browser öffnen. Beim ersten Mal braucht sie Internet für die 3D Bibliothek.
-* Neu bauen: `python3 build.py`. Das Skript packt alle Module in die eine Datei.
+* Fertige Seite. `dist/index.html` im Browser öffnen. Sie braucht Internet für die 3D Bibliothek.
+* Neu bauen. `python3 build.py` packt alle Module in die eine Datei.
 
 ## Was drin ist
 
 * Vier Flugzeuge. A300 600F, 777F, A320 und A319.
-* Drei Filme. Beladen, Entladen und der ganze Weg vom Lager bis ins Flugzeug. Man kann vor und zurück spulen.
-* Ankunft und Abflug mit allen Geräten.
-* Ein Team aus Personen mit Name und Rolle.
+* Drei Filme. Beladen, Entladen und der ganze Weg vom Lager bis ins Flugzeug. Sie laufen vorwärts und rückwärts. An der Zeitleiste kann man ziehen.
+* Ankunft und Abflug mit allen Geräten. Mit Vorfeld folgen die Türen der Phase. Bei Ankunft und Abflug sind sie zu, in der Abfertigung offen. Ohne Vorfeld gibt es dafür einen eigenen Schalter.
+* Ein Team aus 23 Personen mit Name und Rolle. Die Namen kann man ändern.
 * ULD Aufbau mit Packstücken, Kontur, Netz, Gurten und Prüfung.
 * Vier Stimmungen (Tag, Abend, Nacht, Regen) und zwei Qualitäten (Hoch, Sparsam für das Handy). Ohne Vorfeld gibt es ein dunkles Studio.
 
@@ -50,11 +50,13 @@ Nur für Schulung. Er ersetzt keine freigegebenen Ladeverfahren, keine LIR, kein
 * **Trainingsannahme** frei gewählt, nicht im Betrieb verwenden
 * **nicht verifiziert** aus Geometrie abgeleitet
 
-Maße, die nur für das Bild gebraucht werden, sind geschätzt. Das gilt für Figuren, Geräte, Gebäude, Triebwerke und Fahrwerke.
+Maße, die nur für das Bild gebraucht werden, sind geschätzt. Das gilt für Figuren, Geräte, Gebäude, Triebwerke und Fahrwerke. Auch die Lage der Türen am Rumpf, der Einstieg der Crew und die Hebelarme der Schwerpunkt Übung sind aus der Geometrie abgeleitet und nicht verifiziert.
 
 ## ULD Typen
 
-PMC, PAG, PAJ, AKE, AKH, RKN, RAP, RLP und die Konturen Q4, Q5, Q6, Q7, QM und QL. Andere Typen werden bewusst nicht angeboten.
+PMC, PAG, PAJ, AKE, AKH, RKN, RAP, RLP. Andere Typen werden bewusst nicht angeboten.
+
+Konturen Q6 und Q7 für das Hauptdeck der 777F. QM liegt in der Kontur, QL ragt bewusst etwas darüber. Q4 und Q5 fehlen noch, weil es dafür keine sicheren Höhen gibt.
 
 ## Quellen für Modelle
 
@@ -64,4 +66,6 @@ Lkw, Lieferwagen, Lagerhalle, Bürohaus und Baum stammen aus dem freien Katalog 
 
 * Airbus Dokument "Airplane Characteristics A300F4-600" direkt prüfen. Aus der Arbeitsumgebung war es nicht abrufbar.
 * Echte Konturkoordinaten, Positionslimits, Stationsarme und Schwerpunktgrenzen aus dem Weight and Balance Handbuch des Betreibers.
+* Höhen für Q4 und Q5 aus den Unterlagen des Betreibers.
+* Bildrate auf einem echten iPhone messen.
 * Container haben im Simulator eine Tür statt eines Netzes. Lose Fracht wird nur gewogen und fährt nicht durch die Lehre. Das ist eine Annahme und soll noch bestätigt werden.

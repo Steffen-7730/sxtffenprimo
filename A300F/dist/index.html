@@ -2895,7 +2895,7 @@ float hs(float n) { return fract(sin(n * 12.9898 + 4.1) * 43758.5453); }
     rk = 0.012; fu = 0.5; if (fa > 1.5) { float r = fract(q.x / 0.09) - 0.5, u = step(q.y, h.y - 0.075); bm.x += r * 0.7 * u; K *= 1.0 - 0.22 * u * smoothstep(0.38, 0.5, abs(r)) * nah - 0.35 * li(q.y - h.y + 0.075, 0.005, px);
       if (abs(fa - vL.w) < 0.5) K = mix(K, vec3(0.02), li(q.x, 0.055, px) * li(q.y - h.y + 0.125, 0.017, px)); }
   } else if (lk < 5.5) { // Blech mit Sicken, Nieten und Dellen
-    fu = 0.2; vec2 o = q * 0.12 + sd * 9.0; float b0 = texture2D(tDetail, o).g; bm += vec2(b0 - texture2D(tDetail, o + vec2(0.008, 0.0)).g, b0 - texture2D(tDetail, o + vec2(0.0, 0.008)).g) * 1.6; K *= 0.74 + 0.5 * b0;
+    fu = 0.2; vec2 o = q * 0.12 + sd * 9.0; float b0 = texture2D(tDetail, o).g; bm += vec2(b0 - texture2D(tDetail, o + vec2(0.008, 0.0)).g, b0 - texture2D(tDetail, o + vec2(0.0, 0.008)).g) * 0.4; K *= 0.95 + 0.10 * b0;
     float s = (fract(q.x / 0.24 + 0.5) - 0.5) * 0.24, c = step(0.06, eD.y) * step(0.05, eD.x) * nah; bm.x += clamp(s / 0.010, -1.0, 1.0) * (1.0 - smoothstep(0.012, 0.022, abs(s))) * 0.5 * c; K *= 1.0 - 0.10 * (1.0 - smoothstep(0.012, 0.026, abs(s))) * c;
     vec2 n = eD.y < eD.x ? vec2(mod(q.x, 0.07) - 0.035, eD.y - 0.022) : vec2(mod(q.y, 0.07) - 0.035, eD.x - 0.022); float d = length(n); K *= 1.0 - 0.4 * (smoothstep(0.003, 0.007, d) - smoothstep(0.007, 0.011, d)) * nah;
   } else if (lk < 6.5) { // Lamellen
@@ -3440,8 +3440,8 @@ float seil(float d, float w, float px) { return clamp((w - d) / px + 0.5, 0.0, 1
     // Boden
     S.farbe(0x9aa2a8).stoff('metal', 0.6).kasten(L - 0.006, 0.012, K.b1 - K.b0 - 0.004, 0, 0.007, (K.b0 + K.b1) / 2, 11, 0.4);
     // Haut: jede Kante außer der untersten wird eine Wand
-    for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n]; if (b[1] < 0.02 && a[1] < 0.02) continue; S.farbe(haut, 0.96 + rnd() * 0.06).stoff(kalt ? 'clean' : 'metal', kalt ? 0.2 : 0.55); if (!kalt) { S.m0 = 0.44; S.m1 = 0.72; } wand(a, b, x0, x1, 0, nr); S.farbe(kalt ? 0xdfe4e7 : 0xaeb6bc).stoff('clean', 0.2, 0.10); wand(I[i], I[(i + 1) % n], x0 + 0.02, kalt ? x1 : x1 - 0.03, 0, kalt ? 12 : 5, true); }
-    S.farbe(haut).stoff(kalt ? 'clean' : 'metal', 0.26); if (!kalt) { S.m0 = 0.44; S.m1 = 0.72; } S.schild(P, x0, -1, nr, rnd()); S.farbe(kalt ? 0xdfe4e7 : 0xaeb6bc).stoff('clean', 0.2, 0.10).schild(I, x0 + 0.03, 1, kalt ? 12 : 5, rnd()); S.farbe(0x9aa2a8).stoff('metal', 0.6, 0.04).tafel(0, 0.05, (I[0][0] + I[1][0]) / 2, SEITE[4].U, SEITE[4].V, X - 0.03, (I[1][0] - I[0][0]) / 2, 11, 0.2);
+    for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n]; if (b[1] < 0.02 && a[1] < 0.02) continue; S.farbe(haut, 0.96 + rnd() * 0.06).stoff(kalt ? 'clean' : 'metal', 0.2); if (!kalt) { S.m0 = 0.46; S.m1 = 0.6; } wand(a, b, x0, x1, 0, nr); S.farbe(kalt ? 0xdfe4e7 : 0xaeb6bc).stoff('clean', 0.2, 0.10); wand(I[i], I[(i + 1) % n], x0 + 0.02, kalt ? x1 : x1 - 0.03, 0, kalt ? 12 : 5, true); }
+    S.farbe(haut).stoff(kalt ? 'clean' : 'metal', 0.16); if (!kalt) { S.m0 = 0.46; S.m1 = 0.6; } S.schild(P, x0, -1, nr, rnd()); S.farbe(kalt ? 0xdfe4e7 : 0xaeb6bc).stoff('clean', 0.2, 0.10).schild(I, x0 + 0.03, 1, kalt ? 12 : 5, rnd()); S.farbe(0x9aa2a8).stoff('metal', 0.6, 0.04).tafel(0, 0.05, (I[0][0] + I[1][0]) / 2, SEITE[4].U, SEITE[4].V, X - 0.03, (I[1][0] - I[0][0]) / 2, 11, 0.2);
     // Rahmen vorne und hinten, Kantenprofile: oben und unten in Kennfarbe
     const rahmen = (x, s, A0, A1) => { for (let i = 0; i < n; i++) { const a = A0[i], b = A0[(i + 1) % n], c = A1[(i + 1) % n], d = A1[i], oben = a[1] > K.hMax - 0.06 && b[1] > K.hMax - 0.06, unten = a[1] < 0.03 && b[1] < 0.03; if (oben || unten) S.kenn(1).stoff('paint', 0.35); else S.farbe(kalt ? 0x7f8a92 : 0xd0d6da).stoff(kalt ? 'clean' : 'metal', 0.5); S.schild([a, b, c, d], x, s, 0, 0); } };
     rahmen(X - 0.001, 1, P0, R); rahmen(-X + 0.001, -1, P0, innen(P0, 0.045, 0.045));
@@ -4793,7 +4793,7 @@ float seil(float d, float w, float px) { return clamp((w - d) / px + 0.5, 0.0, 1
     stell(z.push, P.schubW); z.push.stange = 0; U.fork(t, z.fork); z.fork.vis = true;
     zugStand(P, S, 'L', gross ? 'L' : 'w1', gross ? P.stand.L : P.stand.w1); zugStand(P, S, 'R', 'R', P.stand.R); zugStand(P, S, 'S', 'L', P.stand.S);
   }
-  const lmPlatz = P => [P.xF - 3.3, P.fz.ldlF.z + 0.6];
+  const lmPlatz = P => [P.xF - 3.3, P.fz.ldlF.z - 5.0]; // neben dem vorderen Lader, frei vom Rumpf
   function leuteTurn(P, t, S, frei) { // frei: Uhr für die Runden im Lager, wenn die Phase selbst steht
     const AC = P.AC, g = P.g, gross = !!AC.cargoMain, z = S.fz, U = P.U;
     ['sup', 'cpt', 'tech'].forEach(id => U[id](t, hole(S, id))); ['bsup', 'dgc', 'bld1', 'bld2', 'chk'].forEach(id => U[id](frei == null ? t : frei, hole(S, id)));

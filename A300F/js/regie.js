@@ -124,7 +124,7 @@
     stell(z.push, P.schubW); z.push.stange = 0; U.fork(t, z.fork); z.fork.vis = true;
     zugStand(P, S, 'L', gross ? 'L' : 'w1', gross ? P.stand.L : P.stand.w1); zugStand(P, S, 'R', 'R', P.stand.R); zugStand(P, S, 'S', 'L', P.stand.S);
   }
-  const lmPlatz = P => [P.xF - 3.3, P.fz.ldlF.z + 0.6];
+  const lmPlatz = P => [P.xF - 3.3, P.fz.ldlF.z - 5.0]; // neben dem vorderen Lader, frei vom Rumpf
   function leuteTurn(P, t, S, frei) { // frei: Uhr für die Runden im Lager, wenn die Phase selbst steht
     const AC = P.AC, g = P.g, gross = !!AC.cargoMain, z = S.fz, U = P.U;
     ['sup', 'cpt', 'tech'].forEach(id => U[id](t, hole(S, id))); ['bsup', 'dgc', 'bld1', 'bld2', 'chk'].forEach(id => U[id](frei == null ? t : frei, hole(S, id)));

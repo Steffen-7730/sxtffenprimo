@@ -147,7 +147,7 @@
     // Halle innen: Staplergasse vor dem Regal, blaue Felder für wartende Stücke, Gehweg vorne, Gefahrgut Ecke
     const H = P.halle; st.line(H.x0 + 0.8, 41.2, H.x1 - 1, 41.2, 0.1, Y).line(H.x0 + 0.8, 44.25, H.x1 - 1, 44.25, 0.1, Y); P.stationen.forEach(x => st.frame(x - 1.75, 44.6, x + 1.75, 47.05, 0.08, 0x2e6fb0));
     st.line(H.x0 + 0.8, 52.9, H.x1, 52.9, 0.1, Y).line(H.x0 + 0.8, 55.4, H.x1, 55.4, 0.1, Y); for (let k = 0; k < 11; k++) st.rect(H.x0 + 3 + k * 2.9, 54.05, H.x0 + 4.2 + k * 2.9, 54.2, W); st.frame(H.x0 + 1, 56.1, H.x0 + 6.6, 60.2, 0.14, 0xd01d2a); st.hatch(H.x0 + 1.2, 59.3, H.x0 + 6.4, 60.0, 0.7, 0.12, 0xd01d2a);
-    const fl = new THREE.Mesh(flat(H.x0, H.z0, H.x1, H.z1, 0.006, 9), new THREE.MeshStandardMaterial({color:0xb7bcbf, roughness:0.42, metalness:0, map:tex, polygonOffset:true, polygonOffsetFactor:-0.5, polygonOffsetUnits:-1})); fl.receiveShadow = true; rt.add(fl); S.hallFloor = fl;
+    const fl = new THREE.Mesh(flat(H.x0, H.z0, H.x1, H.z1, 0.006, 9), new THREE.MeshStandardMaterial({color:0xb7bcbf, roughness:0.42, metalness:0, map:tex, emissive:0xffdcae, emissiveMap:tex, emissiveIntensity:0, polygonOffset:true, polygonOffsetFactor:-0.5, polygonOffsetUnits:-1})); fl.receiveShadow = true; rt.add(fl); S.hallFloor = fl;
     // Rollweg hinten
     st.line(162, -700, 162, 700, 0.5, Y); [128.6, 195.4].forEach(x => st.line(x, -700, x, 700, 0.35, W)); st.arc(150, 12, 12, -Math.PI / 2, 0, 0.35, Y);
     const sm1 = st.mesh(pm); rt.add(sm1); S.pm = pm;
@@ -201,7 +201,7 @@
       [[1, gx1], [-1, gx2]].forEach(q => { const m = groundText('GERÄTE', 8, '#f2f4f5'); m.position.x = q[1] - 6; m.position.z = q[0] * (g1 - 1.9); dyn.add(m); });
       dyn.add(p.mesh(pm)); const t = groundText('F 12', 9, '#ffcc00', {dreh:-Math.PI / 2}); t.position.x = -13.2; dyn.add(t); const u = groundText(AC.short || AC.id, 3.4, '#ffcc00', {dreh:-Math.PI / 2}); u.position.set(nx - 1.7, 0.016, 5.2); dyn.add(u);
     };
-    S.setMood = L2 => { gm.userData.u.uWet.value = asp.material.userData.u.uWet.value = L2.wet; fl.material.roughness = 0.42; lights.material.color.setScalar(0.25 + 0.95 * Math.max(L2.night, L2.wet * 0.4)); far.material.color.set(L2.night > 0.5 ? 0x3c4636 : 0x7f9163); };
+    S.setMood = L2 => { gm.userData.u.uWet.value = asp.material.userData.u.uWet.value = L2.wet; fl.material.roughness = 0.42; fl.material.emissiveIntensity = 0.2 * L2.night; lights.material.color.setScalar(0.25 + 0.95 * Math.max(L2.night, L2.wet * 0.4)); far.material.color.set(L2.night > 0.5 ? 0x3c4636 : 0x7f9163); };
     if (L) { S.setMood(L); L.onMood.push(S.setMood); }
     return S;
   }

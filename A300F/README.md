@@ -1,31 +1,67 @@
 # A300F
 
-Trainingssimulator für die Abfertigung eines Airbus A300F4-600 (A300-600F).
-Nur für Schulung. Ersetzt keine freigegebenen Ladeverfahren, keine LIR, kein Loadsheet und nicht die IATA DGR.
+Trainingssimulator für die Frachtabfertigung. Version 6.
+Er zeigt den Weg einer Palette vom Aufbau im Lager über das Vorfeld bis auf ihren Platz im Flugzeug.
+
+Nur für Schulung. Er ersetzt keine freigegebenen Ladeverfahren, keine LIR, kein Loadsheet und nicht die IATA DGR. Rot heißt Fehler im Training. Kein Rot heißt nicht freigegeben.
+
+## So startest du ihn
+
+* Fertige Seite: `dist/index.html` im Browser öffnen. Beim ersten Mal braucht sie Internet für die 3D Bibliothek.
+* Neu bauen: `python3 build.py`. Das Skript packt alle Module in die eine Datei.
+
+## Was drin ist
+
+* Vier Flugzeuge. A300 600F, 777F, A320 und A319.
+* Drei Filme. Beladen, Entladen und der ganze Weg vom Lager bis ins Flugzeug. Man kann vor und zurück spulen.
+* Ankunft und Abflug mit allen Geräten.
+* Ein Team aus Personen mit Name und Rolle.
+* ULD Aufbau mit Packstücken, Kontur, Netz, Gurten und Prüfung.
+* Vier Stimmungen (Tag, Abend, Nacht, Regen) und zwei Qualitäten (Hoch, Sparsam für das Handy). Ohne Vorfeld gibt es ein dunkles Studio.
 
 ## Aufbau
 
 | Datei | Aufgabe |
 | --- | --- |
-| `js/data.js` | Alle technischen Werte (Flugzeug, Türen, Gewichte, die vier ULD Typen, Konturen). Jeder Wert hat Status und Quelle. |
-| `js/rules.js` | Prüfregeln ohne 3D: Kontur, Überstand, Auflage, Stapelbarkeit, Flächenlast, ULD Gewicht, Tür, Position, Gewicht und Schwerpunkt, AWB Prüfziffer. |
-| `js/builder.js` | ULD Aufbau mit eigener 3D Ansicht, Ziehen und Drehen der Packstücke, Netz und Gurte, Lernszenarien. |
-| `index.html` | Flugzeug, Vorfeld, Team, Ladeplan, Animation mit Zeitleiste, Oberfläche. Nutzt Three.js r128. |
-| `A300F_ULD_und_Decks.skp` | SketchUp Modell der vier ULDs mit Konturen und der Decks (über den Link aus dem Chat laden). |
+| `index.html` | Oberfläche, Ladeplan, Reiter, Filmleiste, gespeicherter Stand |
+| `js/data.js` | Alle technischen Werte. Flugzeuge, Türen, Gewichte, ULD Typen, Konturen. Jeder Wert hat Status und Quelle |
+| `js/rules.js` | Prüfregeln ohne 3D. Kontur, Überstand, Auflage, Flächenlast, Gewicht, Tür, Position, Schwerpunkt, AWB Prüfziffer |
+| `js/kit.js` | Bausteine für die 3D Formen. Kanten, Material mit Schmutz, Räder |
+| `js/look.js` | Licht, Himmel, Schatten, Farbton, Stimmungen, Qualität |
+| `js/modelle.js` | Lkw, Lieferwagen, Hallen, Büros und Bäume für den Hintergrund |
+| `js/site.js` | Vorfeld, Straßen, Halle, Rollenbahn, Lehre, Waage, Umgebung, Verkehr |
+| `js/motion.js` | Wege, Züge mit Dollys, weiche Bewegungen |
+| `js/labels.js` | Schilder, die sich nicht verdecken |
+| `js/people.js` | Figuren mit Gelenken und Haltungen |
+| `js/cargo3d.js` | Beladene Paletten, Container, Netze, lose Fracht |
+| `js/gse3d.js` | Schlepper, Dollys, Lader, Förderband, Stapler, Treppe, Tankwagen |
+| `js/plane3d.js` | Flugzeuge in vier Ansichten. Röntgen, Lack, Schnitt, aus |
+| `js/regie.js` | Drehbuch. Aus der Zeit folgt, wo jedes Teil steht |
+| `js/welt.js` | Setzt alles zusammen, Kamera, Auswahl, Filme |
+| `js/builder.js` | ULD Aufbau mit eigener 3D Ansicht |
+| `werkzeug/modelle.py` | Macht aus den Katalog Modellen die Datei `js/modelle.js` |
+| `sketchup_vorschau.png` | Bild vom SketchUp Modell der ersten vier ULDs |
 
 ## Status der Daten
 
-* **geprüft**: Hersteller oder mehrere Quellen stimmen überein
-* **aus deinem Dokument**: aus den Bildern des Nutzers
-* **Quellen widersprechen sich**: im Training gilt der vorsichtigere Wert
-* **Trainingsannahme**: frei gewählt, nicht im Betrieb verwenden
-* **nicht verifiziert**: aus Geometrie abgeleitet
+* **geprüft** Hersteller oder mehrere Quellen stimmen überein
+* **aus deinem Dokument** aus den Bildern des Nutzers
+* **Quellen widersprechen sich** im Training gilt der vorsichtigere Wert
+* **Trainingsannahme** frei gewählt, nicht im Betrieb verwenden
+* **nicht verifiziert** aus Geometrie abgeleitet
 
-## Erlaubte ULD Typen
+Maße, die nur für das Bild gebraucht werden, sind geschätzt. Das gilt für Figuren, Geräte, Gebäude, Triebwerke und Fahrwerke.
 
-Nur PAG, PMC, PAJ und AKE. Andere Typen werden bewusst nicht angeboten.
+## ULD Typen
+
+PMC, PAG, PAJ, AKE, AKH, RKN, RAP, RLP und die Konturen Q4, Q5, Q6, Q7, QM und QL. Andere Typen werden bewusst nicht angeboten.
+
+## Quellen für Modelle
+
+Lkw, Lieferwagen, Lagerhalle, Bürohaus und Baum stammen aus dem freien Katalog von Higgsfield 3D Jutsu. Sie sind verkleinert und umgefärbt. Alles andere ist im Code gebaut. Es gibt keine Firmenlogos.
 
 ## Offene Punkte
 
-* Airbus Dokument "Airplane Characteristics A300F4-600" direkt prüfen (aus der Arbeitsumgebung nicht abrufbar).
+* Airbus Dokument "Airplane Characteristics A300F4-600" direkt prüfen. Aus der Arbeitsumgebung war es nicht abrufbar.
 * Echte Konturkoordinaten, Positionslimits, Stationsarme und Schwerpunktgrenzen aus dem Weight and Balance Handbuch des Betreibers.
+* Container haben im Simulator eine Tür statt eines Netzes. Lose Fracht wird nur gewogen und fährt nicht durch die Lehre. Das ist eine Annahme und soll noch bestätigt werden.

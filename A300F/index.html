@@ -379,6 +379,10 @@ tbody tr.sel td{background:var(--info-bg)}
         <div class="toggles"><button class="tog" data-tog="showMain" aria-pressed="true">Hauptdeck</button><button class="tog" data-tog="showLower" aria-pressed="true">Unterdeck</button><button class="tog" data-tog="labels" aria-pressed="true">Namen</button><button class="tog" data-tog="doors" aria-pressed="false">Türen offen</button><button class="tog" data-tog="apron" aria-pressed="true">Vorfeld</button></div></div>
       <div class="tool-group" id="phaseGroup"><span class="tool-label">Vorfeld Phase</span>
         <div class="seg" data-key="phase"><button data-val="arr">Ankunft</button><button data-val="turn">Abfertigung</button><button data-val="dep">Abflug</button></div></div>
+      <div class="tool-group" id="moodGroup"><span class="tool-label">Licht</span>
+        <div class="seg" data-key="mood"><button data-val="tag">Tag</button><button data-val="abend">Abend</button><button data-val="nacht">Nacht</button><button data-val="regen">Regen</button></div></div>
+      <div class="tool-group"><span class="tool-label">Grafik</span>
+        <div class="seg" data-key="quali"><button data-val="hoch">Hoch</button><button data-val="sparsam">Sparsam</button></div></div>
       <div class="playrow"><button class="play" id="playBtn">Beladung abspielen</button><button class="play alt" id="unloadBtn">Entladung abspielen</button><button class="play alt" id="chainBtn">Lager bis Flugzeug</button></div>
     </div>
   </section>
@@ -704,6 +708,17 @@ tbody tr.sel td{background:var(--info-bg)}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js" integrity="sha384-wagZhIFgY4hD+7awjQjR4e2E294y6J2HSnd8eTNc15ZubTeQeVRZwhQJ+W6hnBsf" crossorigin="anonymous"></script>
 <script src="js/data.js"></script>
 <script src="js/rules.js"></script>
+<script src="js/kit.js"></script>
+<script src="js/look.js"></script>
+<script src="js/site.js"></script>
+<script src="js/motion.js"></script>
+<script src="js/labels.js"></script>
+<script src="js/people.js"></script>
+<script src="js/cargo3d.js"></script>
+<script src="js/gse3d.js"></script>
+<script src="js/plane3d.js"></script>
+<script src="js/regie.js"></script>
+<script src="js/welt.js"></script>
 <script src="js/builder.js"></script>
 <script>
 (() => {
@@ -841,11 +856,11 @@ function loadExample(){
 
 /* ---------- Zustand ---------- */
 const LS = 'a300f-ladeplan-v1';
-const state = {ac:'A300F', planByAc:{}, mainCfg:'a21', build:null, wb:{oew:78335, tof:22000, trip:15000}, lowerCfg:'pal', colorMode:'cat', hull:'xray', showMain:true, showLower:true, labels:true, doors:false, plan:{}, selected:null, isExample:true, tab:'pos', view:'iso', apron:true, phase:'turn', selWorker:null, names:{}};
+const state = {ac:'A300F', planByAc:{}, mainCfg:'a21', build:null, wb:{oew:78335, tof:22000, trip:15000}, lowerCfg:'pal', colorMode:'cat', hull:'xray', showMain:true, showLower:true, labels:true, doors:false, plan:{}, selected:null, isExample:true, tab:'pos', view:'iso', apron:true, phase:'turn', selWorker:null, names:{}, mood:'tag', quali:null};
 let saved = null;
 try { saved = JSON.parse(localStorage.getItem(LS) || 'null'); } catch (e) { saved = null; }
 if (saved && typeof saved === 'object'){
-  ['mainCfg','lowerCfg','colorMode','hull','labels','plan','selected','isExample','tab','apron','phase','selWorker','names','build','wb','ac','planByAc'].forEach(k => { if (saved[k] !== undefined) state[k] = saved[k]; });
+  ['mainCfg','lowerCfg','colorMode','hull','labels','plan','selected','isExample','tab','apron','phase','selWorker','names','build','wb','ac','planByAc','mood','quali'].forEach(k => { if (saved[k] !== undefined) state[k] = saved[k]; });
   if (!A300F.FLEET[state.ac]) state.ac = 'A300F';
   if (!state.planByAc || typeof state.planByAc !== 'object') state.planByAc = {};
   if (!state.wb || typeof state.wb !== 'object') state.wb = {oew:78335, tof:22000, trip:15000};
@@ -858,7 +873,9 @@ if (saved && typeof saved === 'object'){
   if (!state.names || typeof state.names !== 'object') state.names = {};
   if (!['arr','turn','dep'].includes(state.phase)) state.phase = 'turn';
 } else loadExample();
-function save(){ try { localStorage.setItem(LS, JSON.stringify({mainCfg:state.mainCfg, lowerCfg:state.lowerCfg, colorMode:state.colorMode, hull:state.hull, labels:state.labels, plan:state.plan, selected:state.selected, isExample:state.isExample, tab:state.tab, ver:3, ac:state.ac, planByAc:state.planByAc, build:state.build, wb:state.wb, apron:state.apron, phase:state.phase, selWorker:state.selWorker, names:state.names})); } catch (e) {} }
+if (!['tag','abend','nacht','regen'].includes(state.mood)) state.mood = 'tag';
+if (!['hoch','sparsam'].includes(state.quali)) state.quali = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || Math.min(screen.width, screen.height) < 700 ? 'sparsam' : 'hoch';
+function save(){ try { localStorage.setItem(LS, JSON.stringify({mainCfg:state.mainCfg, lowerCfg:state.lowerCfg, colorMode:state.colorMode, hull:state.hull, labels:state.labels, plan:state.plan, selected:state.selected, isExample:state.isExample, tab:state.tab, ver:3, ac:state.ac, planByAc:state.planByAc, build:state.build, wb:state.wb, apron:state.apron, phase:state.phase, selWorker:state.selWorker, names:state.names, mood:state.mood, quali:state.quali})); } catch (e) {} }
 
 let POS = [], BYID = {};
 const entry = id => state.plan[id] && state.plan[id].cat ? state.plan[id] : null;
@@ -915,355 +932,34 @@ function stats(){
   return {total, used, cnt, dg, cg: total > 0 ? mom / total : null};
 }
 
-/* ---------- 3D ---------- */
+/* ---------- 3D Welt ---------- */
+// Die Welt selbst steckt in js/welt.js. Hier hängt sie am Plan und an den Knöpfen.
 let T = null;
-const X_B0 = 5.4, X_B1 = 44.6, X_END = 54.08, GROUND = -5.0;
-const VIEWS = {
-  iso:{pos:[-6,15,36], tgt:[24.5,-0.8,0], fit:21},
-  side:{pos:[24,0.6,58], tgt:[24,-0.8,0], fit:29},
-  top:{pos:[24,64,0.01], tgt:[24,0,0], fit:29},
-  lower:{pos:[12,8,-36], tgt:[22.5,-1.6,0], fit:22},
-  door:{pos:[3,3.2,15.5], tgt:[13,0.1,0]},
-  apron:{pos:[-30,40,62], tgt:[22,-4,0], fit:32},
-  lager:{pos:[-16,14,76], tgt:[-44,-3.5,50], abs:true},
-  chain:{pos:[-30,44,96], tgt:[-14,-4,30], abs:true}
-};
 function webglOK(){ try { const c = document.createElement('canvas'); return !!(window.WebGLRenderingContext && (c.getContext('webgl') || c.getContext('experimental-webgl'))); } catch (e) { return false; } }
-
+function host3D(){
+  const stage = $('#stage'); let felder = [], n = 0;
+  return {state, team:TEAM, reduced, AC:curAC, pos:() => POS, prof:k => PROF[k], entry, farbe:colorFor, code:codeLine, kg, cg:() => stats().cg,
+    name:id => { const w = TEAM_BY[id]; return {a:state.names[id] || w.name, b:w.short, col:w.vest}; },
+    folgt:() => !!(anim && anim.follow), vorBild:animTick, onUserCam:() => { if (anim && anim.follow){ anim.follow = false; renderCaption(); } },
+    // Knöpfe und Tafeln auf der Bühne. Dort sollen keine Schilder liegen
+    sperr:() => { if (n++ % 15 === 0){ const s = stage.getBoundingClientRect(); felder = $$('.ov', stage).filter(o => !o.hidden).map(o => { const r = o.getBoundingClientRect(); return [r.left - s.left, r.top - s.top, r.width, r.height]; }); } return felder; },
+    onPick:(kind, id) => { if (kind === 'worker') selectWorker(id); else select(kind === 'pos' ? id : null, true); }};
+}
 function init3D(){
-  if (typeof THREE === 'undefined' || !THREE.OrbitControls || !webglOK()) return null;
-  const stage = $('#stage');
-  let renderer;
-  try { renderer = new THREE.WebGLRenderer({antialias:true, alpha:true}); } catch (e) { return null; }
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.setClearColor(0x000000, 0); renderer.localClippingEnabled = true;
-  renderer.domElement.className = 'gl';
-  renderer.domElement.setAttribute('aria-label', '3D Modell. Tippen wählt eine Position.');
-  stage.prepend(renderer.domElement);
-  const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(0x08111a, 110, 260);
-  const camera = new THREE.PerspectiveCamera(36, 1, 0.3, 800);
-  const controls = new THREE.OrbitControls(camera, renderer.domElement);
-  controls.enableDamping = true; controls.dampingFactor = 0.09; controls.minDistance = 3; controls.maxDistance = 180; controls.screenSpacePanning = true;
-  scene.add(new THREE.HemisphereLight(0xdbe9ff, 0x1d2a38, 0.95));
-  const sun = new THREE.DirectionalLight(0xffffff, 0.75); sun.position.set(-20, 40, 30); scene.add(sun);
-  const fill = new THREE.DirectionalLight(0x9fc3ff, 0.35); fill.position.set(40, 10, -30); scene.add(fill);
-  const t = {renderer, scene, camera, controls, meshes:{}, dirty:true, doors:[], texCache:new Map(), tween:null};
-  T = t;
-  buildEnv(t); buildAircraftFor(t); buildDecksFor(t); buildDoors(t); buildCg(t);
-  t.tags = [t.tag9g, t.tagWing, ...t.doors.map(d => d.tag), t.cgTag];
-  buildApron(t);
-  if (state.ac !== 'A300F'){ adaptPoses(); layoutApron(); setPhase(state.phase, true, true); }
-  t.posMain = new THREE.Group(); t.posLow = new THREE.Group(); scene.add(t.posMain, t.posLow);
-  t.selLines = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({color:0xffd43b, depthTest:false, transparent:true}));
-  t.selLines.renderOrder = 30; t.selLines.visible = false; scene.add(t.selLines);
-  t.raycaster = new THREE.Raycaster();
-  const ro = new ResizeObserver(() => resize3D()); ro.observe(stage);
-  resize3D();
-  state.view = state.apron ? 'apron' : 'iso'; const v = viewPose(state.view); camera.position.copy(v.pos); controls.target.copy(v.tgt); controls.update();
-  bindPointer(t);
-  requestAnimationFrame(loop);
-  return t;
-}
-function resize3D(){
-  if (!T) return; const st = $('#stage'); const w = st.clientWidth, h = st.clientHeight; if (!w || !h) return;
-  T.renderer.setSize(w, h, false); T.camera.aspect = w / h; T.camera.updateProjectionMatrix(); T.dirty = true;
-}
-function viewPose(name){
-  const v = VIEWS[name]; const tgt = new THREE.Vector3(...v.tgt); const pos = new THREE.Vector3(...v.pos);
-  const kL = v.abs ? 1 : curAC().L / 54.08; tgt.x *= kL; pos.x *= kL;
-  if (name === 'door'){ const AC = curAC(), dk = AC.cargoMain ? 'main' : 'lfwd', sd = AC.cargoMain ? 1 : -1; tgt.set(doorX(dk), (dk === 'main' ? MAIN_Y : LOW_Y) + 1, 0); pos.set(tgt.x - 10, tgt.y + 3.5, sd * 15.5); }
-  if (v.fit){
-    const dir = pos.clone().sub(tgt); const d0 = dir.length(); dir.normalize();
-    const tanH = Math.tan(THREE.MathUtils.degToRad(T.camera.fov / 2));
-    const need = v.fit * kL / (tanH * Math.min(T.camera.aspect, 1.9));
-    pos.copy(tgt).addScaledVector(dir, Math.max(d0 * (T.camera.aspect < 1.2 ? 1 : 0.85), need));
-  }
-  return {pos, tgt};
+  if (typeof THREE === 'undefined' || !THREE.OrbitControls || !A300F.welt || !webglOK()) return null;
+  T = A300F.welt.create($('#stage'), host3D()); if (!T) return null;
+  T.setAircraft(); T.setPositions(); T.setPhase(state.phase, true); state.view = state.apron ? 'apron' : 'iso'; T.resize(); T.apply(); T.goView(state.view, true); T.start(); return T;
 }
 function goView(name){
-  state.view = name;
-  if (name === 'lower') state.showMain = false; else if (!state.showMain && name !== 'lower') state.showMain = true;
-  if ((name === 'apron' || name === 'lager' || name === 'chain') && !state.apron){ state.apron = true; save(); }
-  renderViews(); renderToolbar(); apply3D();
-  if (!T) return;
-  const v = viewPose(name);
-  if (reduced){ T.camera.position.copy(v.pos); T.controls.target.copy(v.tgt); T.controls.update(); T.dirty = true; return; }
-  T.tween = {fp:T.camera.position.clone(), ft:T.controls.target.clone(), tp:v.pos, tt:v.tgt, k:0, dur:0.85};
+  state.view = name; state.showMain = name !== 'lower';
+  if ((name === 'apron' || name === 'lager' || name === 'chain') && !state.apron){ state.apron = true; state.doors = state.phase === 'turn'; save(); renderTeamTab(); }
+  if (anim && anim.follow){ anim.follow = false; renderCaption(); }
+  renderViews(); renderToolbar(); apply3D(); if (T) T.goView(name);
 }
+function build3DPositions(){ if (T) T.setPositions(); }
+function apply3D(){ if (T) T.apply(); }
 
-function flatShape(pts){ const s = new THREE.Shape(); s.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) s.lineTo(pts[i][0], pts[i][1]); s.closePath(); return s; }
-
-function buildEnv(t){
-  const grid = new THREE.GridHelper(220, 110, 0x2f4558, 0x1a2a38);
-  grid.position.set(27, GROUND, 0); grid.material.transparent = true; grid.material.opacity = 0.55; t.scene.add(grid); t.grid = grid;
-  const line = new THREE.Mesh(new THREE.PlaneGeometry(120, 0.22), new THREE.MeshBasicMaterial({color:0xd9a800, transparent:true, opacity:0.75}));
-  line.rotation.x = -Math.PI / 2; line.position.set(27, GROUND + 0.01, 0); t.scene.add(line);
-  const stop = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 8), new THREE.MeshBasicMaterial({color:0xd9a800, transparent:true, opacity:0.75}));
-  stop.rotation.x = -Math.PI / 2; stop.position.set(5.0, GROUND + 0.01, 0); t.scene.add(stop);
-}
-
-function tailGeo(){
-  const segs = 24, rad = 56, L = X_END - X_B1, v = [], idx = [];
-  for (let i = 0; i <= segs; i++){
-    const tt = i / segs, x = X_B1 + tt * L, r = R * (1 - 0.88 * Math.pow(tt, 1.15)), cy = (R - r) * 0.82;
-    for (let j = 0; j <= rad; j++){ const a = j / rad * Math.PI * 2; v.push(x, cy + r * Math.cos(a), r * Math.sin(a)); }
-  }
-  for (let i = 0; i < segs; i++) for (let j = 0; j < rad; j++){ const a = i * (rad + 1) + j, b = a + rad + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
-}
-
-function buildAircraft(t){
-  const g = new THREE.Group(); t.hull = g; t.scene.add(g);
-  const M = {
-    bodyX:new THREE.MeshPhongMaterial({color:0xcfdbe6, transparent:true, opacity:0.10, side:THREE.DoubleSide, depthWrite:false, shininess:80, specular:0x445566}),
-    partX:new THREE.MeshPhongMaterial({color:0xb9c9d8, transparent:true, opacity:0.22, side:THREE.DoubleSide, depthWrite:false, shininess:40}),
-    bodyP:new THREE.MeshPhongMaterial({color:0xeef2f6, shininess:35, side:THREE.DoubleSide}),
-    partP:new THREE.MeshPhongMaterial({color:0xc9d3dc, shininess:30, side:THREE.DoubleSide}),
-    dark:new THREE.MeshPhongMaterial({color:0x1b2530, shininess:60})
-  };
-  t.M = M; t.skin = [];
-  M.bodyP.color.set(0xffcc00); M.finP = new THREE.MeshPhongMaterial({color:0xffcc00, shininess:35, side:THREE.DoubleSide});
-  M.livery = new THREE.MeshPhongMaterial({map:liveryTex(), shininess:35, side:THREE.DoubleSide});
-  t.cutPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0);
-  const add = (geo, kind) => { const m = new THREE.Mesh(geo, kind === 'body' ? M.bodyX : M.partX); m.userData.kind = kind; t.skin.push(m); g.add(m); return m; };
-  const body = new THREE.CylinderGeometry(R, R, X_B1 - X_B0, 72, 1, true); body.rotateZ(Math.PI / 2);
-  { const bm = add(body, 'body'); bm.position.x = (X_B0 + X_B1) / 2; bm.userData.livery = true; }
-  const droop = geo => { const pa = geo.attributes.position; for (let i = 0; i < pa.count; i++){ const x = pa.getX(i), tt = -x / X_B0; pa.setY(i, pa.getY(i) - 0.55 * tt * tt); } geo.computeVertexNormals(); };
-  const nose = new THREE.SphereGeometry(R, 56, 24, 0, Math.PI * 2, 0, Math.PI / 2); nose.rotateZ(Math.PI / 2); nose.scale(X_B0 / R, 1, 1); droop(nose);
-  add(nose, 'body').position.x = X_B0;
-  const win = new THREE.SphereGeometry(R * 1.006, 24, 4, Math.PI - 0.8, 1.6, 0.98, 0.2); win.rotateZ(Math.PI / 2); win.scale(X_B0 / R, 1, 1); droop(win);
-  const wm = new THREE.Mesh(win, M.dark); wm.position.x = X_B0; g.add(wm); t.windows = wm;
-  add(tailGeo(), 'body');
-  // Spanten
-  const rp = [];
-  for (let x = 6.4; x <= 44.2; x += 1.55) for (let j = 0; j < 64; j++){ const a1 = j / 64 * Math.PI * 2, a2 = (j + 1) / 64 * Math.PI * 2; rp.push(x, R * Math.cos(a1), R * Math.sin(a1), x, R * Math.cos(a2), R * Math.sin(a2)); }
-  for (let k = 0; k < 8; k++){ const a = k / 8 * Math.PI * 2; rp.push(X_B0, R * Math.cos(a), R * Math.sin(a), X_B1, R * Math.cos(a), R * Math.sin(a)); }
-  const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3));
-  t.rings = new THREE.LineSegments(rg, new THREE.LineBasicMaterial({color:0x9fb6c9, transparent:true, opacity:0.13})); g.add(t.rings);
-  // Flügel
-  const wingPts = [[18.2,2.0],[28.8,22.42],[30.7,22.42],[27.8,9.2],[26.8,2.0]];
-  [1,-1].forEach(side => {
-    const geo = new THREE.ExtrudeGeometry(flatShape(wingPts.map(([x,z]) => [x, z * side])), {depth:0.34, bevelEnabled:false}); geo.rotateX(Math.PI / 2);
-    const m = add(geo, 'part'); m.position.y = -1.6; m.rotation.x = -side * 0.09;
-    // Triebwerk
-    const zE = 9.25 * side, nac = new THREE.CylinderGeometry(1.32, 1.12, 5.8, 36, 1, false); nac.rotateZ(Math.PI / 2);
-    add(nac, 'part').position.set(18.4, -3.05, zE);
-    const intake = new THREE.Mesh(new THREE.CircleGeometry(1.2, 32), M.dark); intake.rotation.y = -Math.PI / 2; intake.position.set(15.48, -3.05, zE); g.add(intake);
-    add(new THREE.BoxGeometry(4.4, 1.0, 0.32), 'part').position.set(20.6, -1.95, zE);
-    // Höhenleitwerk
-    const hs = new THREE.ExtrudeGeometry(flatShape([[47.0,0.6],[51.7,8.1],[53.4,8.1],[51.4,0.6]].map(([x,z]) => [x, z * side])), {depth:0.22, bevelEnabled:false}); hs.rotateX(Math.PI / 2);
-    const hm = add(hs, 'part'); hm.position.y = 1.05; hm.rotation.x = -side * 0.06;
-    // Hauptfahrwerk
-    const zg = 4.6 * side;
-    add(new THREE.CylinderGeometry(0.17, 0.17, 2.6, 10), 'part').position.set(25.4, -3.0, zg);
-    [[-0.7,-0.45],[-0.7,0.45],[0.7,-0.45],[0.7,0.45]].forEach(([dx,dz]) => { const w = new THREE.CylinderGeometry(0.62, 0.62, 0.42, 20); w.rotateX(Math.PI / 2); const wm2 = new THREE.Mesh(w, M.dark); wm2.position.set(25.4 + dx, GROUND + 0.62, zg + dz); g.add(wm2); });
-  });
-  const fin = new THREE.ExtrudeGeometry(flatShape([[43.6,2.7],[50.6,11.5],[52.9,11.5],[53.4,2.3]]), {depth:0.34, bevelEnabled:false}); fin.translate(0, 0, -0.17);
-  add(fin, 'part').userData.fin = true;
-  add(new THREE.CylinderGeometry(0.13, 0.13, 2.0, 10), 'part').position.set(5.0, -3.6, 0);
-  [-0.3, 0.3].forEach(dz => { const w = new THREE.CylinderGeometry(0.45, 0.45, 0.3, 18); w.rotateX(Math.PI / 2); const m = new THREE.Mesh(w, M.dark); m.position.set(5.0, GROUND + 0.45, dz); g.add(m); });
-}
-
-function buildDecks(t){
-  t.deckMain = new THREE.Group(); t.deckLow = new THREE.Group(); t.scene.add(t.deckMain, t.deckLow);
-  const floorMat = new THREE.MeshStandardMaterial({color:0x34495c, roughness:0.8, metalness:0.2, transparent:true, opacity:0.6, depthWrite:false, side:THREE.DoubleSide});
-  const f1 = new THREE.Mesh(new THREE.BoxGeometry(39.1, 0.05, 5.2), floorMat); f1.position.set(25.05, MAIN_Y - 0.03, 0); t.deckMain.add(f1);
-  const lp = [];
-  [-2.1,-1.25,-0.45,0.45,1.25,2.1].forEach(z => lp.push(5.7, MAIN_Y + 0.01, z, 44.4, MAIN_Y + 0.01, z));
-  const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3));
-  t.deckMain.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({color:0x7d93a6, transparent:true, opacity:0.5})));
-  const railM = new THREE.MeshStandardMaterial({color:0x8a9aa8, metalness:0.6, roughness:0.4});
-  [-2.5, 2.5].forEach(z => { const r = new THREE.Mesh(new THREE.BoxGeometry(38.6, 0.08, 0.06), railM); r.position.set(25.05, MAIN_Y + 0.04, z); t.deckMain.add(r); });
-  [[8.5, 18.1], [26.8, 34.85]].forEach(([a, b]) => [-1.62, 1.62].forEach(z => { const r = new THREE.Mesh(new THREE.BoxGeometry(b - a, 0.07, 0.05), railM); r.position.set((a + b) / 2, LOW_Y + 0.035, z); t.deckLow.add(r); }));
-  const bp = []; for (let x = 8.4; x <= 11.8; x += 0.24) for (let z = -2.3; z <= 2.3; z += 0.24) bp.push(x, MAIN_Y + 0.02, z);
-  const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(bp, 3));
-  t.deckMain.add(new THREE.Points(bg, new THREE.PointsMaterial({color:0xc4d4e2, size:0.07, transparent:true, opacity:0.7})));
-  // 9g Barriere
-  const np = []; const xb = 5.72;
-  for (let z = -2.4; z <= 2.41; z += 0.4){ const yt = Math.sqrt(Math.max(0, R * R - z * z)) - 0.15; np.push(xb, MAIN_Y, z, xb, yt, z); }
-  for (let y = MAIN_Y; y <= 2.6; y += 0.4){ const hw = Math.sqrt(Math.max(0, R * R - y * y)) - 0.15; np.push(xb, y, -hw, xb, y, hw); }
-  const ng = new THREE.BufferGeometry(); ng.setAttribute('position', new THREE.Float32BufferAttribute(np, 3));
-  t.deckMain.add(new THREE.LineSegments(ng, new THREE.LineBasicMaterial({color:0xffd43b, transparent:true, opacity:0.45})));
-  t.tag9g = makeTag('9g Barriere', '#6b5a10'); t.tag9g.position.set(5.6, 2.75, 0); t.deckMain.add(t.tag9g);
-  [[8.5,18.1,3.2],[26.8,34.85,3.2],[34.85,38.5,2.9]].forEach(([a,b,w]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(b - a, 0.05, w), floorMat); m.position.set((a + b) / 2, LOW_Y - 0.03, 0); t.deckLow.add(m); });
-  const wb = new THREE.Mesh(new THREE.BoxGeometry(8.6, 1.5, 3.4), new THREE.MeshBasicMaterial({color:0x6a7f92, transparent:true, opacity:0.10, depthWrite:false}));
-  wb.position.set(22.45, LOW_Y + 0.8, 0); t.deckLow.add(wb);
-  t.tagWing = makeTag('Flügelkasten', '#2c3b4a'); t.tagWing.position.set(22.45, LOW_Y + 0.9, 0); t.deckLow.add(t.tagWing);
-}
-
-function makeDoor(x0, x1, y0, y1, side, open, label, lpos){
-  const Rr = R + 0.045, n = 12, p0 = Math.asin(y0 / Rr), p1 = Math.asin(y1 / Rr), hz = side * Rr * Math.cos(p1);
-  const v = [], idx = [], ol = [];
-  for (let i = 0; i <= n; i++){ const p = p0 + (p1 - p0) * i / n, y = Rr * Math.sin(p) - y1, z = side * Rr * Math.cos(p) - hz; v.push(0, y, z, x1 - x0, y, z); }
-  for (let i = 0; i < n; i++){ const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
-  for (let i = 0; i <= n; i++) ol.push(v[i * 6], v[i * 6 + 1], v[i * 6 + 2]);
-  for (let i = n; i >= 0; i--) ol.push(v[i * 6 + 3], v[i * 6 + 4], v[i * 6 + 5]);
-  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); geo.setIndex(idx); geo.computeVertexNormals();
-  const grp = new THREE.Group(); grp.position.set(x0, y1, hz);
-  grp.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({color:0xff4d42, transparent:true, opacity:0.6, side:THREE.DoubleSide, depthWrite:false})));
-  const og = new THREE.BufferGeometry(); og.setAttribute('position', new THREE.Float32BufferAttribute(ol, 3));
-  grp.add(new THREE.LineLoop(og, new THREE.LineBasicMaterial({color:0xff6a60})));
-  const tag = makeTag(label, '#a3231b'); tag.position.set(...lpos);
-  return {grp, side, open, cur:0, tag};
-}
-function buildDoors(t){
-  t.doorGroup = new THREE.Group(); t.scene.add(t.doorGroup);
-  const defs = doorDefs();
-  t.doors = defs.map(d => { const o = makeDoor(...d); t.doorGroup.add(o.grp); t.doorGroup.add(o.tag); return o; });
-  t.doors.forEach(d => { d.grp.position.y += CY; });
-  t.loaders = new THREE.Group(); t.scene.add(t.loaders);
-  const lm = new THREE.MeshStandardMaterial({color:0xe2b100, roughness:0.6, metalness:0.2});
-  const legM = new THREE.LineBasicMaterial({color:0x8a7a3a});
-  const loader = (x, z, top, w, d) => {
-    const plat = new THREE.Mesh(new THREE.BoxGeometry(w, 0.22, d), lm); plat.position.set(x, top - 0.12, z); t.loaders.add(plat);
-    const lp = []; const h = top - GROUND;
-    for (let i = -1; i <= 1; i += 2){ lp.push(x - w / 2 + 0.3, GROUND + 0.3, z + i * d * 0.35, x + w / 2 - 0.3, top - 0.25, z - i * d * 0.35); lp.push(x + w / 2 - 0.3, GROUND + 0.3, z + i * d * 0.35, x - w / 2 + 0.3, top - 0.25, z - i * d * 0.35); }
-    const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3)); t.loaders.add(new THREE.LineSegments(lg, legM));
-    const base = new THREE.Mesh(new THREE.BoxGeometry(w, 0.5, d), new THREE.MeshStandardMaterial({color:0x3a4652})); base.position.set(x, GROUND + 0.25, z); t.loaders.add(base);
-    return h;
-  };
-  if (curAC().cargoMain) loader(doorX('main'), mainSide() * (R + 2.48), MAIN_Y, 3.9, 3.8);
-  loader(doorX('lfwd'), -(R + 2.58), LOW_Y, 3.0, 4.2);
-  loader(doorX('laft'), -(R + 2.58), LOW_Y, 3.0, 4.2);
-  t.loaders.visible = false;
-}
-function buildCg(t){
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(R + 0.22, 0.05, 8, 72), new THREE.MeshBasicMaterial({color:0xffd43b}));
-  ring.rotation.y = Math.PI / 2; t.cg = new THREE.Group(); t.cg.add(ring);
-  const tag = makeTag('Schwerpunkt Ladung', '#6b5a10'); tag.position.set(0, -R - 0.9, 0); t.cg.add(tag); t.cgTag = tag;
-  t.cg.visible = false; t.scene.add(t.cg);
-}
-
-function texKey(a, b, c, d){ return a + '|' + b + '|' + c + '|' + d; }
-function labelTex(l1, l2, c2, kind){
-  const key = texKey(l1, l2, c2, kind); if (T.texCache.has(key)) return T.texCache.get(key);
-  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 128; const x = cv.getContext('2d');
-  const f1 = '700 64px "Barlow Condensed","Arial Narrow",sans-serif', f2 = '600 34px "IBM Plex Mono",monospace';
-  x.font = f1; const w1 = x.measureText(l1).width; x.font = f2; const w2 = l2 ? x.measureText(l2).width : 0;
-  const w = Math.min(250, Math.max(w1, w2) + 30), h = l2 ? 118 : 74, x0 = (256 - w) / 2, y0 = (128 - h) / 2;
-  x.fillStyle = kind === 'free' ? 'rgba(7,12,18,.55)' : 'rgba(7,12,18,.82)';
-  x.beginPath(); const r = 14; x.moveTo(x0 + r, y0); x.arcTo(x0 + w, y0, x0 + w, y0 + h, r); x.arcTo(x0 + w, y0 + h, x0, y0 + h, r); x.arcTo(x0, y0 + h, x0, y0, r); x.arcTo(x0, y0, x0 + w, y0, r); x.closePath(); x.fill();
-  if (c2){ x.fillStyle = c2; x.fillRect(x0, y0 + h - 8, w, 8); }
-  x.textAlign = 'center'; x.textBaseline = 'middle';
-  x.font = f1; x.fillStyle = kind === 'free' ? 'rgba(232,238,244,.75)' : '#ffffff'; x.fillText(l1, 128, l2 ? y0 + 38 : 64 + 2);
-  if (l2){ x.font = f2; x.fillStyle = c2 || '#cfd9e2'; x.fillText(l2, 128, y0 + 86); }
-  const tex = new THREE.CanvasTexture(cv); tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false;
-  T.texCache.set(key, tex); return tex;
-}
-function makeTag(text, bg){
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({transparent:true, depthWrite:false}));
-  s.renderOrder = 12;
-  const draw = () => {
-    const font = '700 38px "Barlow Condensed","Arial Narrow",sans-serif';
-    const cv = document.createElement('canvas'); let x = cv.getContext('2d'); x.font = font;
-    const w = Math.ceil(x.measureText(text).width + 28); cv.width = w; cv.height = 64; x = cv.getContext('2d');
-    x.fillStyle = bg; x.fillRect(0, 6, w, 52); x.font = font; x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, w / 2, 33);
-    const tex = new THREE.CanvasTexture(cv); tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false;
-    if (s.material.map) s.material.map.dispose();
-    s.material.map = tex; s.material.needsUpdate = true; s.userData.aspect = w / 64; s.scale.set(0.8 * w / 64, 0.8, 1);
-  };
-  draw(); s.userData.redraw = draw; return s;
-}
-let hatchTex = null;
-function getHatch(){
-  if (hatchTex) return hatchTex;
-  const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d');
-  x.fillStyle = '#E23B3B'; x.fillRect(0, 0, 64, 64); x.strokeStyle = '#8d1a1a'; x.lineWidth = 9;
-  for (let i = -64; i <= 128; i += 26){ x.beginPath(); x.moveTo(i, 0); x.lineTo(i + 64, 64); x.stroke(); }
-  hatchTex = new THREE.CanvasTexture(cv); hatchTex.wrapS = hatchTex.wrapT = THREE.RepeatWrapping; hatchTex.repeat.set(1.4, 1.4); return hatchTex;
-}
-
-const slotMat = () => new THREE.MeshBasicMaterial({color:0xbcd3e6, transparent:true, opacity:0.06, depthWrite:false, side:THREE.DoubleSide});
-function geoFor(p){
-  const pr = PROF[p.prof]; const s = new THREE.Shape(); s.moveTo(-pr[0][0], pr[0][1]); for (let i = 1; i < pr.length; i++) s.lineTo(-pr[i][0], pr[i][1]); s.closePath();
-  const g = new THREE.ExtrudeGeometry(s, {depth:p.len - 0.06, bevelEnabled:false}); g.rotateY(Math.PI / 2); g.translate(0.03, p.y0, 0); return g;
-}
-function build3DPositions(){
-  if (!T) return;
-  Object.values(T.meshes).forEach(m => { [m.slot, m.cargo, m.edges].forEach(o => { o.parent && o.parent.remove(o); o.geometry && o.geometry !== m.geo && o.geometry.dispose(); }); m.geo.dispose(); m.label.parent && m.label.parent.remove(m.label); });
-  T.meshes = {};
-  for (const p of POS){
-    const geo = geoFor(p);
-    const slot = new THREE.Mesh(geo, slotMat()); slot.position.x = p.x0; slot.userData.id = p.id;
-    const cargo = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({color:0xffffff, roughness:0.55, metalness:0.05})); cargo.position.x = p.x0; cargo.userData.id = p.id; cargo.visible = false;
-    const eg = new THREE.EdgesGeometry(geo, 25);
-    const edges = new THREE.LineSegments(eg, new THREE.LineBasicMaterial({color:0xcfe0ee, transparent:true, opacity:0.45})); edges.position.x = p.x0;
-    const label = new THREE.Sprite(new THREE.SpriteMaterial({transparent:true, depthWrite:false}));
-    const ls = p.deck === 'main' ? 1.0 : (p.prof.indexOf('ld3') === 0 ? 0.62 : 0.78);
-    label.scale.set(ls * 2, ls, 1); label.renderOrder = 10;
-    label.position.set(p.x0 + p.len / 2, p.y0 + p.hMax + (p.deck === 'main' ? 0.6 : 0.42), (p.z0 + p.z1) / 2);
-    const grp = p.deck === 'main' ? T.posMain : T.posLow;
-    grp.add(slot, cargo, edges, label);
-    T.meshes[p.id] = {p, geo, slot, cargo, edges, label};
-  }
-  buildLocks();
-}
-function apply3D(){
-  if (!T) return;
-  for (const p of POS){
-    const m = T.meshes[p.id]; if (!m) continue; const e = entry(p.id);
-    if (!(anim && anim.hidden.has(p.id))) m.cargo.visible = !!e;
-    m.slot.visible = !e;
-    if (e){
-      const mat = m.cargo.material;
-      if (state.colorMode === 'cat' && e.cat === 'dgr'){ mat.map = getHatch(); mat.color.set(0xffffff); }
-      else { mat.map = null; mat.color.set(colorFor(p)); }
-      mat.needsUpdate = true;
-      m.edges.material.color.set(0x0a1118); m.edges.material.opacity = 0.55;
-    } else { m.edges.material.color.set(0xcfe0ee); m.edges.material.opacity = 0.45; }
-    const l2 = codeLine(p); const c2 = e ? colorFor(p) : '';
-    m.label.material.map = labelTex(p.label || p.id, l2, c2, e ? 'full' : 'free'); m.label.material.needsUpdate = true;
-    m.label.visible = state.labels;
-  }
-  T.posMain.visible = T.deckMain.visible = state.showMain;
-  T.posLow.visible = T.deckLow.visible = state.showLower;
-  // Rumpf
-  T.hull.visible = state.hull !== 'off';
-  const paint = state.hull === 'paint' || state.hull === 'cut', cut = state.hull === 'cut';
-  T.skin.forEach(m => { m.material = paint ? (m.userData.livery ? T.M.livery : m.userData.fin ? T.M.finP : m.userData.kind === 'body' ? T.M.bodyP : T.M.partP) : (m.userData.kind === 'body' ? T.M.bodyX : T.M.partX); });
-  [T.M.livery, T.M.bodyP, T.M.finP].forEach(mt => { mt.clippingPlanes = cut ? [T.cutPlane] : []; mt.needsUpdate = true; });
-  T.rings.visible = !paint;
-  T.doorGroup.visible = true;
-  T.doors.forEach(d => d.tag.visible = state.labels);
-  T.tag9g.visible = state.labels && curAC().cargoMain; T.tagWing.visible = state.labels;
-  T.loaders.visible = (state.doors || !!anim) && !state.apron;
-  applyApron();
-  // Auswahl
-  const sm = state.selected && T.meshes[state.selected];
-  if (sm && ((sm.p.deck === 'main' && state.showMain) || (sm.p.deck !== 'main' && state.showLower))){ T.selLines.geometry = sm.edges.geometry; T.selLines.position.x = sm.p.x0; T.selLines.visible = true; }
-  else T.selLines.visible = false;
-  // Schwerpunkt
-  const st = stats();
-  if (st.cg != null){ T.cg.position.set(st.cg, 0, 0); T.cg.visible = true; } else T.cg.visible = false;
-  T.dirty = true;
-}
-
-/* Zeiger */
-function bindPointer(t){
-  const el = t.renderer.domElement; let down = null;
-  el.addEventListener('pointerdown', e => { down = {x:e.clientX, y:e.clientY, t:performance.now()}; });
-  el.addEventListener('pointerup', e => {
-    if (!down) return; const dx = e.clientX - down.x, dy = e.clientY - down.y; const quick = performance.now() - down.t < 600; down = null;
-    if (dx * dx + dy * dy > 64 || !quick) return;
-    const hit = pick(e.clientX, e.clientY);
-    if (!hit) select(null); else if (hit.kind === 'worker') selectWorker(hit.id); else select(hit.id, true);
-  });
-  el.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || down) return; el.style.cursor = pick(e.clientX, e.clientY) ? 'pointer' : 'grab'; });
-}
-function pick(cx, cy){
-  const r = T.renderer.domElement.getBoundingClientRect();
-  const v = new THREE.Vector2(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
-  T.raycaster.setFromCamera(v, T.camera);
-  const list = [];
-  for (const id in T.meshes){ const m = T.meshes[id]; if (m.p.deck === 'main' ? !state.showMain : !state.showLower) continue; list.push(entry(id) && m.cargo.visible ? m.cargo : m.slot); }
-  if (T.workers) T.workers.forEach(w => { if (workerVisible(w)) list.push(w.hit); });
-  const hit = T.raycaster.intersectObjects(list, false)[0];
-  if (!hit) return null;
-  return hit.object.userData.wid ? {kind:'worker', id:hit.object.userData.wid} : {kind:'pos', id:hit.object.userData.id};
-}
-
-/* Animation Beladung und Entladung als Zeitleiste. Entladung = Beladung rückwärts. */
+/* Film. Die Regie rechnet jedes Bild aus der Zeit, darum geht auch rückwärts und springen. */
 let anim = null;
 const NBSP_PLAY = '▶︎', NBSP_BACK = '◀︎';
 const SEGTXT = {
@@ -1275,9 +971,8 @@ const SEGTXT = {
   side:['Auf die Spur','Seitlich auf die richtige Spur. Die Führungsschienen halten die Richtung.'],
   lock:['Riegel zu','Erst mit geschlossenen Riegeln ist die ULD gesichert. Dann gilt die Position als beladen.'],
   belt:['Über das Band','Lose Stücke laufen über das Förderband in den Bulk und werden dort mit Netz gesichert.'],
-  out:['Vor die Tür','Ohne Vorfeld fährt die ULD direkt auf Türhöhe vor.'],
   build:['Palette wird gebaut','Schwere Stücke unten, leichte oben. Nicht stapelbare Teile kommen nach oben.'],
-  net:['Netz und Gurte','Das Netz hält die Ladung im Flug, die Gurte werden festgezogen.'],
+  net:['Folie, Netz und Gurte','Das Netz hält die Ladung im Flug, die Gurte werden festgezogen.'],
   gauge:['Konturlehre','Die ULD fährt durch die Konturlehre. So sieht man sofort, ob sie in die Kontur passt.'],
   weigh:['Waage','Das Gewicht geht an Load Control. Damit wird der Ladeplan gerechnet.'],
   drive:['Fahrt übers Vorfeld','Der Schlepper bringt die ULD auf dem Dolly zum Loader. Nur auf Fahrwegen und langsam an Flugzeug und Leuten.']
@@ -1291,170 +986,83 @@ const SEGTXT_UN = {
   side:['Zur Mitte','Erst zur Mitte, dann nach vorne zur Tür.'],
   lock:['Riegel auf','Vor dem Bewegen müssen alle Riegel dieser Position offen sein.'],
   belt:['Über das Band','Lose Stücke laufen aus dem Bulk über das Band nach unten.'],
-  out:['Raus vor die Tür','Ohne Vorfeld fährt die ULD direkt aus der Tür.'],
-  build:['Palette wird gebaut','Rückwärts gespult. Die Stücke verschwinden wieder.'],
-  net:['Netz und Gurte','Rückwärts gespult.'],
+  build:['Palette wird gebaut','Rückwärts gespult. Die Stücke gehen zurück auf den Stapel.'],
+  net:['Folie, Netz und Gurte','Rückwärts gespult.'],
   gauge:['Konturlehre','Rückwärts gespult.'],
   weigh:['Waage','Rückwärts gespult.'],
   drive:['Fahrt übers Vorfeld','Rückwärts gespult. Der Schlepper fährt zurück ins Lager.']
 };
-function loaderFor(p){ if (!state.apron || !T || !T.gse) return null; if (p.id === 'BULK') return null; if (p.comp === 'main') return curAC().cargoMain ? 'mdl' : null; return p.comp === 'lfwd' ? 'ldlF' : 'ldlA'; }
-function animSegments(p){
-  const xc = p.x0 + p.len / 2, zc = (p.z0 + p.z1) / 2, S = [];
-  const O = (x, y, z) => ({x:x - xc, y:y - p.y0, z:z - zc});
-  const add = (k, a, b, d, plat) => S.push({k, a, b, d, plat:plat || null});
-  const hl = GROUND + 0.95, dTop = GROUND + 0.86, fin = O(xc, p.y0, zc);
-  if (p.id === 'BULK'){
-    const xb = doorX('bulk');
-    if (state.apron){ const a = O(xb, GROUND + 1.1, -(R + 6.18)), b = O(xb, LOW_Y + 0.15, -(R - 0.42)); add('belt', a, b, 2.0); add('door', b, fin, 1.0); }
-    else { const a = O(xb, LOW_Y, -(R + 4.18)), b = O(xb, LOW_Y, -(R - 1.32)); add('out', a, b, 1.2); add('door', b, fin, 1.0); }
-    add('lock', fin, fin, 0.4); return S;
-  }
-  const main = p.comp === 'main', dy = p.y0, xd = doorX(main ? 'main' : p.comp), lid = loaderFor(p), s = main ? mainSide() : -1;
-  const atDoor = O(xd, dy, 0);
-  if (lid){
-    const pz = main ? s * (R + 2.78) : -(R + 1.78), P = {id:lid, h0:hl, h1:hl};
-    if (main){ const d0 = O(xd, dTop, s * (R + 11.18)); add('dolly', d0, d0, 0.6, P); add('take', d0, O(xd, hl, pz), 1.4, P); }
-    else { const d0 = O(p.comp === 'lfwd' ? xd + 6.07 : xd - 9.5, dTop, -(R + 11.18)), via = O(xd, hl, -(R + 6.58)); add('dolly', d0, d0, 0.6, P); add('take', d0, via, 1.2, P); add('take', via, O(xd, hl, pz), 0.8, P); }
-    add('lift', O(xd, hl, pz), O(xd, dy, pz), 1.4, {id:lid, h0:hl, h1:dy});
-    add('door', O(xd, dy, pz), atDoor, 1.0, {id:lid, h0:dy, h1:dy});
-  } else {
-    const a = O(xd, dy, main ? s * (R + 4.98) : -(R + 4.18)); add('out', a, a, 0.4); add('door', a, atDoor, 1.0);
-  }
-  const rollEnd = O(xc, dy, 0);
-  add('roll', atDoor, rollEnd, Math.max(0.6, Math.abs(xc - xd) / 7), lid ? {id:lid, h0:dy, h1:hl} : null);
-  add('side', rollEnd, fin, Math.abs(zc) > 0.05 ? 0.7 : 0.25);
-  add('lock', fin, fin, 0.5);
-  return S;
+// Container haben eine Tür, kein Netz
+const SEGTXT_CON = {
+  build:['Container wird gepackt','Schwere Stücke unten, leichte oben. Nichts darf gegen die Tür drücken.'],
+  net:['Tür zu','Ein Container braucht kein Netz. Die Tür geht zu und hält die Ladung.']
+};
+function segText(cur){
+  const un = (anim.mode === 'unload') !== (anim.dir < 0), k = cur.k; if (!un && cur.it.con && SEGTXT_CON[k]) return SEGTXT_CON[k];
+  return (un ? SEGTXT_UN : SEGTXT)[k] || ['', ''];
 }
 function startAnim(mode){
-  if (!T) return;
-  mode = mode || 'load';
+  if (!T) return; mode = mode || 'load';
   if (anim){ const same = anim.mode === mode; stopAnim(); if (same) return; }
-  if (mode === 'chain' && !state.apron) state.apron = true;
   let items = POS.filter(p => entry(p.id));
   if (mode === 'chain' && state.selected && entry(state.selected)) items = [BYID[state.selected]];
   const ghost = !items.length; if (ghost) items = POS.slice();
-  const go = {main:0, lfwd:1, laft:2};
-  items.sort((a, b) => (go[a.comp] - go[b.comp]) || (a.order - b.order));
-  let hold = 0;
-  if (state.apron && state.phase !== 'turn'){ setPhase('turn', false, true); hold = 4.5; save(); renderTeamTab(); }
-  state.showMain = true; state.showLower = true; state.doors = true; if (state.hull === 'paint' || state.hull === 'off') state.hull = 'xray';
-  let t = 0;
-  const list = items.map((p, i) => { const segs = mode === 'chain' ? chainSegments(p, i) : animSegments(p), d = segs.reduce((s, x) => s + x.d, 0), it = {p, segs, t0:t, t1:t + d}; t += d + 0.15; return it; });
-  anim = {mode, items:list, T:t, t:mode === 'unload' ? t : 0, dir:mode === 'unload' ? -1 : 1, playing:true, follow:mode === 'chain', speed:mode === 'chain' ? 4 : 2, hold, ghost, hidden:new Set(list.map(i => i.p.id)), key:'', cur:null};
-  if (mode === 'chain'){ ['trainL','trainR'].forEach(id => { if (T.gse && T.gse[id]) T.gse[id].g.visible = false; }); goView('chain'); }
-  if (ghost) list.forEach(it => { const m = T.meshes[it.p.id]; if (m){ m.cargo.material.map = null; m.cargo.material.color.set(0x8ea3b8); m.cargo.material.needsUpdate = true; } });
-  renderToolbar(); apply3D(); renderQuick(); animButtons(); applyAnimTime(anim.t); renderCaption();
-}
-function applyAnimTime(t){
-  const A = anim; if (!A || !T) return;
-  const plat = {}; let cur = null;
-  for (const it of A.items){
-    const m = T.meshes[it.p.id]; if (!m) continue;
-    if (t >= it.t1){ m.cargo.position.set(it.p.x0, 0, 0); m.cargo.visible = true; continue; }
-    if (t < it.t0){ m.cargo.visible = false; continue; }
-    let tt = t - it.t0, s = null, k = 1;
-    for (const x of it.segs){ if (tt <= x.d){ s = x; k = tt / x.d; break; } tt -= x.d; }
-    if (!s){ s = it.segs[it.segs.length - 1]; k = 1; }
-    const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
-    m.cargo.position.set(it.p.x0 + s.a.x + (s.b.x - s.a.x) * e, s.a.y + (s.b.y - s.a.y) * e, s.a.z + (s.b.z - s.a.z) * e);
-    m.cargo.visible = !s.hide;
-    if (s.plat) plat[s.plat.id] = s.plat.h0 + (s.plat.h1 - s.plat.h0) * e;
-    cur = {it, s, k:e};
-  }
-  if (state.apron && T.gse) ['mdl','ldlF','ldlA'].forEach(id => { const o = T.gse[id]; if (!o || o.tr || !o.g.visible) return; const h = plat[id] != null ? plat[id] : GROUND + 0.95; o.setH(h); o.h = h; });
-  A.cur = cur; if (A.mode === 'chain') chainVisual(cur);
+  const F = T.filmPlan(mode, items, ghost), one = items.length === 1;
+  anim = {mode, F, items:F.items, T:F.f.T, t:0, dir:1, playing:true, follow:true, speed:mode === 'chain' ? (one ? 1 : 4) : 2, ghost, key:'', cur:null};
+  T.filmStart(F, 0, () => { state.apron = state.showMain = state.showLower = state.doors = true; state.phase = 'turn'; state.view = ''; if (state.hull === 'paint' || state.hull === 'off') state.hull = 'xray'; save(); renderViews(); renderToolbar(); renderTeamTab(); apply3D(); });
+  renderQuick(); animButtons(); renderCaption(); if (window.innerWidth < 1000){ const L = $('#legend'); L.hidden = true; $('#legendToggle').setAttribute('aria-expanded', 'false'); $('#legendToggle').classList.remove('on'); }
 }
 function animTick(dt){
   const A = anim; if (!A) return;
-  if (A.hold > 0){ A.hold -= dt; applyAnimTime(A.t); updateCaption(); return; }
-  if (A.playing){
-    A.t += dt * A.speed * A.dir;
-    if (A.t >= A.T){ A.t = A.T; A.playing = false; }
-    if (A.t <= 0){ A.t = 0; A.playing = false; }
+  if (T.film === A.F){
+    if (A.playing){ A.t += dt * A.speed * A.dir; if (A.t >= A.T){ A.t = A.T; A.playing = false; } if (A.t <= 0 && A.dir < 0){ A.t = 0; A.playing = false; } }
+    T.filmZeit(A.t); A.cur = T.jetzt();
   }
-  applyAnimTime(A.t); updateCaption();
+  updateCaption();
 }
-function stopAnim(){
-  if (!anim) return;
-  anim.items.forEach(it => { const m = T && T.meshes[it.p.id]; if (m) m.cargo.position.set(it.p.x0, 0, 0); });
-  anim = null;
-  if (state.apron && T && T.gse) ['mdl','ldlF','ldlA'].forEach(id => { const o = T.gse[id]; if (!o || o.tr) return; const P = GSE_POSES[id][state.phase]; if (P.h != null){ o.setH(P.h); o.h = P.h; } });
-  chainCleanup(); $('#caption').hidden = true; animButtons(); apply3D(); renderQuick();
-}
+function stopAnim(){ if (!anim) return; anim = null; if (T) T.filmStop(); $('#caption').hidden = true; animButtons(); apply3D(); renderQuick(); }
 function animButtons(){
-  const pb = $('#playBtn'), ub = $('#unloadBtn'), a = anim && anim.mode;
-  pb.classList.toggle('stop', a === 'load'); pb.textContent = a === 'load' ? 'Stopp' : 'Beladung abspielen';
-  ub.classList.toggle('stop', a === 'unload'); ub.textContent = a === 'unload' ? 'Stopp' : 'Entladung abspielen';
-  const cb = $('#chainBtn'); if (cb){ cb.classList.toggle('stop', a === 'chain'); cb.textContent = a === 'chain' ? 'Stopp' : 'Lager bis Flugzeug'; }
+  const a = anim && anim.mode; [['#playBtn','load','Beladung abspielen'],['#unloadBtn','unload','Entladung abspielen'],['#chainBtn','chain','Lager bis Flugzeug']].forEach(([s, m, t]) => { const b = $(s); b.classList.toggle('stop', a === m); b.textContent = a === m ? 'Stopp' : t; });
 }
-function capKey(){ const A = anim, c = A.cur; return [c ? A.items.indexOf(c.it) : -1, c ? c.s.k : '', A.playing, A.dir, A.speed, A.follow, A.hold > 0, A.t >= A.T, A.t <= 0].join('|'); }
+function capKey(){ const A = anim, c = A.cur; return [c ? c.i : -1, c ? c.k : '', A.playing, A.dir, A.speed, A.follow, A.t >= A.T, A.t <= 0].join('|'); }
 function updateCaption(){ if (!anim) return; if (capKey() !== anim.key) renderCaption(); else { const r = $('#cap-range'); if (r && document.activeElement !== r) r.value = Math.round(anim.t / anim.T * 1000); } }
 function renderCaption(){
   const c = $('#caption'), A = anim; if (!A){ c.hidden = true; return; }
-  c.hidden = false;
-  const cur = A.cur, tx = cur ? ((A.dir < 0 ? SEGTXT_UN : SEGTXT)[cur.s.k] || ['', '']) : null, idx = cur ? A.items.indexOf(cur.it) : -1;
+  c.hidden = false; const cur = A.cur, tx = cur ? segText(cur) : null, n = A.items.length;
   const title = A.mode === 'unload' ? 'Entladung' : A.mode === 'chain' ? 'Lager bis Flugzeug' : 'Beladung';
   let head, txt;
-  if (A.hold > 0){ head = 'Fahrzeuge fahren an'; txt = 'Loader und Dollies fahren an die Türen. Die Bühnen stellen sich auf die Höhe der Dollies.'; }
-  else if (cur){ head = `Schritt ${A.dir < 0 ? A.items.length - idx : idx + 1} von ${A.items.length} · ${esc(cur.it.p.label || cur.it.p.id)}`; txt = `<b>${tx[0]}.</b> ${tx[1]}` + chainExtra(cur); }
-  else if (A.t >= A.T){ head = 'Alles geladen'; txt = 'Alle ULDs stehen auf ihren Positionen und sind verriegelt. Jetzt den Ladestatus mit der LIR vergleichen.'; }
-  else if (A.t <= 0){ head = A.mode === 'unload' ? 'Alles entladen' : 'Bereit'; txt = A.mode === 'unload' ? 'Alle ULDs sind auf den Dollies. Die Positionen an der Tür kamen zuerst raus.' : 'Mit Start geht es los.'; }
+  if (A.t >= A.T){ head = A.mode === 'unload' ? 'Alles entladen' : 'Alles geladen'; txt = A.mode === 'unload' ? 'Alle ULDs sind auf den Dollies. Die Positionen an der Tür kamen zuerst raus.' : 'Alle ULDs stehen auf ihren Positionen und sind verriegelt. Jetzt den Ladestatus mit der LIR vergleichen.'; }
+  else if (cur){ const p = BYID[cur.it.id]; head = n > 1 ? `${cur.i + 1} von ${n} · ${esc((p && p.label) || cur.it.id)}` : `Position ${esc((p && p.label) || cur.it.id)}`; txt = `<b>${tx[0]}.</b> ${tx[1]}` + chainExtra(cur); }
+  else if (A.t <= 0){ head = 'Bereit'; txt = 'Mit Start geht es los.'; }
   else { head = 'Nächste ULD'; txt = 'Die nächste ULD kommt.'; }
-  c.innerHTML = `<div class="cap-top"><span class="cap-step">${title} · ${head}</span></div><p>${txt}${A.ghost ? ' Dein Plan ist leer, darum laufen graue Platzhalter.' : ''}</p>
+  c.innerHTML = `<div class="cap-top"><span class="cap-step">${title} · ${head}</span><button class="quick-x" data-cap="stop" aria-label="Film schließen">✕</button></div><p>${txt}${A.ghost ? ' Dein Plan ist leer, darum laufen graue Platzhalter.' : ''}</p>
   <div class="cap-ctrl">
-    <button class="gbtn" data-cap="start">Anfang</button>
+    <button class="gbtn" data-cap="start" aria-label="An den Anfang">❘${NBSP_BACK}</button>
     <button class="gbtn${A.playing && A.dir < 0 ? ' on' : ''}" data-cap="back" aria-label="Rückwärts abspielen">${NBSP_BACK}${NBSP_BACK}</button>
-    <button class="gbtn" data-cap="play" aria-label="${A.playing ? 'Pause' : 'Weiter'}">${A.playing ? '❚❚' : NBSP_PLAY}</button>
+    <button class="gbtn wide" data-cap="play" aria-label="${A.playing ? 'Pause' : 'Weiter'}">${A.playing ? '❚❚' : NBSP_PLAY}</button>
     <button class="gbtn${A.playing && A.dir > 0 ? ' on' : ''}" data-cap="fwd" aria-label="Vorwärts abspielen">${NBSP_PLAY}${NBSP_PLAY}</button>
-    <button class="gbtn" data-cap="end">Ende</button>
-    <button class="gbtn" data-cap="speed" aria-label="Tempo">×${A.speed}</button>${A.mode === 'chain' ? `<button class="gbtn${A.follow ? ' on' : ''}" data-cap="follow">Kamera folgt</button>` : ''}
+    <button class="gbtn" data-cap="end" aria-label="Ans Ende">${NBSP_PLAY}❘</button>
+    <button class="gbtn" data-cap="speed" aria-label="Tempo">×${A.speed}</button><button class="gbtn${A.follow ? ' on' : ''}" data-cap="follow" aria-pressed="${A.follow}">Kamera folgt</button>
     <input type="range" id="cap-range" min="0" max="1000" value="${Math.round(A.t / A.T * 1000)}" aria-label="Zeitleiste">
-    <button class="gbtn" data-cap="stop">Schließen</button>
   </div>`;
   A.key = capKey();
 }
-
-function loop(now){
-  requestAnimationFrame(loop);
-  if (!T) return;
-  const dt = Math.min(0.05, (now - (T.last || now)) / 1000); T.last = now;
-  let dirty = T.dirty; T.dirty = false;
-  if (T.tween){
-    const tw = T.tween; tw.k = Math.min(1, tw.k + dt / tw.dur); const e = tw.k < 0.5 ? 4 * tw.k ** 3 : 1 - Math.pow(-2 * tw.k + 2, 3) / 2;
-    T.camera.position.lerpVectors(tw.fp, tw.tp, e); T.controls.target.lerpVectors(tw.ft, tw.tt, e);
-    if (tw.k >= 1) T.tween = null; dirty = true;
-  }
-  if (anim){ animTick(dt); dirty = true; }
-  if (state.apron && T.workers && stepApron(dt, now / 1000)) dirty = true;
-  for (const d of T.doors){
-    const target = state.doors ? d.open : 0;
-    if (Math.abs(d.cur - target) > 0.001){ const s = Math.sign(target - d.cur) * Math.min(Math.abs(target - d.cur), dt * (reduced ? 99 : 1.6)); d.cur += s; d.grp.rotation.x = -d.side * d.cur; dirty = true; }
-  }
-  if (T.controls.update()) dirty = true;
-  if (dirty){ updateLabelScales(); T.renderer.render(T.scene, T.camera); }
-}
-const tmpV = typeof THREE !== 'undefined' ? new THREE.Vector3() : null;
-function updateLabelScales(){
-  const cp = T.camera.position;
-  for (const id in T.meshes){
-    const m = T.meshes[id]; const base = m.p.deck === 'main' ? 1 : (m.p.prof.indexOf('ld3') === 0 ? 0.6 : 0.78);
-    const h = Math.min(1.9, Math.max(0.5, cp.distanceTo(m.label.position) * 0.032)) * base; m.label.scale.set(h * 2, h, 1);
-  }
-  T.tags.forEach(s => { const h = Math.min(1.4, Math.max(0.45, cp.distanceTo(s.getWorldPosition(tmpV)) * 0.024)); s.scale.set(h * s.userData.aspect, h, 1); });
+function chainExtra(cur){
+  if (!anim || anim.mode !== 'chain') return ''; const it = cur.it, e = entry(it.id) || {}, k = cur.k, p = BYID[it.id];
+  if (k === 'build'){ const o = T.fracht.get(it.id), n = o && o.C ? o.C.n : 0; return n ? ` ${n} Stücke auf ${esc(e.uld || '')} für Position ${esc((p && p.label) || it.id)}.` : ''; }
+  if (k === 'gauge') return it.passt ? ' <b>Grün.</b> Die ULD liegt in der Kontur.' : ' <b>Rot.</b> Die ULD ragt über die Kontur und muss umgebaut werden. So fährt sie im echten Betrieb nicht raus.';
+  if (k === 'weigh') return ` Angezeigt ${e.kg ? kg(e.kg) : 0} kg brutto.`;
+  return '';
 }
 
 /* ---------- Vorfeld ---------- */
-const G = GROUND;
 const VEST = {orange:'#FF7A1A', green:'#7ED321', yellow:'#FFD60A', blue:'#3D8BFF', red:'#E53935', navy:'#1E2A44'};
-const SKIN = [0xf1c27d, 0xc68642, 0x8d5524, 0xe0ac69, 0xffdbac, 0xa86b3c, 0x6b4226];
 const TEAM = [
-  {id:'sup', name:'Sandra', short:'Aufsicht', role:'Vorfeld Aufsicht', en:'Ramp Supervisor', vest:VEST.orange, prop:'tablet',
+  {id:'sup', name:'Sandra', short:'Aufsicht', role:'Vorfeld Aufsicht', en:'Ramp Supervisor', vest:VEST.orange,
    where:'Vorne links. Hat alles im Blick.',
    tasks:['Plant die Abfertigung und verteilt die Aufgaben','Holt die LIR von Load Control und gibt sie ans Team','Spricht mit Kapitän und Load Control','Bringt NOTOC und Loadsheet zur Crew','Achtet auf Zeit und Sicherheit'],
    talks:'Load Control, Kapitän, Lademeister', safety:'Gibt das Flugzeug erst frei, wenn das rote Blinklicht aus ist und die Bremsklötze liegen.'},
-  {id:'lm', name:'Murat', short:'Lademeister', role:'Lademeister', en:'Loadmaster', vest:VEST.green, prop:'clip',
+  {id:'lm', name:'Murat', short:'Lademeister', role:'Lademeister', en:'Loadmaster', vest:VEST.green,
    where:'Auf der Bühne vom Hauptdeck Loader an der Tür',
    tasks:['Prüft jede ULD auf Kontur, Schaden und Anhänger','Sagt, welche ULD auf welche Position kommt','Prüft Gefahrgut und die Trennung','Kontrolliert, dass alle Riegel zu sind','Meldet Änderungen und unterschreibt die LIR'],
    talks:'Aufsicht, Loader Fahrer, Lader', safety:'Steht nie zwischen einer fahrenden ULD und der Wand.'},
@@ -1482,57 +1090,57 @@ const TEAM = [
    where:'Unten am Förderband',
    tasks:['Legt lose Stücke vom Dolly auf das Band','Zählt die Stücke und prüft die Anhänger','Achtet auf Gefahrgut Etiketten'],
    talks:'Lader im Bulk, Schlepperfahrer', safety:'Nie auf das laufende Band steigen.'},
-  {id:'tugL', name:'Ben', short:'Schlepper', role:'Schlepperfahrer links', en:'Tug Driver', vest:VEST.yellow, attach:'trainL', local:[-0.25,0.3,0], ry:0,
+  {id:'tugL', name:'Ben', short:'Schlepper', role:'Schlepperfahrer links', en:'Tug Driver', vest:VEST.yellow,
    where:'Im Schlepper mit den Dollies links',
    tasks:['Holt ULDs auf Dollies aus der Halle','Stellt die Dollies an den Hauptdeck Loader','Bringt leere Dollies zurück'],
    talks:'Loader Fahrer, Lademeister', safety:'Nur so viele Dollies wie erlaubt. Langsam an Flugzeug und Leuten.'},
-  {id:'tugR', name:'Olga', short:'Schlepper', role:'Schlepperfahrer rechts', en:'Tug Driver', vest:VEST.yellow, attach:'trainR', local:[0.25,0.3,0], ry:Math.PI,
+  {id:'tugR', name:'Olga', short:'Schlepper', role:'Schlepperfahrer rechts', en:'Tug Driver', vest:VEST.yellow,
    where:'Im Schlepper mit den Dollies rechts',
    tasks:['Bringt LD3, Paletten und lose Fracht für das Unterdeck','Stellt die Dollies an die Loader rechts und ans Band'],
    talks:'Loader Fahrer rechts, Lader am Band', safety:'Nur so viele Dollies wie erlaubt. Langsam an Flugzeug und Leuten.'},
-  {id:'marsh', name:'Sven', short:'Einweiser', role:'Einweiser', en:'Marshaller', vest:VEST.orange, prop:'paddles',
+  {id:'marsh', name:'Sven', short:'Einweiser', role:'Einweiser', en:'Marshaller', vest:VEST.orange,
    where:'Bei der Ankunft vor der Nase',
    tasks:['Winkt das Flugzeug mit Kellen auf die Position','Zeigt das Stopp Zeichen','Legt danach die Bremsklötze ans Bugrad','Stellt Pylonen auf'],
    talks:'Piloten, mit Handzeichen', safety:'Steht immer so, dass die Piloten ihn sehen.'},
-  {id:'tech', name:'Daniel', short:'Techniker', role:'Techniker', en:'Line Mechanic', vest:VEST.blue, prop:'headset',
+  {id:'tech', name:'Daniel', short:'Techniker', role:'Techniker', en:'Line Mechanic', vest:VEST.blue,
    where:'Vorne am Bodenstrom. Beim Abflug mit Headset am Bugrad.',
    tasks:['Schließt den Bodenstrom (GPU) an','Prüft Reifen, Lecks und Klappen','Spricht beim Pushback per Headset mit dem Cockpit'],
    talks:'Kapitän, Pushback Fahrer', safety:'Beim Pushback immer Sichtkontakt zum Schlepperfahrer.'},
-  {id:'fuel', name:'Tobias', short:'Betanker', role:'Betanker', en:'Fueler', vest:VEST.red, attach:'fuel', local:[-1.2,0,1.75], ry:-Math.PI / 2,
+  {id:'fuel', name:'Tobias', short:'Betanker', role:'Betanker', en:'Fueler', vest:VEST.red,
    where:'Am Tankwagen unter dem rechten Flügel',
    tasks:['Schließt den Schlauch unter dem Flügel an','Tankt die Menge, die die Crew bestellt','Gibt den Tankschein an die Crew'],
    talks:'Kapitän, Aufsicht', safety:'Kein Rauchen, kein Feuer. Der Fahrweg vom Tankwagen bleibt frei.'},
-  {id:'push', name:'Hakan', short:'Pushback', role:'Pushback Fahrer', en:'Pushback Driver', vest:VEST.yellow, attach:'push', local:[-1.6,0.55,0], ry:0,
+  {id:'push', name:'Hakan', short:'Pushback', role:'Pushback Fahrer', en:'Pushback Driver', vest:VEST.yellow,
    where:'Im großen Schlepper vor der Nase',
    tasks:['Hängt die Schleppstange ans Bugrad','Schiebt das Flugzeug nach Freigabe rückwärts','Hängt ab und fährt zur Seite'],
    talks:'Techniker mit Headset', safety:'Erst schieben, wenn Headset und Cockpit bereit sind.'},
-  {id:'wing', name:'Mia', short:'Flügel', role:'Flügelbeobachter', en:'Wing Walker', vest:VEST.yellow, prop:'wand',
+  {id:'wing', name:'Mia', short:'Flügel', role:'Flügelbeobachter', en:'Wing Walker', vest:VEST.yellow,
    where:'Beim Abflug an der Flügelspitze links',
    tasks:['Stellt bei der Abfertigung Pylonen auf','Läuft beim Pushback an der Flügelspitze mit','Gibt sofort Stopp, wenn etwas im Weg ist'],
    talks:'Pushback Fahrer, mit Handzeichen', safety:'Abstand zu den Triebwerken halten.'},
-  {id:'cpt', name:'Weber', short:'Kapitän', role:'Kapitän', en:'Captain', vest:VEST.navy, uniform:true, prop:'cap',
+  {id:'cpt', name:'Weber', short:'Kapitän', role:'Kapitän', en:'Captain', vest:VEST.navy, uniform:true,
    where:'Läuft einmal um das Flugzeug',
    tasks:['Macht den Außencheck rund um das Flugzeug','Bekommt NOTOC und Loadsheet und unterschreibt','Entscheidet am Ende, ob das Flugzeug fliegt'],
    talks:'Aufsicht, Techniker, Betanker', safety:'Muss genau wissen, welches Gefahrgut wo liegt.'},
-  {id:'bsup', name:'Carina', short:'Lagerleitung', role:'Lagerleitung Build Up', en:'Build Up Supervisor', vest:VEST.orange, prop:'tablet', wh:true,
+  {id:'bsup', name:'Carina', short:'Lagerleitung', role:'Lagerleitung Build Up', en:'Build Up Supervisor', vest:VEST.orange,
    where:'Im Lager', tasks:['Plant, welche ULD wann gebaut wird','Achtet auf die Cut Off Zeiten','Gibt fertige ULDs für das Vorfeld frei'],
    talks:'Load Control, Vorfeld Aufsicht', safety:'Wege für Stapler und Fußgänger trennen.'},
-  {id:'bld1', name:'Erik', short:'Palettenbau', role:'Palettenbauer', en:'Build Up Agent', vest:VEST.yellow, wh:true,
+  {id:'bld1', name:'Erik', short:'Palettenbau', role:'Palettenbauer', en:'Build Up Agent', vest:VEST.yellow,
    where:'Im Lager an den Baustationen', tasks:['Baut ULDs nach Plan auf','Stellt schwere Stücke nach unten und leichte nach oben','Legt Netz und Gurte an'],
    talks:'Lagerleitung, Kontrolle', safety:'Richtig heben. Nie unter eine angehobene Last.'},
-  {id:'bld2', name:'Fatma', short:'Palettenbau', role:'Palettenbauerin', en:'Build Up Agent', vest:VEST.yellow, wh:true,
+  {id:'bld2', name:'Fatma', short:'Palettenbau', role:'Palettenbauerin', en:'Build Up Agent', vest:VEST.yellow,
    where:'Im Lager an den Baustationen', tasks:['Baut ULDs nach Plan auf','Füllt AKE, AKH und Kühlcontainer','Prüft Etiketten und Stückzahl'],
    talks:'Lagerleitung, Kontrolle', safety:'Richtig heben. Nie unter eine angehobene Last.'},
-  {id:'chk', name:'Jana', short:'Kontrolle', role:'Kontrolle Waage und Kontur', en:'Build Up Check', vest:VEST.green, wh:true,
+  {id:'chk', name:'Jana', short:'Kontrolle', role:'Kontrolle Waage und Kontur', en:'Build Up Check', vest:VEST.green,
    where:'An Konturlehre und Waage', tasks:['Prüft jede ULD in der Konturlehre','Wiegt die ULD und meldet das Gewicht an Load Control','Schickt zu hohe ULDs zurück zum Umbau'],
    talks:'Load Control, Palettenbauer', safety:'Nie vor einer rollenden ULD stehen.'},
-  {id:'dgc', name:'Thomas', short:'Gefahrgut', role:'Gefahrgut Kontrolle', en:'DG Acceptance', vest:VEST.red, wh:true,
+  {id:'dgc', name:'Thomas', short:'Gefahrgut', role:'Gefahrgut Kontrolle', en:'DG Acceptance', vest:VEST.red,
    where:'Im Lager am Gefahrgut Bereich', tasks:['Prüft Gefahrgut Papiere und Etiketten','Kontrolliert die Trennung auf der ULD','Liefert die Angaben für die NOTOC'],
    talks:'Lagerleitung, Vorfeld Aufsicht', safety:'Beschädigtes Gefahrgut sofort absperren und melden.'},
-  {id:'fork', name:'Lukas', short:'Stapler', role:'Staplerfahrer', en:'Forklift Driver', vest:VEST.yellow, wh:true, attach:'fork', local:[-0.4,0.35,0], ry:0,
+  {id:'fork', name:'Lukas', short:'Stapler', role:'Staplerfahrer', en:'Forklift Driver', vest:VEST.yellow,
    where:'Im Lager mit dem Stapler', tasks:['Holt Stücke aus dem Regal','Bringt sie an die Baustation'],
    talks:'Palettenbauer', safety:'Langsam fahren, Blick in Fahrtrichtung, an Ecken hupen.'},
-  {id:'shut', name:'Yusuf', short:'Schlepper Lager', role:'Schlepperfahrer Lager', en:'Tug Driver Warehouse', vest:VEST.yellow, wh:true, attach:'shuttle', local:[3.65,0.3,0], ry:0,
+  {id:'shut', name:'Yusuf', short:'Schlepper Lager', role:'Schlepperfahrer Lager', en:'Tug Driver Warehouse', vest:VEST.yellow,
    where:'Zwischen Lager und Flugzeug', tasks:['Holt fertige ULDs an der Waage ab','Fährt sie übers Vorfeld zum Loader'],
    talks:'Kontrolle, Loader Fahrer', safety:'Nur auf Fahrwegen fahren. Abstand zu laufenden Triebwerken.'}
 ];
@@ -1544,43 +1152,6 @@ const PHASE_TXT = {
   turn:'Bodenstrom ist dran, Türen sind offen, die Loader stehen an den Türen. Jetzt wird entladen, betankt und beladen. Der Kapitän macht den Außencheck.',
   dep:'Türen zu, Loader weg. Der Pushback Schlepper hängt am Bugrad. Der Techniker spricht per Headset mit dem Cockpit. Der Flügelbeobachter passt an der Flügelspitze auf. Das rote Blinklicht ist wieder an.'
 };
-const GSE_POSES = {
-  mdl:{arr:{x:-3, z:34, h:G + 1.3}, turn:{x:10.1, z:5.3, h:MAIN_Y}, dep:{x:-3, z:34, h:G + 1.3}},
-  ldlF:{arr:{x:-4, z:-33, h:G + 1.0}, turn:{x:9.83, z:-4.2, h:LOW_Y}, dep:{x:-4, z:-33, h:G + 1.0}},
-  ldlA:{arr:{x:3, z:-33, h:G + 1.0}, turn:{x:33.2, z:-4.2, h:LOW_Y}, dep:{x:3, z:-33, h:G + 1.0}},
-  belt:{arr:{x:10, z:-34}, turn:{x:35.97, z:-5.6}, dep:{x:10, z:-34}},
-  trainL:{arr:{x:14, z:34}, turn:{x:22.5, z:14}, dep:{x:14, z:34, vis:false}},
-  trainR:{arr:{x:17, z:-35.5}, turn:{x:12, z:-14}, dep:{x:17, z:-35.5, vis:false}},
-  push:{arr:{x:-15, z:-11}, turn:{x:-15, z:-11}, dep:{x:-4.3, z:0}},
-  gpu:{arr:{x:-13, z:9}, turn:{x:1.6, z:-4.2}, dep:{x:-13, z:9}},
-  fuel:{arr:{x:42, z:-33}, turn:{x:27.5, z:-18.2}, dep:{x:42, z:-33, vis:false}},
-  stairs:{arr:{x:-9, z:30}, turn:{x:4.25, z:6.4}, dep:{x:-9, z:30}}
-};
-const WL = i => ({x:-2 + i * 2.6, z:29.6});
-const WR = i => ({x:-2 + i * 2.6, z:-29.6});
-const CPT_PATH = [[-1.5,3],[1,10.6],[7,11.3],[14,11.3],[22,11.3],[25,6.4],[30,23.2],[34,7],[44,4.4],[55,1.6],[55,-1.6],[44,-4.4],[40,-11.4],[33.5,-11.4],[32.5,-23],[31,-11.4],[25,-6.6],[23,-11.3],[14,-11.3],[6,-11.3],[1.6,-7.5],[-1.6,-3]];
-const W_POSES = {
-  sup:{arr:WL(0), turn:{x:-1, z:12.6, path:[[-1,12.6],[6,12.6]], speed:0.9}, dep:{x:-10, z:15, ry:0}},
-  lm:{arr:WL(1), turn:{x:11.3, z:4.3, y:MAIN_Y, ry:Math.PI / 2}, dep:WL(1)},
-  mdlOp:{arr:WL(2), turn:{x:9.0, z:7.1, y:MAIN_Y, ry:Math.PI / 2}, dep:WL(2)},
-  inMain:{arr:WL(3), turn:{x:9.5, z:3.25, y:MAIN_Y, ry:Math.PI / 2}, dep:WL(3)},
-  wing:{arr:WL(4), turn:{x:28.4, z:22.0, ry:Math.PI / 2}, dep:{x:30, z:24.4, ry:Math.PI, act:'wing'}},
-  ldlFOp:{arr:WR(0), turn:{x:9.0, z:-5.6, y:LOW_Y, ry:-Math.PI / 2}, dep:WR(0)},
-  ldlAOp:{arr:WR(1), turn:{x:34.0, z:-5.6, y:LOW_Y, ry:-Math.PI / 2}, dep:WR(1)},
-  bulkIn:{arr:WR(2), turn:{x:35.97, z:-2.75, y:-2.12, ry:-Math.PI / 2, act:'kneel'}, dep:WR(2)},
-  bulkOut:{arr:WR(3), turn:{x:36.2, z:-10.4, path:[[36.2,-10.4],[27.2,-12.4]], speed:1.1}, dep:WR(3)},
-  tech:{arr:WR(4), turn:{x:2.9, z:-2.7, ry:Math.PI * 0.75}, dep:{x:6.3, z:-1.8, ry:Math.PI, act:'headset'}},
-  marsh:{arr:{x:-15, z:0, ry:0, act:'marshal'}, turn:{x:3.7, z:1.3, ry:0}, dep:{x:-11, z:26}},
-  cpt:{arr:{x:4.3, z:9.4, vis:false}, turn:{x:-1.5, z:3, path:CPT_PATH, speed:1.4}, dep:{x:4.3, z:9.4, vis:false}}
-};
-(() => {
-  const same = P => ({arr:Object.assign({}, P), turn:Object.assign({}, P), dep:Object.assign({}, P)});
-  W_POSES.bsup = same({x:-41, z:55.6, path:[[-41,55.6],[-34,55.6]], speed:0.7});
-  W_POSES.bld1 = same({x:-51.8, z:52.4, path:[[-51.8,52.4],[-47.5,57.5],[-51.8,52.4]], speed:0.8});
-  W_POSES.bld2 = same({x:-48.2, z:47.6, path:[[-48.2,47.6],[-42.5,42.5],[-48.2,47.6]], speed:0.8});
-  W_POSES.chk = same({x:-30.3, z:52.6, ry:Math.PI / 2});
-  W_POSES.dgc = same({x:-36.5, z:44.2, ry:-Math.PI / 2});
-})();
 const TIMELINE = [
   ['Einwinken und parken',0,3,'arr','marsh'],
   ['Bremsklötze, Pylonen, rotes Licht aus',2,5,'arr','marsh'],
@@ -1598,352 +1169,15 @@ const TIMELINE = [
   ['Pushback',82,88,'dep','push']
 ];
 
-let AM = null, GEO = null;
-function initApronMats(){
-  AM = {
-    yellow:new THREE.MeshLambertMaterial({color:0xe2b100}), dark:new THREE.MeshLambertMaterial({color:0x2c3540}),
-    steel:new THREE.MeshLambertMaterial({color:0x7a8794}), white:new THREE.MeshLambertMaterial({color:0xdde3e8}),
-    tire:new THREE.MeshLambertMaterial({color:0x15191d}), glass:new THREE.MeshLambertMaterial({color:0x1d3346, emissive:0x0b1b2a}),
-    blue:new THREE.MeshLambertMaterial({color:0x2e6fb0}), fuelRed:new THREE.MeshLambertMaterial({color:0xb7231c}),
-    belt:new THREE.MeshLambertMaterial({color:0x1f2429}), orange:new THREE.MeshLambertMaterial({color:0xff6a1a, emissive:0x4a1a00}),
-    wand:new THREE.MeshBasicMaterial({color:0xffa040}), pants:new THREE.MeshLambertMaterial({color:0x27313c}),
-    jacket:new THREE.MeshLambertMaterial({color:0x2d3b4a}), navy:new THREE.MeshLambertMaterial({color:0x1b2540}),
-    refl:new THREE.MeshBasicMaterial({color:0xeaf2f7}), earRed:new THREE.MeshLambertMaterial({color:0xc62828}),
-    hit:new THREE.MeshBasicMaterial({visible:false}), ring:new THREE.MeshBasicMaterial({color:0xffd43b, depthTest:false, transparent:true}),
-    cone:new THREE.MeshLambertMaterial({color:0xff5a14, emissive:0x3a1200}), red:new THREE.MeshBasicMaterial({color:0xd32f2f}),
-    paint:new THREE.LineBasicMaterial({color:0xe6edf2, transparent:true, opacity:0.55}), cable:new THREE.LineBasicMaterial({color:0x101418})
-  };
-  GEO = {
-    leg:new THREE.BoxGeometry(0.17, 0.9, 0.17), shoe:new THREE.BoxGeometry(0.28, 0.1, 0.16), torso:new THREE.BoxGeometry(0.26, 0.64, 0.46),
-    stripe:new THREE.BoxGeometry(0.272, 0.05, 0.47), collar:new THREE.BoxGeometry(0.03, 0.16, 0.16), arm:new THREE.BoxGeometry(0.12, 0.6, 0.12),
-    hand:new THREE.SphereGeometry(0.06, 8, 6), head:new THREE.SphereGeometry(0.125, 14, 10), cap:new THREE.CylinderGeometry(0.135, 0.135, 0.08, 14),
-    visor:new THREE.BoxGeometry(0.12, 0.02, 0.2), ear:new THREE.CylinderGeometry(0.055, 0.055, 0.06, 10).rotateX(Math.PI / 2), band:new THREE.BoxGeometry(0.03, 0.03, 0.27),
-    tablet:new THREE.BoxGeometry(0.03, 0.26, 0.2), paddle:new THREE.CylinderGeometry(0.17, 0.17, 0.02, 16).rotateZ(Math.PI / 2), wand:new THREE.CylinderGeometry(0.025, 0.025, 0.5, 8),
-    hit:new THREE.BoxGeometry(0.8, 2.0, 0.8), ring:new THREE.TorusGeometry(0.55, 0.05, 8, 32)
-  };
-}
-function bx(parent, w, h, d, x, y, z, mat){ const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); parent.add(m); return m; }
-function wheelZ(parent, x, y, z, r, wd){ const g = new THREE.CylinderGeometry(r, r, wd || 0.3, 14); g.rotateX(Math.PI / 2); const m = new THREE.Mesh(g, AM.tire); m.position.set(x, y, z); parent.add(m); return m; }
-function wheelX(parent, x, y, z, r, wd){ const g = new THREE.CylinderGeometry(r, r, wd || 0.3, 14); g.rotateZ(Math.PI / 2); const m = new THREE.Mesh(g, AM.tire); m.position.set(x, y, z); parent.add(m); return m; }
-function cableLine(pts){ const c = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))); return new THREE.Line(new THREE.BufferGeometry().setFromPoints(c.getPoints(24)), AM.cable); }
-
-function buildScissorLoader(s, o){
-  // s = Seite nach außen (+1 links, -1 rechts). o = Maße.
-  const g = new THREE.Group();
-  bx(g, o.cw, 0.6, o.cd, 0, G + 0.72, s * o.cz, AM.dark);
-  [[-o.cw / 2 + 0.2, s * (o.cz - o.cd / 2 + 0.6)], [o.cw / 2 - 0.2, s * (o.cz - o.cd / 2 + 0.6)], [-o.cw / 2 + 0.2, s * (o.cz + o.cd / 2 - 0.6)], [o.cw / 2 - 0.2, s * (o.cz + o.cd / 2 - 0.6)]].forEach(([x,z]) => wheelX(g, x, G + 0.42, z, 0.42, 0.32));
-  bx(g, o.cabW, o.cabH, o.cabD, o.cabX || 0, G + 0.45 + o.cabH / 2, s * o.cabZ, AM.yellow);
-  bx(g, o.cabW * 0.85, o.cabH * 0.35, 0.04, o.cabX || 0, G + 0.45 + o.cabH * 0.7, s * (o.cabZ - o.cabD / 2 - 0.02), AM.glass);
-  const plat = new THREE.Group(); g.add(plat);
-  bx(plat, o.pw, 0.24, o.pd, 0, 0, 0, AM.yellow);
-  [-1, 1].forEach(sx => { bx(plat, 0.06, 0.06, o.pd, sx * (o.pw / 2 - 0.04), 0.95, 0, AM.yellow); [-1, 0, 1].forEach(k => bx(plat, 0.06, 0.95, 0.06, sx * (o.pw / 2 - 0.04), 0.48, k * (o.pd / 2 - 0.05), AM.yellow)); });
-  bx(plat, o.pw, 0.06, 0.06, 0, 0.95, s * (o.pd / 2 - 0.04), AM.yellow);
-  const rl = []; for (let x = -o.pw / 2 + 0.3; x < o.pw / 2; x += 0.45) rl.push(x, 0.125, -o.pd / 2 + 0.1, x, 0.125, o.pd / 2 - 0.1);
-  const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(rl, 3)); plat.add(new THREE.LineSegments(rg, new THREE.LineBasicMaterial({color:0x6b5a10})));
-  const sc = [];
-  [-o.pw / 2 + 0.5, o.pw / 2 - 0.5].forEach(x => [1, -1].forEach(sg => { const m = bx(g, 0.14, 1, 0.14, x, 0, 0, AM.steel); m.userData.sg = sg; sc.push(m); }));
-  g.userData.setH = h => {
-    plat.position.y = h - 0.12;
-    const y0 = G + 1.05, y1 = h - 0.3, dy = Math.max(0.05, y1 - y0), dz = o.pd * 0.7, L = Math.hypot(dy, dz);
-    sc.forEach(m => { m.scale.y = L; m.rotation.x = m.userData.sg * Math.atan2(dz, dy); m.position.y = (y0 + y1) / 2; m.position.z = 0; });
-  };
-  return g;
-}
-function buildBelt(){
-  const g = new THREE.Group();
-  bx(g, 1.9, 0.55, 6.6, 0, G + 0.65, 0, AM.dark);
-  [-2.4, 2.4].forEach(z => [-0.85, 0.85].forEach(x => wheelX(g, x, G + 0.38, z, 0.36, 0.28)));
-  const yIn = -1.95, yOut = G + 1.05, zIn = 3.4, zOut = -3.2, dy = yIn - yOut, dz = zIn - zOut, L = Math.hypot(dy, dz), ang = -Math.atan2(dy, dz);
-  const plank = bx(g, 0.85, 0.12, L, 0, (yIn + yOut) / 2, (zIn + zOut) / 2, AM.belt); plank.rotation.x = ang;
-  [-0.47, 0.47].forEach(x => { const r = bx(g, 0.06, 0.18, L, x, (yIn + yOut) / 2 + 0.12, (zIn + zOut) / 2, AM.yellow); r.rotation.x = ang; });
-  const strut = bx(g, 0.12, 2.0, 0.12, 0, G + 1.7, 0.6, AM.steel); strut.rotation.x = 0.35;
-  bx(g, 1.0, 1.1, 1.2, 1.2, G + 1.3, -2.3, AM.yellow);
-  for (let i = 0; i < 3; i++) bx(g, 0.5, 0.35, 0.45, 0, yOut + (yIn - yOut) * (0.25 + i * 0.25) + 0.25, zOut + dz * (0.25 + i * 0.25), new THREE.MeshLambertMaterial({color:[0xc9a77c, 0xb88f62, 0xd6b98c][i]}));
-  return g;
-}
-function buildTug(hx, mat){
-  const g = new THREE.Group();
-  bx(g, 2.3, 0.8, 1.45, 0, G + 0.75, 0, mat);
-  bx(g, 0.8, 0.45, 1.3, hx * 0.8, G + 1.35, 0, mat);
-  [[-0.55, -0.62], [-0.55, 0.62], [0.35, -0.62], [0.35, 0.62]].forEach(([x,z]) => bx(g, 0.05, 1.05, 0.05, -hx * 0.1 + x * hx * -1, G + 1.8, z, AM.dark));
-  bx(g, 1.3, 0.06, 1.45, -hx * 0.2, G + 2.33, 0, AM.dark);
-  [[-0.75, -0.72], [-0.75, 0.72], [0.75, -0.72], [0.75, 0.72]].forEach(([x,z]) => wheelZ(g, x, G + 0.38, z, 0.38, 0.3));
-  return g;
-}
-function buildDolly(hx){
-  const g = new THREE.Group();
-  bx(g, 3.3, 0.24, 2.6, 0, G + 0.62, 0, AM.steel);
-  [[-1.2, -1.15], [-1.2, 1.15], [1.2, -1.15], [1.2, 1.15]].forEach(([x,z]) => wheelZ(g, x, G + 0.24, z, 0.24, 0.18));
-  bx(g, 0.75, 0.06, 0.08, hx * 2.0, G + 0.5, 0, AM.dark);
-  return g;
-}
-const uldMat = hex => new THREE.MeshLambertMaterial({color:hex});
-function buildTrain(hx, kind){
-  const g = new THREE.Group();
-  const tug = buildTug(hx, AM.blue); g.add(tug);
-  for (let i = 1; i <= 3; i++){
-    const d = buildDolly(hx); d.position.x = -hx * 3.9 * i; g.add(d);
-    const top = G + 0.74;
-    if (kind === 'main'){
-      if (i === 1) bx(d, 3.1, 2.05, 2.2, 0, top + 1.03, 0, uldMat(0x4F86E8));
-      if (i === 2) bx(d, 3.1, 1.6, 2.2, 0, top + 0.8, 0, uldMat(0xF2B200));
-      if (i === 3) bx(d, 3.15, 0.1, 2.24, 0, top + 0.05, 0, AM.steel);
-    } else {
-      if (i === 1){ bx(d, 1.5, 1.6, 1.5, -0.78, top + 0.8, 0, uldMat(0x818CF8)); bx(d, 1.5, 1.6, 1.5, 0.78, top + 0.8, 0, uldMat(0x2BB673)); }
-      if (i === 2) bx(d, 3.1, 1.5, 2.2, 0, top + 0.75, 0, uldMat(0xF2B200));
-      if (i === 3){ [[-0.9,-0.6,0.7],[0.1,-0.5,0.55],[0.9,-0.6,0.6],[-0.8,0.6,0.5],[0.3,0.6,0.75],[-0.2,0.0,0.45]].forEach(([x,z,s], k) => bx(d, s, s * 0.8, s, x, top + s * 0.4 + (k === 5 ? 0.7 : 0), z, uldMat([0xc9a77c,0xb88f62,0xd6b98c][k % 3]))); }
-    }
-  }
-  return g;
-}
-function buildPushTug(){
-  const g = new THREE.Group();
-  bx(g, 4.6, 1.0, 2.7, 0, G + 0.8, 0, AM.white);
-  bx(g, 4.62, 0.18, 2.72, 0, G + 1.05, 0, AM.yellow);
-  bx(g, 1.1, 0.95, 1.5, -1.6, G + 1.78, 0, AM.white);
-  bx(g, 0.04, 0.5, 1.3, -1.04, G + 1.9, 0, AM.glass);
-  [[-1.5, -1.3], [-1.5, 1.3], [1.5, -1.3], [1.5, 1.3]].forEach(([x,z]) => wheelZ(g, x, G + 0.55, z, 0.55, 0.4));
-  const bar = bx(g, 7.0, 0.12, 0.14, 2.3 + 3.5, G + 0.5, 0, AM.yellow); g.userData.towbar = bar;
-  return g;
-}
-function buildGpu(){
-  const g = new THREE.Group();
-  bx(g, 2.2, 1.2, 1.3, 0, G + 0.95, 0, AM.white);
-  bx(g, 2.22, 0.15, 1.32, 0, G + 1.5, 0, AM.yellow);
-  [[-0.8, -0.65], [-0.8, 0.65], [0.8, -0.65], [0.8, 0.65]].forEach(([x,z]) => wheelZ(g, x, G + 0.3, z, 0.3, 0.2));
-  const c = cableLine([[0.6, G + 1.3, 0.62], [0.8, G + 0.08, 2.0], [0.95, -3.4, 3.3], [1.0, -2.55, 3.65]]); g.add(c); g.userData.cable = c;
-  return g;
-}
-function buildFuel(){
-  const g = new THREE.Group();
-  bx(g, 6.6, 0.5, 2.3, 0, G + 0.65, 0, AM.dark);
-  bx(g, 1.7, 1.7, 2.3, 2.45, G + 1.75, 0, AM.white);
-  bx(g, 0.04, 0.7, 2.0, 3.32, G + 2.1, 0, AM.glass);
-  bx(g, 4.2, 1.5, 2.3, -0.8, G + 1.65, 0, AM.fuelRed);
-  bx(g, 2.0, 0.06, 1.6, -1.6, G + 2.9, 0, AM.steel);
-  [-1, 1].forEach(sz => bx(g, 2.0, 0.05, 0.05, -1.6, G + 3.75, sz * 0.78, AM.yellow));
-  [[2.2, -1.15], [2.2, 1.15], [-1.4, -1.15], [-1.4, 1.15], [-2.5, -1.15], [-2.5, 1.15]].forEach(([x,z]) => wheelZ(g, x, G + 0.5, z, 0.5, 0.35));
-  const c = cableLine([[-1.8, G + 2.6, 1.0], [-1.3, G + 1.2, 2.6], [-0.8, -1.9, 4.4], [-0.5, -0.85, 5.2]]); g.add(c); g.userData.cable = c;
-  return g;
-}
-function buildStairs(){
-  const g = new THREE.Group();
-  bx(g, 2.0, 0.6, 5.0, 0, G + 0.62, 1.2, AM.dark);
-  [[-0.85, -0.8], [0.85, -0.8], [-0.85, 3.2], [0.85, 3.2]].forEach(([x,z]) => wheelX(g, x, G + 0.36, z, 0.36, 0.26));
-  bx(g, 1.3, 0.1, 1.2, 0, -0.32, -2.85, AM.steel);
-  const zt = -2.3, yt = -0.42, zb = 2.9, yb = G + 0.4, N = 12;
-  for (let i = 0; i < N; i++){ const t = i / (N - 1); bx(g, 1.15, 0.06, 0.34, 0, yt + (yb - yt) * t, zt + (zb - zt) * t, AM.white); }
-  const L = Math.hypot(zb - zt, yb - yt), ang = -Math.atan2(yb - yt, zb - zt) + Math.PI;
-  [-0.62, 0.62].forEach(x => { [0.0, 0.9].forEach(dy => { const r = bx(g, 0.06, 0.1, L, x, (yt + yb) / 2 + dy, (zt + zb) / 2, AM.yellow); r.rotation.x = Math.atan2(yt - yb, zb - zt); }); });
-  [-0.62, 0.62].forEach(x => bx(g, 0.05, 0.9, 0.05, x, -0.32 + 0.45, -3.4, AM.yellow));
-  return g;
-}
-
-function makePerson(def, idx){
-  const g = new THREE.Group(); const body = new THREE.Group(); g.add(body);
-  const skin = new THREE.MeshLambertMaterial({color:SKIN[idx % SKIN.length]});
-  const vestM = new THREE.MeshLambertMaterial({color:def.vest, emissive:new THREE.Color(def.vest), emissiveIntensity:def.uniform ? 0 : 0.22});
-  const pantsM = def.uniform ? AM.navy : AM.pants, jacketM = def.uniform ? AM.navy : AM.jacket;
-  const legs = [], arms = [];
-  [-0.11, 0.11].forEach(z => { const p = new THREE.Group(); p.position.set(0, 0.92, z); const l = new THREE.Mesh(GEO.leg, pantsM); l.position.y = -0.45; p.add(l); const s = new THREE.Mesh(GEO.shoe, AM.tire); s.position.set(0.05, -0.88, 0); p.add(s); body.add(p); legs.push(p); });
-  const torso = new THREE.Mesh(GEO.torso, def.uniform ? AM.navy : vestM); torso.position.y = 1.24; body.add(torso);
-  if (def.uniform){ const sh = new THREE.Mesh(GEO.collar, AM.white); sh.position.set(0.125, 1.46, 0); body.add(sh); }
-  else [1.1, 1.32].forEach(y => { const s = new THREE.Mesh(GEO.stripe, AM.refl); s.position.y = y; body.add(s); });
-  [-0.29, 0.29].forEach(z => { const p = new THREE.Group(); p.position.set(0, 1.5, z); const a = new THREE.Mesh(GEO.arm, jacketM); a.position.y = -0.3; p.add(a); const h = new THREE.Mesh(GEO.hand, skin); h.position.y = -0.63; p.add(h); body.add(p); arms.push(p); });
-  const head = new THREE.Mesh(GEO.head, skin); head.position.y = 1.7; body.add(head);
-  if (def.prop === 'cap'){ const c = new THREE.Mesh(GEO.cap, AM.navy); c.position.y = 1.8; body.add(c); const v = new THREE.Mesh(GEO.visor, AM.tire); v.position.set(0.11, 1.77, 0); body.add(v); }
-  else { [-0.13, 0.13].forEach(z => { const e = new THREE.Mesh(GEO.ear, def.prop === 'headset' ? AM.tire : AM.earRed); e.position.set(0, 1.7, z); body.add(e); }); const b = new THREE.Mesh(GEO.band, AM.tire); b.position.y = 1.84; body.add(b); }
-  if (def.prop === 'tablet' || def.prop === 'clip'){ const t = new THREE.Mesh(GEO.tablet, def.prop === 'clip' ? AM.white : AM.tire); t.position.set(0.08, -0.6, 0); arms[0].add(t); }
-  if (def.prop === 'paddles') arms.forEach(a => { const pd = new THREE.Mesh(GEO.paddle, AM.orange); pd.position.set(0, -0.82, 0); a.add(pd); });
-  if (def.prop === 'wand'){ const w = new THREE.Mesh(GEO.wand, AM.wand); w.position.set(0, -0.92, 0); arms[1].add(w); }
-  const hit = new THREE.Mesh(GEO.hit, AM.hit); hit.position.y = 1.0; hit.userData.wid = def.id; g.add(hit);
-  const ring = new THREE.Mesh(GEO.ring, AM.ring); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.05; ring.renderOrder = 25; ring.visible = false; g.add(ring);
-  const label = new THREE.Sprite(new THREE.SpriteMaterial({transparent:true, depthWrite:false})); label.position.y = 2.45; label.renderOrder = 11; g.add(label);
-  return {g, body, legs, arms, hit, ring, label, def, tr:null, pi:0, walk:0};
-}
-function workerTex(l1, l2, col){
-  const key = 'W|' + l1 + '|' + l2 + '|' + col; if (T.texCache.has(key)) return T.texCache.get(key);
-  const f1 = '700 50px "Barlow Condensed","Arial Narrow",sans-serif', f2 = '600 28px "IBM Plex Mono",monospace';
-  const cv = document.createElement('canvas'); let x = cv.getContext('2d');
-  x.font = f1; const w1 = x.measureText(l1).width; x.font = f2; const w2 = l2 ? x.measureText(l2).width : 0;
-  const W = Math.ceil(Math.max(w1, w2) + 52), H = l2 ? 104 : 70; cv.width = W; cv.height = H; x = cv.getContext('2d');
-  x.fillStyle = 'rgba(7,12,18,.84)'; x.beginPath(); const r = 14; x.moveTo(r, 0); x.arcTo(W, 0, W, H, r); x.arcTo(W, H, 0, H, r); x.arcTo(0, H, 0, 0, r); x.arcTo(0, 0, W, 0, r); x.closePath(); x.fill();
-  x.fillStyle = col; x.beginPath(); x.arc(22, l2 ? 34 : H / 2, 9, 0, Math.PI * 2); x.fill();
-  x.textBaseline = 'middle'; x.textAlign = 'left'; x.font = f1; x.fillStyle = '#fff'; x.fillText(l1, 38, l2 ? 35 : H / 2 + 2);
-  if (l2){ x.font = f2; x.fillStyle = '#b9c7d3'; x.fillText(l2, 38, 78); }
-  const tex = new THREE.CanvasTexture(cv); tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false; tex.userData = {aspect:W / H};
-  T.texCache.set(key, tex); return tex;
-}
-function concreteTex(){
-  const cv = document.createElement('canvas'); cv.width = cv.height = 256; const x = cv.getContext('2d');
-  x.fillStyle = '#3b444d'; x.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 1400; i++){ const v = 50 + Math.random() * 20; x.fillStyle = `rgba(${v},${v + 6},${v + 12},.35)`; x.fillRect(Math.random() * 256, Math.random() * 256, 2, 2); }
-  x.strokeStyle = 'rgba(18,22,26,.75)'; x.lineWidth = 2;
-  [0, 128].forEach(p => { x.beginPath(); x.moveTo(p, 0); x.lineTo(p, 256); x.stroke(); x.beginPath(); x.moveTo(0, p); x.lineTo(256, p); x.stroke(); });
-  const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(26, 18); return t;
-}
-function glowSprite(color, size){
-  const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d');
-  const gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, color); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv), blending:THREE.AdditiveBlending, depthWrite:false, transparent:true}));
-  s.scale.set(size, size, 1); return s;
-}
-function linesGeo(arr){ const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)); return g; }
-
-function buildApron(t){
-  initApronMats();
-  const A = new THREE.Group(); t.apronG = A; t.scene.add(A);
-  // Boden
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(260, 180), new THREE.MeshLambertMaterial({map:concreteTex()}));
-  ground.rotation.x = -Math.PI / 2; ground.position.set(25, G - 0.02, 0); A.add(ground);
-  // Rote Linie (ERA)
-  const era = (x0, z0, x1, z1) => { const w = Math.abs(x1 - x0) || 0.25, d = Math.abs(z1 - z0) || 0.25; const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), AM.red); m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, G + 0.012, (z0 + z1) / 2); A.add(m); };
-  t.eraG = new THREE.Group(); A.add(t.eraG); layoutEra(t);
-  // Abstellflächen und Fahrstraße
-  const pl = [];
-  const rect = (x0, z0, x1, z1) => pl.push(x0, G + 0.015, z0, x1, G + 0.015, z0, x1, G + 0.015, z0, x1, G + 0.015, z1, x1, G + 0.015, z1, x0, G + 0.015, z1, x0, G + 0.015, z1, x0, G + 0.015, z0);
-  rect(-6, 28, 30, 38); rect(-6, -28, 46, -38);
-  for (let z = -60; z < 60; z += 4){ pl.push(-21, G + 0.015, z, -21, G + 0.015, z + 2); }
-  [-17, -25].forEach(x => pl.push(x, G + 0.015, -60, x, G + 0.015, 60));
-  A.add(new THREE.LineSegments(linesGeo(pl), AM.paint));
-  // Lichtmasten
-  [[-22, 42], [52, -44], [52, 44]].forEach(([x,z]) => {
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.35, 24, 10), AM.steel); pole.position.set(x, G + 12, z); A.add(pole);
-    const head = bx(A, 2.6, 0.5, 1.2, x, G + 24, z, new THREE.MeshBasicMaterial({color:0xfff1c4}));
-    head.lookAt(25, G + 24, 0);
-    const gl = glowSprite('rgba(255,236,180,.9)', 9); gl.position.set(x, G + 24, z); A.add(gl);
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(16, 24, 32, 1, true), new THREE.MeshBasicMaterial({color:0xffe9b0, transparent:true, opacity:0.035, depthWrite:false, side:THREE.DoubleSide, blending:THREE.AdditiveBlending}));
-    cone.position.set(x + (25 - x) * 0.15, G + 12, z * 0.85); A.add(cone);
-  });
-  // Crew Tür Umriss
-  const cd = []; const cx0 = 3.7, cx1 = 4.7, cy0 = -0.25, cy1 = 1.55, zc = y => Math.sqrt(R * R - y * y) + 0.03;
-  for (let i = 0; i < 6; i++){ const ya = cy0 + (cy1 - cy0) * i / 6, yb = cy0 + (cy1 - cy0) * (i + 1) / 6; cd.push(cx0, ya, zc(ya), cx0, yb, zc(yb), cx1, ya, zc(ya), cx1, yb, zc(yb)); }
-  cd.push(cx0, cy0, zc(cy0), cx1, cy0, zc(cy0), cx0, cy1, zc(cy1), cx1, cy1, zc(cy1));
-  A.add(new THREE.LineSegments(linesGeo(cd), new THREE.LineBasicMaterial({color:0xaec3d4})));
-  // Fahrzeuge
-  t.gse = {};
-  const add = (id, g) => { A.add(g); t.gse[id] = {g, tr:null, h:null, setH:g.userData.setH}; };
-  add('mdl', buildScissorLoader(1, {cw:3.4, cd:6.6, cz:1.3, pw:3.9, pd:4.6, cabW:2.0, cabH:1.7, cabD:1.6, cabZ:1.6, cabX:-3.0}));
-  add('ldlF', buildScissorLoader(-1, {cw:2.8, cd:6.0, cz:1.7, pw:3.0, pd:4.2, cabW:1.5, cabH:1.5, cabD:1.3, cabZ:1.7, cabX:2.3}));
-  add('ldlA', buildScissorLoader(-1, {cw:2.8, cd:6.0, cz:1.7, pw:3.0, pd:4.2, cabW:1.5, cabH:1.5, cabD:1.3, cabZ:1.7, cabX:-2.3}));
-  add('belt', buildBelt());
-  add('trainL', buildTrain(1, 'main'));
-  add('trainR', buildTrain(-1, 'low'));
-  add('push', buildPushTug());
-  add('gpu', buildGpu());
-  add('fuel', buildFuel());
-  add('stairs', buildStairs());
-  buildWarehouse(t, A);
-  // Bremsklötze und Pylonen
-  t.chocks = new THREE.Group(); A.add(t.chocks);
-  [[4.35, 0], [5.65, 0], [24.0, 4.6], [26.8, 4.6], [24.0, -4.6], [26.8, -4.6]].forEach(([x,z]) => bx(t.chocks, 0.32, 0.26, 0.9, x, G + 0.13, z, AM.yellow));
-  t.cones = new THREE.Group(); A.add(t.cones);
-  [[30.2, 24], [30.2, -24], [13.4, 9.25], [13.4, -9.25], [57, 0], [53.8, 9.1], [53.8, -9.1]].forEach(([x,z]) => {
-    const c = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.75, 12), AM.cone); c.position.set(x, G + 0.38, z); t.cones.add(c);
-    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.16, 0.12, 12), AM.refl); b.position.set(x, G + 0.45, z); t.cones.add(b);
-  });
-  // Headset Kabel
-  t.headCable = cableLine([[6.25, G + 1.0, -1.65], [5.9, G + 0.1, -1.0], [5.1, G + 0.3, -0.3], [5.0, G + 1.4, -0.12]]); A.add(t.headCable);
-  // Blinklicht
-  t.beacons = [[22, R + 0.12], [24, -R - 0.12]].map(([x,y]) => { const b = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 8), new THREE.MeshBasicMaterial({color:0x5a1010})); b.position.set(x, y, 0); A.add(b); const gl = glowSprite('rgba(255,40,40,1)', 4.5); gl.position.copy(b.position); gl.visible = false; A.add(gl); return {b, gl}; });
-  // Personen
-  t.workers = TEAM.map((def, i) => {
-    const w = makePerson(def, i);
-    if (def.attach){ w.g.position.set(def.local[0], G + def.local[1], def.local[2]); w.g.rotation.y = def.ry; t.gse[def.attach].g.add(w.g); }
-    else A.add(w.g);
-    return w;
-  });
-  t.eraTag = makeTag('Rote Linie (ERA)', '#a3231b'); t.eraTag.position.set(-8, G + 0.9, 20); A.add(t.eraTag);
-  t.tags.push(t.eraTag);
-  setPhase(state.phase, true, true);
-}
-
-const ease = k => k * k * (3 - 2 * k);
-const defRy = P => (P.x < -6 && Math.abs(P.z) < 20) ? 0 : (P.z >= 0 ? Math.PI / 2 : -Math.PI / 2);
-function startGse(id, ph, instant){
-  const o = T.gse[id], P = GSE_POSES[id][ph], vis = P.vis !== false;
-  if (instant || (!o.g.visible && !vis)){ o.g.position.set(P.x, 0, P.z); if (o.setH && P.h != null){ o.setH(P.h); o.h = P.h; } o.g.visible = vis; o.tr = null; return; }
-  if (vis && !o.g.visible){ const A = GSE_POSES[id].arr; o.g.position.set(A.x, 0, A.z); if (o.setH && A.h != null){ o.setH(A.h); o.h = A.h; } o.g.visible = true; }
-  const d = Math.hypot(P.x - o.g.position.x, P.z - o.g.position.z);
-  if (d < 0.01 && (P.h == null || Math.abs(P.h - o.h) < 0.01)){ o.g.visible = vis; o.tr = null; return; }
-  o.tr = {fx:o.g.position.x, fz:o.g.position.z, fh:o.h, tx:P.x, tz:P.z, th:P.h, k:0, dur:Math.min(4.5, Math.max(1.6, d / 7)), vis};
-}
-function startWorker(w, ph, instant){
-  const P = W_POSES[w.def.id][ph], vis = P.vis !== false, ty = P.y != null ? P.y : G;
-  if (instant || (!w.g.visible && !vis)){ w.g.position.set(P.x, ty, P.z); w.g.visible = vis; w.tr = null; w.pi = P.path ? 1 : 0; w.g.rotation.y = P.ry != null ? P.ry : defRy(P); return; }
-  if (vis) w.g.visible = true;
-  const d = Math.hypot(P.x - w.g.position.x, P.z - w.g.position.z);
-  w.tr = {fx:w.g.position.x, fy:w.g.position.y, fz:w.g.position.z, tx:P.x, ty, tz:P.z, k:0, dur:Math.min(6, Math.max(1.2, d / 4.2)), vis};
-}
 function setPhase(ph, instant, quiet){
-  state.phase = ph; state.doors = ph === 'turn';
-  if (T && T.gse){ Object.keys(GSE_POSES).forEach(id => startGse(id, ph, instant)); T.workers.forEach(w => { if (!w.def.attach) startWorker(w, ph, instant); }); }
-  if (quiet) return;
+  state.phase = ph; state.doors = ph === 'turn'; if (T) T.setPhase(ph, instant); if (quiet) return;
   save(); renderToolbar(); renderTeamTab(); apply3D();
 }
-function stepWorker(w, dt, t){
-  if (w.def.attach) return;
-  const P = W_POSES[w.def.id][state.phase]; let moving = false, spd = 0;
-  if (w.tr){
-    const tr = w.tr; tr.k = Math.min(1, tr.k + dt / tr.dur);
-    w.g.position.set(tr.fx + (tr.tx - tr.fx) * tr.k, tr.fy + (tr.ty - tr.fy) * tr.k, tr.fz + (tr.tz - tr.fz) * tr.k);
-    const dx = tr.tx - tr.fx, dz = tr.tz - tr.fz, d = Math.hypot(dx, dz);
-    if (d > 0.3){ w.g.rotation.y = Math.atan2(-dz, dx); moving = true; spd = d / tr.dur; }
-    if (tr.k >= 1){ w.tr = null; w.g.visible = tr.vis; w.pi = P.path ? 1 % P.path.length : 0; if (P.ry != null) w.g.rotation.y = P.ry; else if (!P.path) w.g.rotation.y = defRy(P); }
-  } else if (P.path && w.g.visible){
-    const tg = P.path[w.pi], dx = tg[0] - w.g.position.x, dz = tg[1] - w.g.position.z, d = Math.hypot(dx, dz), sp = P.speed || 1.2;
-    if (d < 0.05) w.pi = (w.pi + 1) % P.path.length;
-    else { const st = Math.min(d, sp * dt); w.g.position.x += dx / d * st; w.g.position.z += dz / d * st; w.g.rotation.y = Math.atan2(-dz, dx); moving = true; spd = sp; }
-  }
-  if (moving){
-    w.walk += dt * (3 + spd * 2.4); const s = Math.sin(w.walk);
-    w.legs[0].rotation.z = s * 0.55; w.legs[1].rotation.z = -s * 0.55; w.arms[0].rotation.set(0, 0, -s * 0.45); w.arms[1].rotation.set(0, 0, s * 0.45);
-  } else {
-    w.legs[0].rotation.z = w.legs[1].rotation.z = 0;
-    if (P.act === 'marshal'){ const a = 2.45 + Math.sin(t * 4.2) * 0.35; w.arms[1].rotation.set(-a, 0, 0); w.arms[0].rotation.set(a, 0, 0); }
-    else if (P.act === 'wing'){ w.arms[1].rotation.set(-2.95, 0, 0); w.arms[0].rotation.set(0, 0, 0); }
-    else if (P.act === 'headset'){ w.arms[0].rotation.set(0, 0, 0); w.arms[1].rotation.set(-0.3, 0, 2.2); }
-    else { w.arms[0].rotation.set(0, 0, 0); w.arms[1].rotation.set(0, 0, 0); }
-  }
-  w.body.scale.y = (!w.tr && P.act === 'kneel') ? 0.68 : 1;
-}
-function stepApron(dt, t){
-  stepWarehouse(dt);
-  for (const id in T.gse){
-    const o = T.gse[id]; if (!o.tr) continue; const tr = o.tr; tr.k = Math.min(1, tr.k + dt / tr.dur); const e = ease(tr.k);
-    o.g.position.x = tr.fx + (tr.tx - tr.fx) * e; o.g.position.z = tr.fz + (tr.tz - tr.fz) * e;
-    if (o.setH && tr.th != null){ o.h = tr.fh + (tr.th - tr.fh) * e; o.setH(o.h); }
-    if (tr.k >= 1){ o.tr = null; o.g.visible = tr.vis; }
-  }
-  T.workers.forEach(w => stepWorker(w, dt, t));
-  const ph = state.phase;
-  T.gse.gpu.g.userData.cable.visible = ph === 'turn' && !T.gse.gpu.tr;
-  T.gse.fuel.g.userData.cable.visible = ph === 'turn' && !T.gse.fuel.tr;
-  T.gse.push.g.userData.towbar.visible = ph === 'dep' && !T.gse.push.tr;
-  const tech = T.workers.find(w => w.def.id === 'tech'); T.headCable.visible = ph === 'dep' && !tech.tr;
-  T.chocks.visible = T.cones.visible = ph === 'turn';
-  const on = ph !== 'turn' && (t % 1.1) < 0.16;
-  T.beacons.forEach(b => { b.gl.visible = on; b.b.material.color.set(on ? 0xff3030 : 0x5a1010); });
-  T.workers.forEach(w => { if (w.label.visible){ const d = T.camera.position.distanceTo(w.label.getWorldPosition(tmpV)); const h = Math.min(0.95, Math.max(0.3, d * 0.02)); const a = (w.label.material.map && w.label.material.map.userData.aspect) || 2.5; w.label.scale.set(h * a, h, 1); } });
-  return true;
-}
-function applyApron(){
-  if (!T || !T.apronG) return;
-  T.apronG.visible = state.apron; T.grid.visible = !state.apron;
-  T.workers.forEach(w => {
-    const nm = state.names[w.def.id];
-    w.label.material.map = workerTex(nm || w.def.name || w.def.short, w.def.short, w.def.vest); w.label.material.needsUpdate = true;
-    w.label.visible = state.labels; w.ring.visible = state.selWorker === w.def.id;
-  });
-  T.eraTag.visible = state.labels;
-}
-function workerVisible(w){ return state.apron && w.g.visible && (!w.def.attach || T.gse[w.def.attach].g.visible); }
+function applyApron(){ if (T) T.dirty = true; }
 function focusWorker(id){
-  if (!T || !T.workers) return; const w = T.workers.find(x => x.def.id === id); if (!w) return;
-  const p = w.g.getWorldPosition(new THREE.Vector3());
-  const off = new THREE.Vector3(-7, 5.5, p.z >= 0 ? 9 : -9);
-  T.tween = {fp:T.camera.position.clone(), ft:T.controls.target.clone(), tp:p.clone().add(off), tt:p.clone().add(new THREE.Vector3(0, 1, 0)), k:0, dur:reduced ? 0.01 : 0.9};
-  state.view = ''; renderViews();
+  if (!T) return; if (anim && anim.follow){ anim.follow = false; renderCaption(); }
+  if (state.hull === 'paint' && (id === 'inMain' || id === 'bulkIn')){ state.hull = 'xray'; save(); renderToolbar(); apply3D(); }
+  state.view = ''; renderViews(); T.focusWorker(id);
 }
 function selectWorker(id, focus){
   state.selWorker = id || null; if (id) state.selected = null;
@@ -2008,27 +1242,6 @@ function renderTeamTab(){
 /* ---------- Simulator Erweiterungen ---------- */
 const stTag = s => { const x = A300F.STATUS[s]; return x ? `<span class="st ${x.cls}">${x.label}</span>` : ''; };
 const WB_ARM = {oew:26.0, fuel:24.5};
-function liveryTex(){
-  const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 8; const x = cv.getContext('2d');
-  x.fillStyle = '#FFCC00'; x.fillRect(0, 0, 1024, 8); x.fillStyle = '#C8102E';
-  const band = (lo, hi) => { // sin(theta) zwischen lo und hi, untere Rumpfhälfte
-    const a = Math.asin(Math.min(1, -hi)), b = Math.asin(Math.min(1, -lo));
-    [[a, b], [Math.PI - b, Math.PI - a]].forEach(([p0, p1]) => { const u0 = (Math.PI + p0) / (2 * Math.PI), u1 = (Math.PI + p1) / (2 * Math.PI); x.fillRect(u0 * 1024, 0, Math.max(1, (u1 - u0) * 1024), 8); });
-  };
-  band(-1, -0.62); band(-0.42, -0.36); band(-0.53, -0.47);
-  const t = new THREE.CanvasTexture(cv); t.minFilter = THREE.LinearFilter; return t;
-}
-function buildLocks(){
-  if (!T) return;
-  [T.lockMain, T.lockLow].forEach(g => { if (g && g.parent) g.parent.remove(g); });
-  T.lockMain = new THREE.Group(); T.lockLow = new THREE.Group();
-  const mat = new THREE.MeshStandardMaterial({color:0xb3261e, roughness:0.6}), geo = new THREE.BoxGeometry(0.07, 0.06, 0.16);
-  POS.forEach(p => {
-    if (p.id === 'BULK') return; const g = p.deck === 'main' ? T.lockMain : T.lockLow;
-    [p.x0 + 0.02, p.x1 - 0.02].forEach(x => [p.z0 + 0.2, p.z1 - 0.2].forEach(z => { const m = new THREE.Mesh(geo, mat); m.position.set(x, p.y0 + 0.03, z); g.add(m); }));
-  });
-  T.posMain.add(T.lockMain); T.posLow.add(T.lockLow);
-}
 function uldSpecHtml(p, e){
   if (!e || !e.uld) return '';
   if (e.uld === 'BULK') return '<p class="lead" style="font-size:13.5px">Lose Fracht. Keine ULD, kein Eigengewicht.</p>';
@@ -2145,16 +1358,6 @@ function applyAircraftGlobals(){
   DOOR_TXT.main = AC.doors.main ? 'Hauptdeck Tür, ' + (AC.id === 'A300F' ? 'links vorne' : AC.doors.main.side) : 'keine Hauptdeck Tür';
 }
 const doorX = k => { const d = curAC().doors[k]; return d ? d.x0 + d.w / 2 : 0; };
-const mainSide = () => 1;
-function mapXZ(x, z){
-  const AC = curAC(); if (AC.id === 'A300F') return [x, z];
-  const nx = x <= 0 ? x : x <= 54.08 ? x * AC.L / 54.08 : x - 54.08 + AC.L;
-  const az = Math.abs(z), sg = z < 0 ? -1 : 1, hs = AC.span / 2; let nz;
-  if (az <= 2.82) nz = z * AC.R / 2.82;
-  else if (az <= 22.42) nz = sg * (AC.R + (az - 2.82) * (hs - AC.R) / (22.42 - 2.82));
-  else nz = sg * (hs + az - 22.42);
-  return [nx, nz];
-}
 function ensureFleetProf(){
   if (PROF.q6L) return;
   PROF.q6L = [[0.05,0],[2.488,0],[2.488,1.75],[1.55,2.438],[0.05,2.438]]; PROF.q6R = PROF.q6L.map(([z,h]) => [-z,h]);
@@ -2204,108 +1407,6 @@ function exampleFleetPlan(){
   });
   return plan;
 }
-function tailGeoP(x0, x1, Rr){
-  const segs = 22, rad = 48, L = x1 - x0, v = [], idx = [];
-  for (let i = 0; i <= segs; i++){ const tt = i / segs, x = x0 + tt * L, r = Rr * (1 - 0.88 * Math.pow(tt, 1.15)), cy = (Rr - r) * 0.82;
-    for (let j = 0; j <= rad; j++){ const a = j / rad * Math.PI * 2; v.push(x, cy + r * Math.cos(a), r * Math.sin(a)); } }
-  for (let i = 0; i < segs; i++) for (let j = 0; j < rad; j++){ const a = i * (rad + 1) + j, b = a + rad + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
-}
-function buildAircraftGeneric(t, AC){
-  const g = new THREE.Group(); g.position.y = AC.cy; t.hull = g; t.scene.add(g);
-  const M = {
-    bodyX:new THREE.MeshPhongMaterial({color:0xcfdbe6, transparent:true, opacity:0.10, side:THREE.DoubleSide, depthWrite:false, shininess:80, specular:0x445566}),
-    partX:new THREE.MeshPhongMaterial({color:0xb9c9d8, transparent:true, opacity:0.22, side:THREE.DoubleSide, depthWrite:false, shininess:40}),
-    bodyP:new THREE.MeshPhongMaterial({color:0xffcc00, shininess:35, side:THREE.DoubleSide}),
-    partP:new THREE.MeshPhongMaterial({color:0xc9d3dc, shininess:30, side:THREE.DoubleSide}),
-    dark:new THREE.MeshPhongMaterial({color:0x1b2530, shininess:60}),
-    finP:new THREE.MeshPhongMaterial({color:0xffcc00, shininess:35, side:THREE.DoubleSide}),
-    livery:new THREE.MeshPhongMaterial({map:liveryTex(), shininess:35, side:THREE.DoubleSide})
-  };
-  t.M = M; t.skin = []; t.cutPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0);
-  const add = (geo, kind) => { const m = new THREE.Mesh(geo, kind === 'body' ? M.bodyX : M.partX); m.userData.kind = kind; t.skin.push(m); g.add(m); return m; };
-  const Rr = AC.R, nl = AC.noseLen, ts = AC.tailStart, gy = GROUND - AC.cy;
-  const body = new THREE.CylinderGeometry(Rr, Rr, ts - nl, 64, 1, true); body.rotateZ(Math.PI / 2);
-  const bm = add(body, 'body'); bm.position.x = (nl + ts) / 2; bm.userData.livery = true;
-  const dr = 0.55 * Rr / 2.82;
-  const droop = geo => { const pa = geo.attributes.position; for (let i = 0; i < pa.count; i++){ const x = pa.getX(i), tt = -x / nl; pa.setY(i, pa.getY(i) - dr * tt * tt); } geo.computeVertexNormals(); };
-  const nose = new THREE.SphereGeometry(Rr, 48, 20, 0, Math.PI * 2, 0, Math.PI / 2); nose.rotateZ(Math.PI / 2); nose.scale(nl / Rr, 1, 1); droop(nose);
-  add(nose, 'body').position.x = nl;
-  const win = new THREE.SphereGeometry(Rr * 1.006, 24, 4, Math.PI - 0.8, 1.6, 0.98, 0.2); win.rotateZ(Math.PI / 2); win.scale(nl / Rr, 1, 1); droop(win);
-  const wm = new THREE.Mesh(win, M.dark); wm.position.x = nl; g.add(wm); t.windows = wm;
-  add(tailGeoP(ts, AC.L, Rr), 'body');
-  const rp = []; for (let x = nl + 1; x <= ts - 0.4; x += 1.6) for (let j = 0; j < 48; j++){ const a1 = j / 48 * Math.PI * 2, a2 = (j + 1) / 48 * Math.PI * 2; rp.push(x, Rr * Math.cos(a1), Rr * Math.sin(a1), x, Rr * Math.cos(a2), Rr * Math.sin(a2)); }
-  const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3));
-  t.rings = new THREE.LineSegments(rg, new THREE.LineBasicMaterial({color:0x9fb6c9, transparent:true, opacity:0.13})); g.add(t.rings);
-  const W = AC.wing, hs = AC.span / 2, E = AC.eng, S = AC.stab, F = AC.fin, Gr = AC.gear;
-  [1, -1].forEach(side => {
-    const pts = [[W.le, Rr * 0.7], [W.tipLe, hs], [W.tipLe + W.tipChord, hs], [W.le + W.chord * 0.92, Rr + (hs - Rr) * 0.33], [W.le + W.chord, Rr * 0.7]];
-    const geo = new THREE.ExtrudeGeometry(flatShape(pts.map(([x, z]) => [x, z * side])), {depth:0.12 + 0.28 * Rr / 2.82, bevelEnabled:false}); geo.rotateX(Math.PI / 2);
-    const m = add(geo, 'part'); m.position.y = W.y; m.rotation.x = -side * W.dih;
-    const nac = new THREE.CylinderGeometry(E.r, E.r * 0.85, E.len, 32, 1, false); nac.rotateZ(Math.PI / 2);
-    add(nac, 'part').position.set(E.x, E.y, side * E.z);
-    const intake = new THREE.Mesh(new THREE.CircleGeometry(E.r * 0.9, 28), M.dark); intake.rotation.y = -Math.PI / 2; intake.position.set(E.x - E.len / 2 - 0.02, E.y, side * E.z); g.add(intake);
-    const py = W.y + side * E.z * W.dih * 0 - 0.1;
-    add(new THREE.BoxGeometry(E.len * 0.7, Math.max(0.4, py - (E.y + E.r) + 0.5), 0.3), 'part').position.set(E.x + E.len * 0.25, (py + E.y + E.r) / 2, side * E.z);
-    const hsg = new THREE.ExtrudeGeometry(flatShape([[S.x0, 0.4], [S.tipLe, S.span], [S.tipLe + S.tipChord, S.span], [S.x0 + S.chord, 0.4]].map(([x, z]) => [x, z * side])), {depth:0.2, bevelEnabled:false}); hsg.rotateX(Math.PI / 2);
-    const hm = add(hsg, 'part'); hm.position.y = S.y; hm.rotation.x = -side * 0.06;
-    const zg = Gr.z * side, wr = Gr.wr, n = Gr.six ? 3 : 2;
-    add(new THREE.CylinderGeometry(0.17, 0.17, Math.max(0.5, W.y - gy - wr), 10), 'part').position.set(Gr.main, (W.y + gy + wr) / 2, zg);
-    for (let a = 0; a < n; a++) [-0.42, 0.42].forEach(dz => { const wg = new THREE.CylinderGeometry(wr, wr, 0.38, 18); wg.rotateX(Math.PI / 2); const w = new THREE.Mesh(wg, M.dark); w.position.set(Gr.main + (a - (n - 1) / 2) * wr * 2.3, gy + wr, zg + dz); g.add(w); });
-  });
-  const finTop = GROUND + AC.H - AC.cy;
-  const fin = new THREE.ExtrudeGeometry(flatShape([[F.x0, Rr * 0.95], [F.tipLe, finTop], [F.tipLe + F.tipChord, finTop], [AC.L - 0.5, Rr * 0.84]]), {depth:0.3, bevelEnabled:false}); fin.translate(0, 0, -0.15);
-  add(fin, 'part').userData.fin = true;
-  const nw = Gr.wr * 0.7;
-  add(new THREE.CylinderGeometry(0.12, 0.12, Math.max(0.5, -Rr * 0.7 - gy - nw), 10), 'part').position.set(Gr.nose, (-Rr * 0.7 + gy + nw) / 2, 0);
-  [-0.28, 0.28].forEach(dz => { const wg = new THREE.CylinderGeometry(nw, nw, 0.28, 16); wg.rotateX(Math.PI / 2); const w = new THREE.Mesh(wg, M.dark); w.position.set(Gr.nose, gy + nw, dz); g.add(w); });
-}
-function buildAircraftFor(t){ if (state.ac === 'A300F') buildAircraft(t); else buildAircraftGeneric(t, curAC()); }
-function buildDecksFor(t){
-  if (state.ac === 'A300F') return buildDecks(t);
-  const AC = curAC();
-  t.deckMain = new THREE.Group(); t.deckLow = new THREE.Group(); t.scene.add(t.deckMain, t.deckLow);
-  const floorMat = new THREE.MeshStandardMaterial({color:0x34495c, roughness:0.8, metalness:0.2, transparent:true, opacity:0.6, depthWrite:false, side:THREE.DoubleSide});
-  const railM = new THREE.MeshStandardMaterial({color:0x8a9aa8, metalness:0.6, roughness:0.4});
-  const ri = AC.R - 0.15, hw = y => Math.sqrt(Math.max(0.1, ri * ri - (y - AC.cy) * (y - AC.cy)));
-  const x0 = AC.noseLen + 0.3, x1 = AC.tailStart - 0.3;
-  if (AC.cargoMain){
-    const w = hw(MAIN_Y) * 2 - 0.1, f = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, 0.05, w), floorMat); f.position.set((x0 + x1) / 2, MAIN_Y - 0.03, 0); t.deckMain.add(f);
-    const lp = []; [-0.4, -0.15, 0.15, 0.4].forEach(fr => lp.push(x0, MAIN_Y + 0.01, fr * w, x1, MAIN_Y + 0.01, fr * w));
-    const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3)); t.deckMain.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({color:0x7d93a6, transparent:true, opacity:0.5})));
-    [-1, 1].forEach(sd => { const r = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, 0.08, 0.06), railM); r.position.set((x0 + x1) / 2, MAIN_Y + 0.04, sd * (w / 2 - 0.1)); t.deckMain.add(r); });
-    const d = AC.doors.main, bp = []; for (let x = d.x0; x <= d.x0 + d.w; x += 0.24) for (let z = -w / 2 + 0.2; z <= w / 2 - 0.2; z += 0.24) bp.push(x, MAIN_Y + 0.02, z);
-    const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(bp, 3)); t.deckMain.add(new THREE.Points(bg, new THREE.PointsMaterial({color:0xc4d4e2, size:0.07, transparent:true, opacity:0.7})));
-  }
-  t.tag9g = makeTag('9g Barriere', '#6b5a10'); t.tag9g.position.set(AC.barrier || AC.noseLen, MAIN_Y + 2.9, 0); t.deckMain.add(t.tag9g);
-  const lw = hw(LOW_Y + 0.05) * 2;
-  const holds = AC.id === 'B777F' ? [[8.6, 24.2], [33.8, 44.4], [44.4, 48.2]] : [[AC.fwdX - 0.2, AC.fwdX + AC.nF * 1.56 + 0.1], [AC.aftX - 0.2, AC.aftX + AC.nA * 1.56 + 2.9]];
-  holds.forEach(([a, b]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(b - a, 0.05, lw), floorMat); m.position.set((a + b) / 2, LOW_Y - 0.03, 0); t.deckLow.add(m);
-    [-1, 1].forEach(sd => { const r = new THREE.Mesh(new THREE.BoxGeometry(b - a, 0.07, 0.05), railM); r.position.set((a + b) / 2, LOW_Y + 0.035, sd * (lw / 2 - 0.08)); t.deckLow.add(r); }); });
-  const wb = AC.wingBox, wbm = new THREE.Mesh(new THREE.BoxGeometry(wb[1] - wb[0], 1.2, lw), new THREE.MeshBasicMaterial({color:0x6a7f92, transparent:true, opacity:0.10, depthWrite:false}));
-  wbm.position.set((wb[0] + wb[1]) / 2, LOW_Y + 0.65, 0); t.deckLow.add(wbm);
-  t.tagWing = makeTag('Flügelkasten', '#2c3b4a'); t.tagWing.position.set((wb[0] + wb[1]) / 2, LOW_Y + 0.8, 0); t.deckLow.add(t.tagWing);
-}
-function doorDefs(){
-  const AC = curAC(), D = AC.doors, out = [], yr = y => y - CY;
-  if (AC.id === 'A300F') return [
-    [8.3, 11.88, MAIN_Y, MAIN_Y + 2.57, 1, 1.85, 'Tür Hauptdeck', [10.1, -1.3, 4.0]],
-    [8.6, 11.05, LOW_Y, LOW_Y + 1.70, -1, 1.5, 'Tür vorne', [9.8, -3.3, -3.4]],
-    [32.0, 34.45, LOW_Y, LOW_Y + 1.68, -1, 1.5, 'Tür hinten', [33.2, -3.3, -3.4]],
-    [35.5, 36.45, -1.9, -1.26, -1, 1.5, 'Bulk Tür', [36.6, -4.25, -3.2]]];
-  if (D.main) out.push([D.main.x0, D.main.x0 + D.main.w, yr(MAIN_Y), yr(MAIN_Y) + D.main.h, 1, 1.85, 'Tür Hauptdeck', [doorX('main'), GROUND + 3.6, R + 1.2]]);
-  out.push([D.lfwd.x0, D.lfwd.x0 + D.lfwd.w, yr(LOW_Y), yr(LOW_Y) + D.lfwd.h, -1, 1.5, 'Tür vorne', [doorX('lfwd'), GROUND + 1.7, -(R + 0.6)]]);
-  out.push([D.laft.x0, D.laft.x0 + D.laft.w, yr(LOW_Y), yr(LOW_Y) + D.laft.h, -1, 1.5, 'Tür hinten', [doorX('laft'), GROUND + 1.7, -(R + 0.6)]]);
-  out.push([D.bulk.x0, D.bulk.x0 + D.bulk.w, yr(LOW_Y) + 0.15, yr(LOW_Y) + 0.15 + D.bulk.h, -1, 1.5, 'Bulk Tür', [doorX('bulk') + 1.0, GROUND + 0.9, -(R + 0.4)]]);
-  return out;
-}
-function rebuildAircraftScene(){
-  if (!T) return;
-  [T.hull, T.deckMain, T.deckLow, T.doorGroup, T.loaders].forEach(o => { if (o && o.parent) o.parent.remove(o); });
-  buildAircraftFor(T); buildDecksFor(T); buildDoors(T);
-  T.tags = [T.tag9g, T.tagWing, ...T.doors.map(d => d.tag), T.cgTag, T.eraTag].concat(T.whTags || []).filter(Boolean);
-  T.dirty = true;
-}
 function changeAircraft(id){
   if (!A300F.FLEET[id] || id === state.ac) return;
   if (anim) stopAnim();
@@ -2317,224 +1418,8 @@ function changeAircraft(id){
   else loadExample();
   state.wb.oew = curAC().oew.v; state.selected = null; state.selWorker = null;
   POS = buildPositions(); BYID = Object.fromEntries(POS.map(p => [p.id, p]));
-  if (T){ rebuildAircraftScene(); build3DPositions(); adaptPoses(); layoutApron(); setPhase(state.phase, true, true); }
+  if (T){ T.setAircraft(); T.setPositions(); setPhase(state.phase, true, true); }
   save(); renderAll(); renderSpec(); goView(state.apron ? 'apron' : 'iso');
-}
-let BASE_POSES = null;
-function adaptPoses(){
-  if (!BASE_POSES) BASE_POSES = {g:JSON.parse(JSON.stringify(GSE_POSES)), w:JSON.parse(JSON.stringify(W_POSES))};
-  Object.keys(BASE_POSES.g).forEach(k => { GSE_POSES[k] = JSON.parse(JSON.stringify(BASE_POSES.g[k])); });
-  Object.keys(BASE_POSES.w).forEach(k => { W_POSES[k] = JSON.parse(JSON.stringify(BASE_POSES.w[k])); });
-  const AC = curAC(); if (AC.id === 'A300F') return;
-  const m = P => { if (!P) return P; const q = Object.assign({}, P), r = mapXZ(P.x, P.z); q.x = r[0]; q.z = r[1]; if (P.path) q.path = P.path.map(([x, z]) => mapXZ(x, z)); return q; };
-  Object.keys(GSE_POSES).forEach(k => ['arr','turn','dep'].forEach(ph => { GSE_POSES[k][ph] = m(GSE_POSES[k][ph]); }));
-  Object.keys(W_POSES).forEach(k => { if (TEAM_BY[k] && TEAM_BY[k].wh) return; ['arr','turn','dep'].forEach(ph => { W_POSES[k][ph] = m(W_POSES[k][ph]); }); });
-  const tp = (k, o) => Object.assign(GSE_POSES[k].turn, o), wp = (k, o) => Object.assign(W_POSES[k].turn, o), s = mainSide();
-  if (AC.cargoMain){
-    const X = doorX('main'); tp('mdl', {x:X, z:s * (R + 2.48), h:MAIN_Y}); tp('trainL', {x:X + 12.4, z:s * (R + 11.18)});
-    wp('lm', {x:X + 1.2, z:s * (R + 1.48), y:MAIN_Y}); wp('mdlOp', {x:X - 1.1, z:s * (R + 4.28), y:MAIN_Y}); wp('inMain', {x:X - 0.6, z:s * (R + 0.43), y:MAIN_Y});
-  } else {
-    GSE_POSES.mdl.turn = Object.assign({}, GSE_POSES.mdl.arr); GSE_POSES.trainL.turn = Object.assign({}, GSE_POSES.trainL.arr);
-    ['lm','mdlOp','inMain'].forEach(k => { W_POSES[k].turn = Object.assign({}, W_POSES[k].arr); });
-  }
-  tp('ldlF', {x:doorX('lfwd'), z:-(R + 1.38), h:LOW_Y}); tp('ldlA', {x:doorX('laft'), z:-(R + 1.38), h:LOW_Y});
-  tp('belt', {x:doorX('bulk'), z:-(R + 2.78)}); tp('trainR', {x:doorX('lfwd') + 2.17, z:-(R + 11.18)});
-  wp('ldlFOp', {x:doorX('lfwd') - 0.83, z:-(R + 2.78), y:LOW_Y}); wp('ldlAOp', {x:doorX('laft') + 0.8, z:-(R + 2.78), y:LOW_Y});
-  wp('bulkIn', {x:doorX('bulk'), z:-(R + 0.07), y:LOW_Y - 0.02});
-}
-function layoutEra(t){
-  if (!t.eraG) return; t.eraG.clear();
-  const AC = curAC(), x1 = AC.L + 6, zz = AC.span / 2 + 3.6;
-  const strip = (x0, z0, xa, za) => { const w = Math.abs(xa - x0) || 0.25, d = Math.abs(za - z0) || 0.25; const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), AM.red); m.rotation.x = -Math.PI / 2; m.position.set((x0 + xa) / 2, G + 0.012, (z0 + za) / 2); t.eraG.add(m); };
-  strip(-8, -zz, x1, -zz); strip(-8, zz, x1, zz); strip(-8, -zz, -8, zz); strip(x1, -zz, x1, zz);
-}
-function layoutApron(){
-  if (!T || !T.apronG) return;
-  const AC = curAC(), hs = AC.span / 2, gx = AC.gear, E = AC.eng;
-  const ch = [[gx.nose - 0.65, 0], [gx.nose + 0.65, 0], [gx.main - 1.4, gx.z], [gx.main + 1.4, gx.z], [gx.main - 1.4, -gx.z], [gx.main + 1.4, -gx.z]];
-  T.chocks.children.forEach((m, i) => { if (ch[i]) m.position.set(ch[i][0], m.position.y, ch[i][1]); });
-  const stx = AC.stab.tipLe + 1.4, sts = AC.stab.span + 1;
-  const cp = [[AC.tipLe + 1.4, hs + 1.6], [AC.tipLe + 1.4, -(hs + 1.6)], [E.x - E.len / 2 - 1.6, E.z], [E.x - E.len / 2 - 1.6, -E.z], [AC.L + 3, 0], [stx, sts], [stx, -sts]];
-  T.cones.children.forEach((m, i) => { const c = cp[Math.floor(i / 2)]; if (c) m.position.set(c[0], m.position.y, c[1]); });
-  layoutEra(T);
-  T.beacons[0].b.position.set(AC.L * 0.41, CY + AC.R + 0.12, 0); T.beacons[1].b.position.set(AC.L * 0.44, CY - AC.R - 0.12, 0);
-  T.beacons.forEach(b => b.gl.position.copy(b.b.position));
-  const nx = gx.nose;
-  T.headCable.geometry.dispose();
-  T.headCable.geometry = new THREE.BufferGeometry().setFromPoints(new THREE.CatmullRomCurve3([[nx + 1.25, G + 1.0, -1.65], [nx + 0.9, G + 0.1, -1.0], [nx + 0.1, G + 0.3, -0.3], [nx, G + 1.4, -0.12]].map(p => new THREE.Vector3(...p))).getPoints(24));
-  T.eraTag.position.set(-8, G + 0.9, hs - 2);
-}
-
-/* Lager: Palettenbau, Konturlehre, Waage */
-const WH = {stations:[{x:-50, z:50}, {x:-44, z:50}, {x:-38, z:50}], gate:{x:-31.5, z:50}, scale:{x:-27, z:50}, exit:{x:-21, z:44}};
-function buildWarehouse(t, A){
-  const W = new THREE.Group(); t.wh = W; A.add(W);
-  const floor = new THREE.Mesh(new THREE.BoxGeometry(34, 0.1, 22), new THREE.MeshLambertMaterial({color:0x56606a})); floor.position.set(-45, G + 0.04, 50); W.add(floor);
-  const wallM = new THREE.MeshLambertMaterial({color:0x8fa0ae, transparent:true, opacity:0.3, side:THREE.DoubleSide, depthWrite:false});
-  [[-62, 50, 0.3, 22], [-45, 39, 34, 0.3], [-45, 61, 34, 0.3]].forEach(([x, z, w, d]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, 9, d), wallM); m.position.set(x, G + 4.5, z); W.add(m); });
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(34.4, 0.2, 22.4), new THREE.MeshLambertMaterial({color:0x6e7f8e, transparent:true, opacity:0.16, depthWrite:false})); roof.position.set(-45, G + 9, 50); W.add(roof);
-  for (let x = -58; x <= -32; x += 6.5){ const l = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.12, 0.4), new THREE.MeshBasicMaterial({color:0xfff3cf})); l.position.set(x, G + 8.7, 50); W.add(l); }
-  const rackM = new THREE.MeshLambertMaterial({color:0x2e6fb0}), boxM = [0xc9a77c, 0xb88f62, 0xd6b98c].map(c => new THREE.MeshLambertMaterial({color:c}));
-  for (let i = 0; i < 4; i++){
-    const x = -58 + i * 5.2;
-    [-0.9, 0.9].forEach(dz => { [x, x + 4.8].forEach(px => { const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, 6, 0.12), rackM); post.position.set(px, G + 3, 59 + dz); W.add(post); }); });
-    for (let lv = 0; lv < 3; lv++){
-      const sh = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.1, 1.9), rackM); sh.position.set(x + 2.4, G + 0.3 + lv * 2, 59); W.add(sh);
-      for (let b = 0; b < 3; b++){ const hb = 1.0 + (b % 2) * 0.3, bxm = new THREE.Mesh(new THREE.BoxGeometry(1.2, hb, 1.0), boxM[(i + lv + b) % 3]); bxm.position.set(x + 0.8 + b * 1.6, G + 0.35 + lv * 2 + hb / 2, 59); W.add(bxm); }
-    }
-  }
-  WH.stations.forEach(st => {
-    const bed = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.5, 3.4), new THREE.MeshLambertMaterial({color:0x2c3540})); bed.position.set(st.x, G + 0.27, st.z); W.add(bed);
-    const lp = []; for (let z = -1.5; z <= 1.5; z += 0.3) lp.push(st.x - 1.7, G + 0.53, st.z + z, st.x + 1.7, G + 0.53, st.z + z);
-    const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3)); W.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({color:0x7d93a6})));
-  });
-  t.gateM = new THREE.MeshLambertMaterial({color:0xe2b100, emissive:0x222200});
-  const gx = WH.gate.x, gz = WH.gate.z, gw = 3.8, gh = 3.4;
-  [-1, 1].forEach(sd => { const p = new THREE.Mesh(new THREE.BoxGeometry(0.2, gh, 0.2), t.gateM); p.position.set(gx, G + gh / 2, gz + sd * gw / 2); W.add(p);
-    const sl = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.3, 0.14), t.gateM); sl.position.set(gx, G + gh - 0.45, gz + sd * (gw / 2 - 0.45)); sl.rotation.x = sd * 0.8; W.add(sl); });
-  const beam = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, gw + 0.2), t.gateM); beam.position.set(gx, G + gh, gz); W.add(beam);
-  const sc = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.3, 3.4), new THREE.MeshLambertMaterial({color:0x7a8794})); sc.position.set(WH.scale.x, G + 0.15, WH.scale.z); W.add(sc);
-  const post = new THREE.Mesh(new THREE.BoxGeometry(0.15, 2.2, 0.15), AM.steel); post.position.set(WH.scale.x, G + 1.1, WH.scale.z - 2.2); W.add(post);
-  t.scaleCv = document.createElement('canvas'); t.scaleCv.width = 256; t.scaleCv.height = 96; t.scaleTex = new THREE.CanvasTexture(t.scaleCv);
-  const disp = new THREE.Sprite(new THREE.SpriteMaterial({map:t.scaleTex, depthWrite:false})); disp.scale.set(2.4, 0.9, 1); disp.position.set(WH.scale.x, G + 2.7, WH.scale.z - 2.2); W.add(disp);
-  drawScale('0 kg');
-  const tg1 = makeTag('Lager und Palettenbau', '#2c3b4a'); tg1.position.set(-45, G + 10, 50); W.add(tg1);
-  const tg2 = makeTag('Konturlehre', '#6b5a10'); tg2.position.set(gx, G + gh + 0.9, gz); W.add(tg2);
-  const tg3 = makeTag('Waage', '#2c3b4a'); tg3.position.set(WH.scale.x, G + 3.6, WH.scale.z - 2.2); W.add(tg3);
-  t.whTags = [tg1, tg2, tg3]; t.tags.push(...t.whTags);
-  const fork = new THREE.Group(), fb = new THREE.MeshLambertMaterial({color:0xe2b100});
-  bx(fork, 2.0, 1.0, 1.1, 0, G + 0.75, 0, fb); bx(fork, 0.12, 2.6, 0.9, 1.05, G + 1.5, 0, AM.dark);
-  [-0.3, 0.3].forEach(dz => bx(fork, 1.1, 0.06, 0.12, 1.65, G + 0.25, dz, AM.steel));
-  bx(fork, 0.9, 0.06, 1.0, -0.2, G + 2.2, 0, AM.dark);
-  [[-0.7, -0.5], [-0.7, 0.5], [0.6, -0.5], [0.6, 0.5]].forEach(([x, z]) => wheelZ(fork, x, G + 0.3, z, 0.3, 0.2));
-  bx(fork, 1.0, 0.8, 1.0, 1.65, G + 0.7, 0, boxM[0]);
-  fork.position.set(-56, 0, 42.5); W.add(fork);
-  t.gse.fork = {g:fork, tr:null, h:null, path:[[-56, 42.5], [-56, 56.5], [-34, 56.5], [-34, 42.5]], pi:1};
-  const shg = new THREE.Group(), tug = buildTug(1, AM.blue); tug.position.x = 3.9; shg.add(tug); shg.add(buildDolly(1));
-  shg.visible = false; A.add(shg); t.gse.shuttle = {g:shg, tr:null, h:null};
-  t.bv = new THREE.Group(); t.bv.visible = false; A.add(t.bv);
-}
-function drawScale(txt){
-  if (!T || !T.scaleCv) return; const x = T.scaleCv.getContext('2d');
-  x.fillStyle = '#0b1118'; x.fillRect(0, 0, 256, 96); x.fillStyle = '#39ff8a'; x.font = '700 48px "IBM Plex Mono",monospace'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, 128, 50); T.scaleTex.needsUpdate = true;
-}
-function stepWarehouse(dt){
-  const f = T.gse && T.gse.fork; if (!f) return;
-  const tg = f.path[f.pi], g = f.g, dx = tg[0] - g.position.x, dz = tg[1] - g.position.z, d = Math.hypot(dx, dz);
-  if (d < 0.05) f.pi = (f.pi + 1) % f.path.length;
-  else { const st = Math.min(d, 2.2 * dt); g.position.x += dx / d * st; g.position.z += dz / d * st; g.rotation.y = Math.atan2(-dz, dx); }
-}
-
-/* Kette Lager bis Flugzeug */
-const chainCache = {};
-function chainPieces(p){
-  const e = entry(p.id) || {cat:'gen', uld:p.uld[0]};
-  const key = p.id + '|' + state.ac + '|' + (e.build ? 'b' + e.build.pieces.length + e.build.contour : 'p') + '|' + e.uld + '|' + e.cat;
-  if (chainCache[key]) return chainCache[key];
-  const out = [], col = c => (CATS[c] || CATS.gen).color;
-  let C = A300F.CONTOURS[A300F.contourFor(p, e.uld)];
-  if (e.build && e.build.pieces && A300F.CONTOURS[e.build.contour]){
-    C = A300F.CONTOURS[e.build.contour];
-    e.build.pieces.forEach(q => { if (q.unplaced) return; const f = A300F.rules.footprint(q);
-      out.push({x:(q.x + f.L / 2) / 100 - C.len / 200, z:(q.z + f.W / 2) / 100 - C.wid / 200, y:(q.y + q.h / 2) / 100, w:f.L / 100, d:f.W / 100, h:q.h / 100, c:col(q.cat)}); });
-  } else if (C){
-    const bl = 60, bw = 50, bh = 45, lim = C.hMax * 0.86;
-    for (let y = 0; y + bh <= lim && out.length < 60; y += bh)
-      for (let x = 2; x + bl <= C.len - 2 && out.length < 60; x += bl + 2)
-        for (let z = 2; z + bw <= C.wid - 2 && out.length < 60; z += bw + 2){
-          if (A300F.rules.contourFit(C.poly, z, z + bw, y, y + bh)) continue;
-          out.push({x:(x + bl / 2) / 100 - C.len / 200, z:(z + bw / 2) / 100 - C.wid / 200, y:(y + bh / 2) / 100, w:bl / 100, d:bw / 100, h:bh / 100, c:col(e.cat)});
-        }
-  } else {
-    for (let k = 0; k < 14; k++) out.push({x:((k % 5) - 2) * 0.55, z:((Math.floor(k / 5) % 3) - 1) * 0.5, y:0.2, w:0.5, d:0.45, h:0.4, c:col(e.cat)});
-  }
-  out.sort((a, b) => a.y - b.y);
-  out.C = C; out.ok = !(e.build && A300F.rules.checkBuild(e.build).list.some(m => m.lvl === 'bad'));
-  chainCache[key] = out; return out;
-}
-function dollyPoint(p){
-  if (p.id === 'BULK') return [doorX('bulk'), -(R + 6.18)];
-  if (p.comp === 'main') return [doorX('main'), mainSide() * (R + 11.18)];
-  return [p.comp === 'lfwd' ? doorX('lfwd') + 6.07 : doorX('laft') - 9.5, -(R + 11.18)];
-}
-function driveRoute(p){
-  const D = dollyPoint(p), pts = [[WH.exit.x, WH.exit.z]];
-  if (D[1] < 0){ pts.push([-21, -(R + 17)]); pts.push([D[0] - 6, -(R + 17)]); }
-  else pts.push([D[0] - 6, R + 17]);
-  pts.push(D); return pts;
-}
-function chainSegments(p, i){
-  const xc = p.x0 + p.len / 2, zc = (p.z0 + p.z1) / 2, S = [];
-  const O = (x, y, z) => ({x:x - xc, y:y - p.y0, z:z - zc});
-  const add = (k, a, b, d, ex) => S.push(Object.assign({k, a, b, d, plat:null}, ex || {}));
-  const st = WH.stations[i % 3], yb = GROUND + 0.55, A0 = O(st.x, yb, st.z), n = chainPieces(p).length;
-  add('build', A0, A0, Math.min(7, 2.5 + n * 0.12), {hide:true, st});
-  add('net', A0, A0, 1.2, {hide:true, st});
-  const gate = O(WH.gate.x, yb, WH.gate.z), scl = O(WH.scale.x, GROUND + 0.3, WH.scale.z);
-  add('gauge', A0, gate, 1.8); add('weigh', gate, scl, 1.4);
-  const dTop = GROUND + 0.86; let prev = scl;
-  driveRoute(p).forEach(([x, z]) => { const b = O(x, dTop, z); add('drive', prev, b, Math.max(0.6, Math.hypot(b.x - prev.x, b.z - prev.z) / 8)); prev = b; });
-  animSegments(p).forEach(s => S.push(s));
-  return S;
-}
-function netLines(pcs){
-  let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, h = 0;
-  pcs.forEach(q => { x0 = Math.min(x0, q.x - q.w / 2); x1 = Math.max(x1, q.x + q.w / 2); z0 = Math.min(z0, q.z - q.d / 2); z1 = Math.max(z1, q.z + q.d / 2); h = Math.max(h, q.y + q.h / 2); });
-  const pts = [], st = 0.3, y0 = 0.03, y1 = h + 0.05;
-  if (x1 > x0) {
-    for (let x = x0; x <= x1 + 1e-6; x += st) pts.push(x, y1, z0, x, y1, z1, x, y0, z0, x, y1, z0, x, y0, z1, x, y1, z1);
-    for (let z = z0; z <= z1 + 1e-6; z += st) pts.push(x0, y1, z, x1, y1, z, x0, y0, z, x0, y1, z, x1, y0, z, x1, y1, z);
-    for (let y = y0; y <= y1 + 1e-6; y += st) pts.push(x0, y, z0, x1, y, z0, x0, y, z1, x1, y, z1, x0, y, z0, x0, y, z1, x1, y, z0, x1, y, z1);
-  }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-  return new THREE.LineSegments(g, new THREE.LineBasicMaterial({color:0x10241a}));
-}
-let bvKey = null;
-function chainVisual(cur){
-  if (!T || !T.bv) return;
-  const sh = T.gse.shuttle, bv = T.bv, k = cur ? cur.s.k : null;
-  if (k === 'build' || k === 'net'){
-    const p = cur.it.p, pcs = chainPieces(p);
-    if (bvKey !== p.id){
-      bvKey = p.id; bv.clear();
-      const C = pcs.C, L = C ? C.len / 100 : 2.6, Wd = C ? C.wid / 100 : 1.6;
-      const plate = new THREE.Mesh(new THREE.BoxGeometry(L, 0.03, Wd), new THREE.MeshStandardMaterial({color:0xb7c2cc, metalness:0.5, roughness:0.4})); plate.position.y = 0.015; bv.add(plate);
-      if (C && C.container){ const hh = Math.max(...C.outer.map(q => q[1])) / 100; const box = new THREE.Mesh(new THREE.BoxGeometry(L + 0.06, hh, Wd + 0.06), new THREE.MeshBasicMaterial({color:0x9fb0bf, transparent:true, opacity:0.14, depthWrite:false})); box.position.y = hh / 2; bv.add(box); }
-      pcs.forEach(q => { const m = new THREE.Mesh(new THREE.BoxGeometry(Math.max(0.05, q.w - 0.01), Math.max(0.05, q.h - 0.01), Math.max(0.05, q.d - 0.01)), new THREE.MeshStandardMaterial({color:q.c, roughness:0.75})); m.position.set(q.x, q.y + 0.03, q.z); m.userData.piece = true; bv.add(m); });
-      const net = netLines(pcs); net.userData.net = true; bv.add(net);
-      bv.position.set(cur.s.st.x, GROUND + 0.55, cur.s.st.z);
-    }
-    bv.visible = true;
-    const pieces = bv.children.filter(c => c.userData.piece), show = k === 'net' ? pieces.length : Math.ceil(cur.k * pieces.length);
-    pieces.forEach((m, i) => { m.visible = i < show; });
-    bv.children.forEach(c => { if (c.userData.net) c.visible = k === 'net'; });
-  } else bv.visible = false;
-  if (T.gateM) T.gateM.color.set(k === 'gauge' ? (chainPieces(cur.it.p).ok ? 0x2bb673 : 0xe23b3b) : 0xe2b100);
-  if (k === 'weigh'){ const e = entry(cur.it.p.id); drawScale((e && e.kg ? kg(e.kg) : '0') + ' kg'); }
-  if (k === 'drive' || k === 'dolly'){
-    const p = cur.it.p, m = T.meshes[p.id], cx = m.cargo.position.x + p.len / 2, cz = (p.z0 + p.z1) / 2 + m.cargo.position.z;
-    sh.g.visible = true; sh.g.position.set(cx, 0, cz);
-    if (k === 'drive'){ const dx = cur.s.b.x - cur.s.a.x, dz = cur.s.b.z - cur.s.a.z; if (Math.hypot(dx, dz) > 0.1) sh.g.rotation.y = Math.atan2(-dz, dx); }
-  } else if (k !== 'take') sh.g.visible = false;
-  if (anim && anim.follow && cur){
-    const p = cur.it.p, m = T.meshes[p.id], cx = m.cargo.position.x + p.len / 2, cz = (p.z0 + p.z1) / 2 + m.cargo.position.z, cyy = p.y0 + m.cargo.position.y + 1;
-    const tgt = new THREE.Vector3(cx, cyy, cz), off = new THREE.Vector3(-11, 9, cz >= -2 ? 16 : -16);
-    T.controls.target.lerp(tgt, 0.07); T.camera.position.lerp(tgt.clone().add(off), 0.05); T.dirty = true;
-  }
-}
-function chainExtra(cur){
-  if (!anim || anim.mode !== 'chain' || !cur) return '';
-  const e = entry(cur.it.p.id) || {}, k = cur.s.k;
-  if (k === 'build') return ` ${chainPieces(cur.it.p).length} Stücke auf ${esc(e.uld || '')} für Position ${esc(cur.it.p.label || cur.it.p.id)}.`;
-  if (k === 'gauge') return chainPieces(cur.it.p).ok ? ' <b>Grün.</b> Die ULD liegt in der Kontur.' : ' <b>Rot.</b> Die ULD ragt über die Kontur und muss umgebaut werden. So fährt sie im echten Betrieb nicht raus.';
-  if (k === 'weigh') return ` Angezeigt ${e.kg ? kg(e.kg) : 0} kg brutto.`;
-  return '';
-}
-function chainCleanup(){
-  if (!T || !T.bv) return;
-  T.bv.visible = false; bvKey = null; T.gse.shuttle.g.visible = false;
-  if (T.gateM) T.gateM.color.set(0xe2b100); drawScale('0 kg');
-  ['trainL','trainR'].forEach(id => { const o = T.gse[id]; if (o) o.g.visible = GSE_POSES[id][state.phase].vis !== false; });
 }
 function posContourTxt(p){
   if (!p.contour) return 'lose Fracht';
@@ -2579,7 +1464,7 @@ function renderViews(){ $$('#views .gbtn').forEach(b => b.classList.toggle('on',
 function renderToolbar(){
   $$('#toolbar .seg').forEach(s => { const k = s.dataset.key; $$('button', s).forEach(b => { const on = state[k] === b.dataset.val; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); });
   $$('#toolbar .tog').forEach(b => b.setAttribute('aria-pressed', !!state[b.dataset.tog]));
-  $('#phaseGroup').hidden = !state.apron;
+  $('#phaseGroup').hidden = $('#moodGroup').hidden = !state.apron; $('#toolbar [data-tog="doors"]').hidden = state.apron;
   $('#cfgMain').hidden = $('#cfgLow').hidden = state.ac !== 'A300F';
 }
 function chipStyle(c){ return `--c:${c.color};--ci:${c.ink}`; }
@@ -2824,7 +1709,7 @@ $('#toolbar').addEventListener('click', e => {
     if (k === 'mainCfg' || k === 'lowerCfg') rebuild(); else { renderToolbar(); renderLegend(); renderQuick(); renderPosTab(); renderPlanTab(); apply3D(); } return; }
   const tg = e.target.closest('.tog');
   if (tg){ const k = tg.dataset.tog; state[k] = !state[k];
-    if (k === 'apron'){ if (state.apron) state.doors = state.phase === 'turn'; else if (state.selWorker){ state.selWorker = null; renderQuick(); } renderTeamTab(); }
+    if (k === 'apron'){ if (anim) stopAnim(); if (state.apron) state.doors = state.phase === 'turn'; else if (state.selWorker){ state.selWorker = null; renderQuick(); } renderTeamTab(); }
     save(); renderToolbar(); apply3D(); return; }
 });
 $('#playBtn').addEventListener('click', () => { if (!T){ setTab('info'); return; } startAnim('load'); });
@@ -2836,15 +1721,15 @@ $('#caption').addEventListener('click', e => {
   const b = e.target.closest('[data-cap]'); if (!b || !anim) return; const a = b.dataset.cap, A = anim;
   if (a === 'stop'){ stopAnim(); return; }
   if (a === 'play'){ if (!A.playing){ if (A.dir > 0 && A.t >= A.T) A.t = 0; if (A.dir < 0 && A.t <= 0) A.t = A.T; } A.playing = !A.playing; }
-  if (a === 'back'){ A.dir = -1; if (A.t <= 0) A.t = A.T; A.playing = true; A.hold = 0; }
-  if (a === 'fwd'){ A.dir = 1; if (A.t >= A.T) A.t = 0; A.playing = true; A.hold = 0; }
-  if (a === 'start'){ A.t = 0; A.playing = false; A.hold = 0; }
-  if (a === 'end'){ A.t = A.T; A.playing = false; A.hold = 0; }
+  if (a === 'back'){ A.dir = -1; if (A.t <= 0) A.t = A.T; A.playing = true; }
+  if (a === 'fwd'){ A.dir = 1; if (A.t >= A.T) A.t = 0; A.playing = true; }
+  if (a === 'start'){ A.t = 0; A.dir = 1; A.playing = false; }
+  if (a === 'end'){ A.t = A.T; A.playing = false; }
   if (a === 'speed') A.speed = A.speed >= 8 ? 1 : A.speed * 2;
   if (a === 'follow') A.follow = !A.follow;
-  applyAnimTime(A.t); renderCaption(); if (T) T.dirty = true;
+  renderCaption(); if (T) T.dirty = true;
 });
-$('#caption').addEventListener('input', e => { if (e.target.id !== 'cap-range' || !anim) return; anim.t = e.target.value / 1000 * anim.T; anim.playing = false; anim.hold = 0; applyAnimTime(anim.t); if (T) T.dirty = true; updateCaption(); });
+$('#caption').addEventListener('input', e => { if (e.target.id !== 'cap-range' || !anim) return; anim.t = e.target.value / 1000 * anim.T; anim.playing = false; if (T) T.dirty = true; });
 $('#quick').addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (!b) return; const a = b.dataset.q; if (a === 'close'){ select(null); return; }
   if (a === 'team'){ setTab('team'); const c = $(`[data-w="${state.selWorker}"]`); if (c) c.scrollIntoView({block:'nearest', behavior:reduced ? 'auto' : 'smooth'}); return; }
   setCat(state.selected, a); });
@@ -2931,12 +1816,10 @@ if (state.selected && !BYID[state.selected]) state.selected = null;
 if (state.selWorker && !TEAM_BY[state.selWorker]) state.selWorker = null;
 if (state.apron) state.doors = state.phase === 'turn';
 if (!init3D()) { $('#nogl').hidden = false; $('#hint').hidden = true; $('#views').hidden = true; }
-build3DPositions();
 renderInfoStatic();
 renderSpec();
 A300F.Builder.mount($('#tab-build'), builderCtx());
 renderAll();
 setTab(state.tab || 'pos');
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (!T) return; T.texCache.forEach(t => t.dispose()); T.texCache.clear(); T.tags.forEach(s => s.userData.redraw()); apply3D(); });
 })();
 </script>

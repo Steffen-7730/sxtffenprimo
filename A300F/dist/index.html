@@ -151,9 +151,13 @@ h2,h3,h4{font-family:var(--f-display);font-weight:700;letter-spacing:.01em;text-
 .film-bild{height:max(440px,calc(100dvh - var(--top-h) - 220px))}
 .film-bild[hidden]{display:none}
 .tabs{display:flex;gap:2px;background:var(--surface);border-bottom:1px solid var(--line);padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:max(10px,env(safe-area-inset-right,0px));position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--top-h));z-index:6;overflow-x:auto}
-@media (min-width:1000px){.tabs{top:calc(env(safe-area-inset-top,0px) + var(--top-h))}}
+/* Passen nicht alle Reiter hin, wird der rechte Rand weich. So sieht man, dass noch mehr kommt */
+.tabs::after{content:"";position:sticky;right:0;flex:none;width:26px;pointer-events:none;background:linear-gradient(90deg,transparent,var(--surface))}
+@media (min-width:1000px){.tabs{gap:0;top:calc(env(safe-area-inset-top,0px) + var(--top-h))}}
 .tab{appearance:none;border:0;background:transparent;padding:12px 12px 10px;font-family:var(--f-display);font-weight:600;font-size:18px;letter-spacing:.03em;color:var(--muted);border-bottom:4px solid transparent;white-space:nowrap}
 .tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--hazard)}
+@media (min-width:1000px){.tab{padding-inline:10px}}
+@media (min-width:1000px) and (max-width:1400px){.tab{font-size:17px;padding-inline:7px}}
 .tab .cnt{font-family:var(--f-mono);font-size:11px;font-weight:600;background:var(--bad);color:var(--surface);border-radius:999px;padding:1px 6px;margin-left:5px;vertical-align:2px}
 .tab-body{padding-block:16px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:16px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px}
@@ -6156,7 +6160,7 @@ if (saved && typeof saved === 'object'){
     if (state.isExample){ state.mainCfg = 'a21'; state.lowerCfg = 'pal'; neuesBeispiel = true; }
   }
   const nur = (k, l) => { if (!l.includes(state[k])) state[k] = l[0]; };
-  nur('mainCfg', ['a21','sbs','single']); nur('lowerCfg', ['pal','ld3']); nur('hull', ['xray','paint','cut','off']); nur('colorMode', ['cat','uld']); nur('tab', ['pos','plan','build','team','info','quiz']);
+  nur('mainCfg', ['a21','sbs','single']); nur('lowerCfg', ['pal','ld3']); nur('hull', ['xray','paint','cut','off']); nur('colorMode', ['cat','uld']); nur('tab', ['pos','plan','build','film','team','info','quiz']);
   ['labels','apron','isExample'].forEach(k => { state[k] = !!state[k]; });
   if (!saved.plan || typeof saved.plan !== 'object' || Array.isArray(saved.plan)){ state.plan = {}; neuesBeispiel = true; } else state.plan = planPruefen(state.plan);
   if (state.isExample && !Object.keys(state.plan).length) neuesBeispiel = true;
@@ -6829,12 +6833,12 @@ let hinweisWeg = false; // der Hinweis geht weg, sobald jemand das Modell angefa
 function renderQuick(){
   const q = $('#quick'), hint = $('#hint'), reihe = $('#filmrow'); const p = state.selected && BYID[state.selected]; reihe.hidden = !T || !!anim;
   const wd = state.selWorker && TEAM_BY[state.selWorker];
-  if (wd && !anim){
+  if (wd && !anim && T){
     q.hidden = false; hint.hidden = reihe.hidden = true; const nm = state.names[wd.id];
     q.innerHTML = `<div class="quick-head"><span class="wdot lg" style="--c:${wd.vest}"></span><span class="quick-id">${esc(nm || wd.name || wd.role)}</span><span class="quick-sub">${esc(wd.role)}</span><button class="quick-x" data-q="close" aria-label="Auswahl schließen">✕</button></div><p class="quick-text">${esc(wd.tasks[0])}. ${esc(wd.tasks[1])}.</p><div class="quick-chips"><button class="qchip" data-q="team">Mehr im Reiter Team</button></div>`;
     return;
   }
-  if (!p || anim || !schnellAuf){ q.hidden = true; hint.hidden = !!anim || hinweisWeg || !T; return; }
+  if (!T || !p || anim || !schnellAuf){ q.hidden = true; hint.hidden = !!anim || hinweisWeg || !T; return; }
   q.hidden = false; hint.hidden = reihe.hidden = true;
   const e = entry(p.id);
   q.innerHTML = `<div class="quick-head"><span class="quick-id">${esc(p.label || p.id)}</span><span class="quick-sub">${deckName(p)}, ${sideName(p)}. Frachtart antippen.</span><button class="quick-x" data-q="close" aria-label="Auswahl schließen">✕</button></div>

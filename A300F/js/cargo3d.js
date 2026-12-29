@@ -19,7 +19,8 @@
   /* ---------- Shader: Bewegung. Gilt für fest, fein und den Schatten ---------- */
   // aT.x: 0 fest, 1 Stück, 2 Gurt, 3 Haube, 4 Plane, 5 Tür, 6 Wartepalette, 7 Netz, 8 Folie, 9 Etikett am Netz
   const BEW = `
-attribute vec4 aZ; attribute vec4 aT; uniform float uK, uS; uniform vec4 uW;
+attribute vec4 aZ; attribute vec4 aT; uniform float uK, uS; uniform vec4 uW, uH[2];
+float flug() { return clamp((uK - aT.y) * uW.x, 0.0, 1.0); } // uK Anteil vom Aufbau, aT.y Start vom Stück, 1 / uW.x Dauer vom Flug
 vec3 weg(vec4 o, float e, float h) {
   if (uW.w < 0.5) { vec3 r = o.xyz * (1.0 - smoothstep(0.18, 0.82, e)); r.y = mix(mix(o.y, h, smoothstep(0.0, 0.32, e)), 0.0, smoothstep(0.68, 1.0, e)); return r; } // Palette: anheben, im Bogen hinüber, absetzen
   float lz = uW.w > 1.5 ? o.z : uW.z; // Container: anheben, außen herum vor die offene Seite, absenken, hinein
@@ -28,20 +29,20 @@ vec3 weg(vec4 o, float e, float h) {
     mix(mix(o.z, lz, smoothstep(0.10, 0.30, e)), 0.0, smoothstep(0.54, 0.76, e)));
 }
 vec3 dreh(vec3 v, float a) { float c = cos(a), s = sin(a); return vec3(c * v.x + s * v.z, v.y, c * v.z - s * v.x); }
-float winkel() { // Drehung um die Hochachse: Tür am Scharnier oder leere Palette auf dem Weg
+float winkel() { // Drehung um die Hochachse: Tür am Scharnier, Stück in der Hand oder quer gestapeltes Stück auf dem Weg
   if (aT.x > 4.5 && aT.x < 5.5) return aZ.z * (1.0 - smoothstep(0.0, 1.0, uS));
-  if (aT.x > 0.5 && aT.x < 1.5 && uW.w < 0.5 && aZ.w > 0.5) return 1.5708 * (1.0 - smoothstep(0.18, 0.82, clamp(uK - aT.y, 0.0, 1.0)));
+  if (aT.x > 0.5 && aT.x < 1.5) { if (aT.y < -0.5) return aT.y < -1.5 ? uH[1].w : uH[0].w; if (uW.w < 0.5 && aZ.w > 0.5) return 1.5708 * (1.0 - smoothstep(0.18, 0.82, flug())); }
   return 0.0;
 }
 vec3 bewege(vec3 p) {
   float ar = aT.x;
   if (ar < 0.5) return p;
-  if (ar < 1.5) { float w = winkel(); if (w > 0.0) p = dreh(p, w); return p + weg(aZ, clamp(uK - aT.y, 0.0, 1.0), aT.z); }
+  if (ar < 1.5) { float w = winkel(); if (aT.y < -0.5) return aZ.xyz + dreh(p - aZ.xyz, w) + (aT.y < -1.5 ? uH[1].xyz : uH[0].xyz); if (w > 0.0) p = dreh(p, w); return p + weg(aZ, flug(), aT.z); }
   if (ar < 2.5) return uS <= aT.z ? vec3(0.0) : p + aZ.xyz * (1.0 - smoothstep(0.86, 1.0, uS));
   if (ar < 3.5) { if (uS <= aT.y) return vec3(0.0); float e = smoothstep(aT.y, aT.z, uS); vec3 r = p + aZ.xyz * (1.0 - e); r.xz *= smoothstep(0.0, 0.3, e); return r; }
   if (ar < 4.5) return p + aZ.xyz * (1.0 - smoothstep(0.0, 1.0, uS));
   if (ar < 5.5) { vec3 h = vec3(aZ.x, 0.0, aZ.y); return h + dreh(p - h, winkel()); }
-  if (ar < 6.5) return uK >= aT.y ? vec3(0.0) : p - vec3(0.0, 0.35 * smoothstep(aT.y - 0.6, aT.y, uK), 0.0);
+  if (ar < 6.5) return uK >= aT.y ? vec3(0.0) : p - vec3(0.0, 0.35 * smoothstep(aT.y - aT.z, aT.y, uK), 0.0);
   if (ar < 7.5) { float v = clamp((uS - ${T_NETZ[0].toFixed(3)}) / ${(T_NETZ[1] - T_NETZ[0]).toFixed(3)}, 0.0, 1.0); if (v >= 1.0) return p;
     float b = smoothstep(0.0, 0.36, v), t = smoothstep(0.24 + 0.2 * aT.y, 0.72 + 0.28 * aT.y, v); vec3 s = p + aZ.xyz;
     s.xz *= mix(0.42, 1.0, b); s.y += 0.3 * (1.0 - b) + 0.05 * sin(s.x * 5.0 + s.z * 4.0 + v * 9.0) * (1.0 - t); vec3 c = vec3(s.x, p.y, s.z); return mix(mix(s, c, t), mix(c, p, t), t); }
@@ -175,7 +176,7 @@ float seil(float d, float w, float px) { return clamp((w - d) / px + 0.5, 0.0, 1
   // Lose Stücke: wie fest, dazu der Atlas für Aufkleber (aT.x 9). Ein Material für alle
   let _los = null;
   function stoffLos() {
-    if (_los) return _los.m; atlas(); const w = ZELL.weiss, uni = {uK:{value:1}, uS:{value:1}, uW:{value:new THREE.Vector4()}, uF:{value:new THREE.Color(1, 1, 1)}, uI:{value:new THREE.Color(1, 1, 1)}};
+    if (_los) return _los.m; atlas(); const w = ZELL.weiss, uni = {uK:{value:1}, uS:{value:1}, uW:{value:new THREE.Vector4()}, uH:{value:[new THREE.Vector4(), new THREE.Vector4()]}, uF:{value:new THREE.Color(1, 1, 1)}, uI:{value:new THREE.Color(1, 1, 1)}};
     const m = kit.uber({key:'c3l', map:atlas(), alphaTest:0.5, defs:BEW + 'attribute vec4 aS; varying vec4 vF; varying vec4 vL; varying float vX;', uniforms:uni, vert:FLAECHE +
       ` vF = vec4(uv, fa < 1.5 ? aS.xz : fa < 2.5 ? aS.zy : aS.xy); float se = fract(aS.w); vL = vec4(floor(aS.w + 0.001), fa, se, aS.x > aS.z ? 2.0 : 3.0); vDuv = uv + se * vec2(7.3, 3.1); vX = 1.0; if (aT.x < 8.5) vUv = vec2(${((w[0] + w[2]) / 2).toFixed(5)}, ${((w[1] + w[3]) / 2).toFixed(5)});`});
     haenge(m, 'cargo los', F_KOPF, F_FEST, F_NORMAL, ''); _los = {m}; return m;
@@ -526,7 +527,7 @@ float seil(float d, float w, float px) { return clamp((w - d) / px + 0.5, 0.0, 1
     U.forEach((u, i) => { const p = best.P[i]; u.von = ort(p[0], y0 + p[1] + u.h / 2, p[2]); u.dreh = best.dreh; });
     return fertig(0.14 + best.top, best.T, best.B);
   }
-  function warteHolz(W, n, rnd) { S.bew(6, n, 0, 0, 0, 0, 0); const a = Math.max(1, Math.round(W.lx / 1.25)), b = Math.max(1, Math.round(W.lz / 1.25)); for (let i = 0; i < a; i++) for (let k = 0; k < b; k++) bretter(W.x + (i - (a - 1) / 2) * W.lx / a, W.boden, W.z + (k - (b - 1) / 2) * W.lz / b, W.lx / a - 0.03, 0.135, W.lz / b - 0.03, rnd); S.fest(); }
+  function warteHolz(W, weg, rnd) { S.bew(6, 1, weg, 0, 0, 0, 0); const a = Math.max(1, Math.round(W.lx / 1.25)), b = Math.max(1, Math.round(W.lz / 1.25)); for (let i = 0; i < a; i++) for (let k = 0; k < b; k++) bretter(W.x + (i - (a - 1) / 2) * W.lx / a, W.boden, W.z + (k - (b - 1) / 2) * W.lz / b, W.lx / a - 0.03, 0.135, W.lz / b - 0.03, rnd); S.fest(); }
 
   /* ---------- Hülle über der Ladung ---------- */
   // Obere Kette von links nach rechts als [z,y]
@@ -665,6 +666,27 @@ float seil(float d, float w, float px) { return clamp((w - d) / px + 0.5, 0.0, 1
     const unten = (li ? K.z1 - K.b1 : K.b0 - K.z0) > 0.1 ? 0.66 : 0.12, frei = K.fach(unten, y1, 0.07) || [zA, zB], g0 = li ? t1 + 0.05 : frei[0], g1 = li ? frei[1] : t0 - 0.05, gb = g1 - g0, gm = (g0 + g1) / 2; if (gb > 0.18) { const ho = y1 - unten; S.farbe(0x39434b).stoff('plastic', 0.2).tafel(x + 0.004, unten + ho * 0.27, gm, SEITE[0].U, SEITE[0].V, gb / 2 - 0.02, ho * 0.25, 6, 0); S.farbe(0x20262b).stoff('gloss').kasten(0.02, ho * 0.30, gb - 0.05, x + 0.008, unten + ho * 0.82, gm, 0, 0, 2); d.ag = {z:gm, b:gb, y:unten, h:ho}; } return d;
   }
 
+  /* ---------- Zeitplan für den Aufbau im Film ----------
+     Ohne Film kommt ein Stück nach dem anderen. Im Film sind mehrere zugleich unterwegs, dafür fliegt jedes ruhig.
+     Alle Zeiten sind Anteile der Bauzeit. u.s ist der Start vom Flug, d seine Dauer, L.ende die letzte Landung */
+  const ueber = (a, b, r) => Math.abs(a.x - b.x) < (a.w + b.w) / 2 + r && Math.abs(a.z - b.z) < (a.d + b.d) / 2 + r, drauf = (a, b) => a.y - a.h / 2 > b.y + b.h / 2 - 0.03 && ueber(a, b, -0.02);
+  function zeitplan(U, L) {
+    const F = U.filter(u => u.hand == null), hand = U.filter(u => u.hand != null), m = F.length, ende = L.ende; let d = clamp(6 / m, L.flug[0], L.flug[1]); if (L.con) d = Math.min(d, ende / (1 + 0.32 * (m - 1))); d = Math.max(d, Math.min(0.22, ende / m));
+    const unter = F.map(u => U.filter(o => o !== u && drauf(u, o))), nah = F.map(u => hand.filter(h => Math.abs(u.x - h.x) < (u.w + h.w) / 2 + 0.32 && u.z + u.d / 2 > h.z + h.d / 2 - 0.35));
+    const steht = () => hand.every(h => U.every(o => o === h || !drauf(h, o) || (o.hand != null ? o.zeit[1] < h.zeit[0] : o.s + d <= h.zeit[0] + 0.01))); // was ein Stück von Hand trägt, liegt vorher
+    const frei = (i, t) => unter[i].every(o => o.hand != null ? o.zeit[1] <= t + 0.62 * d : o.s != null && o.s + 0.32 * d <= t) && nah[i].every(h => t + d < h.zeit[0] - 0.07 || t + 0.5 * d > h.zeit[1] + 0.04);
+    for (let dt = m > 1 ? (ende - d) / (m - 1) : 0, r = 0; r < 30; r++, dt *= 0.94) { const rest = F.map((u, i) => { u.s = null; return i; }); let t = 0; while (rest.length && t <= ende - d + 1e-6) { const k = rest.findIndex(i => frei(i, t)); if (k < 0) { t += 0.004; continue; } F[rest[k]].s = t; rest.splice(k, 1); t += dt; } if (!rest.length && steht()) return d; }
+    return 0;
+  }
+  // Stücke, die ein Mensch von Hand auflegt: vorne auf der Seite +z, gut zu greifen, nichts davor. H.zeit: Zeitfenster [absetzen, liegt]
+  function handwahl(U, H, K, len) {
+    const n = U.length, art = {karton:1, beutel:1, styro:1, postkiste:1, sack:1}, out = []; if (n < 6) return out;
+    const L = U.map((u, i) => ({u, i})).filter(({u}) => art[u.art] && !u.dg && u.w > 0.28 && u.w < 0.96 && u.d < 0.8 && u.h > 0.2 && u.h < 0.62 && u.y < 1.5 && u.x < 0.16 * len && K.b1 - u.z - u.d / 2 < 0.4 && !U.some(o => o !== u && o.z > u.z && Math.abs(o.x - u.x) < (o.w + u.w) / 2 - 0.02 && Math.abs(o.y - u.y) < (o.h + u.h) / 2 - 0.02));
+    L.forEach(e => { e.lo = -1; e.hi = n; U.forEach((o, k) => { if (o === e.u) return; if (drauf(e.u, o)) e.lo = Math.max(e.lo, k); else if (drauf(o, e.u)) e.hi = Math.min(e.hi, k); }); });
+    H.zeit.forEach(z => { let b = null, bw = 1e9; for (const e of L) { const u = e.u; if (out.includes(u) || out.some(o => drauf(o, u)) || (e.lo + 1) / n * 0.93 + 0.1 > z[0] || out.length && out[0].h + u.h > 1.1) continue; const w = 0.5 * Math.abs(u.y - 1.0) + 0.16 * (u.x + len / 2) + 1.2 * Math.max(0, u.w * u.h * u.d - 0.16) + 1.5 * Math.max(0, z[1] - (e.hi / n) * 0.93) + (u.w * u.h * u.d < 0.05 ? 0.3 : 0); if (w < bw) { bw = w; b = u; } } if (b) { b.zeit = z; b.hand = out.length; out.push(b); } });
+    return out;
+  }
+
   /* ---------- build ---------- */
   MOD.build = function (spec) {
     const q = Object.assign({cat:'gen', uld:'PMC', len:3.18, kg:0, note:'', un:'', pieces:null, bodenY:-0.55, stapelSeite:'-x', stapelAbstand:null}, spec || {}); q.cat = ART[q.cat] ? q.cat : 'gen'; q.code = q.code || q.uld; q.dg = (Array.isArray(q.dg) ? q.dg : q.dg ? [q.dg] : []).map(String).filter(k => KLASSEN.includes(k)); if (!q.dg.length) q.dg = q.cat === 'dgr' ? ['9'] : ['3']; q.color = q.color || ART[q.cat].farbe; q.bodenY = +q.bodenY; if (!/^[+-][xz]$/.test(q.stapelSeite)) q.stapelSeite = '-x';
@@ -676,11 +698,15 @@ float seil(float d, float w, float px) { return clamp((w - d) / px + 0.5, 0.0, 1
     const ei = q.pieces && q.pieces.length, ax = q.stapelSeite[1], sg = q.stapelSeite[0] === '+' ? 1 : -1, au = ax === 'x' ? 'z' : 'x', weit = pal ? (a, b) => sg * (a[ax] - b[ax]) || a[au] - b[au] : (a, b) => a.x - b.x || a.z - b.z; // was weit weg vom Stapel liegt, kommt zuerst
     U.sort((a, b) => ei ? (a.y - a.h / 2) - (b.y - b.h / 2) || weit(a, b) : a.la - b.la || (a.art === 'kiste' && a.la === 0 ? -1 : 0) - (b.art === 'kiste' && b.la === 0 ? -1 : 0) || weit(a, b));
     // Weg in den Container: vor der offenen Seite so weit draußen, dass auch offene Türen frei bleiben
-    q.con = con; q.tuer = q.kalt ? 1.55 : 0.42; const n = U.length, W = warte(U, q, K), Zs = (K.z1 - K.b1 >= K.b0 - K.z0 ? -1 : 1) * (K.z1 - K.z0 + 0.14), ob = W.boden + W.h; U.forEach((u, i) => { u.i = i; const dr = pal && u.dreh; u.off = [u.von[0] - (dr ? u.z : u.x), u.von[1] - u.y, u.von[2] + (dr ? u.x : -u.z), pal ? u.dreh || 0 : len / 2 + q.tuer + u.w / 2 - u.x]; const r = rnd(); u.H = Math.max(pal ? 0.32 + r * 0.12 : 0.05, u.off[1] + 0.12); });
+    q.con = con; q.tuer = q.kalt ? 1.55 : 0.42; const n = U.length; let fd = 0, von = [];
+    if (q.film && n) { const L = {ende:pal ? 0.93 : 0.96, flug:[0.09, 0.14], con}; if (pal && q.hand) von = handwahl(U, q.hand, K, len); for (;;) { fd = zeitplan(U, L); if (fd || !von.length) break; const u = von.pop(); u.hand = u.zeit = null; } }
+    if (!fd) { fd = 1 / Math.max(1, n); U.forEach((u, i) => { u.s = i / n; }); } else U.sort((a, b) => (a.hand != null) - (b.hand != null) || a.s - b.s || a.hand - b.hand); // von Hand ganz hinten
+    const nf = n - von.length, F = U.slice(0, nf), W = warte(F, q, K), Zs = (K.z1 - K.b1 >= K.b0 - K.z0 ? -1 : 1) * (K.z1 - K.z0 + 0.14), ob = W.boden + W.h; F.forEach((u, i) => { const dr = pal && u.dreh; u.off = [u.von[0] - (dr ? u.z : u.x), u.von[1] - u.y, u.von[2] + (dr ? u.x : -u.z), pal ? u.dreh || 0 : len / 2 + q.tuer + u.w / 2 - u.x]; const r = rnd(); u.H = Math.max(pal ? 0.32 + r * 0.12 : 0.05, u.off[1] + 0.12); });
     // Flughöhe: so hoch, dass das Stück über alles kommt, was auf seinem Weg noch oder schon liegt
-    U.forEach((u, i) => { const v = u.von, a0 = Math.min(v[0], u.x) - u.w / 2, a1 = Math.max(v[0], u.x) + u.w / 2, b0 = Math.min(v[2], u.z) - u.d / 2, b1 = Math.max(v[2], u.z) + u.d / 2; let t = -9; for (let j = 0; j < n; j++) { const o = U[j]; if (j === i || (j < i && !pal)) continue; const x = j < i ? o.x : o.von[0], y = j < i ? o.y : o.von[1], z = j < i ? o.z : o.von[2]; if (!pal || u.dreh || (x + o.w / 2 > a0 + 0.02 && x - o.w / 2 < a1 - 0.02 && z + o.d / 2 > b0 + 0.02 && z - o.d / 2 < b1 - 0.02)) t = Math.max(t, y + o.h / 2); } u.H = Math.max(u.H, t + 0.06 + u.h / 2 - u.y); });
+    F.forEach((u, i) => { const v = u.von, a0 = Math.min(v[0], u.x) - u.w / 2, a1 = Math.max(v[0], u.x) + u.w / 2, b0 = Math.min(v[2], u.z) - u.d / 2, b1 = Math.max(v[2], u.z) + u.d / 2; let t = -9; for (let j = 0; j < n; j++) { const o = U[j], da = j < i || j >= nf; if (j === i || (da && !pal) || (j >= nf && o.zeit[1] > u.s + 0.6 * fd)) continue; const x = da ? o.x : o.von[0], y = da ? o.y : o.von[1], z = da ? o.z : o.von[2]; if (!pal || u.dreh || (x + o.w / 2 > a0 + 0.02 && x - o.w / 2 < a1 - 0.02 && z + o.d / 2 > b0 + 0.02 && z - o.d / 2 < b1 - 0.02)) t = Math.max(t, y + o.h / 2); } u.H = Math.max(u.H, t + 0.06 + u.h / 2 - u.y); });
     let vol = 0, hoch = con ? K.hMax : 0.036; U.forEach(u => { vol += u.w * u.h * u.d; if (pal) hoch = Math.max(hoch, u.y + u.h / 2); }); let fl = 0; K.P.forEach((p, i) => { const e = K.P[(i + 1) % K.P.length]; fl += (p[0] * e[1] - e[0] * p[1]) / 2; });
-    const malen = () => U.forEach(u => { S.bew(1, u.i, u.H, u.off[0], u.off[1], u.off[2], u.off[3]); D.bew(1, u.i, u.H, u.off[0], u.off[1], u.off[2], u.off[3]); const v0 = S.k, ru = u.id == null ? rnd : kit.rng('mal' + u.id); if (S.v > 30000 && MAL[u.art] !== MAL.karton) { u.tl = 1; MAL.karton(u, ru, {au:0}); } else MAL[u.art](u, ru, {au:u.au}); if (q.zaehl) q.zaehl[u.art] = (q.zaehl[u.art] || 0) + (S.k - v0) / 3; });
+    const lauf = (T, u) => u.hand != null ? T.bew(1, -1 - u.hand, 0, u.x, u.y, u.z, 0) : T.bew(1, u.s, u.H, u.off[0], u.off[1], u.off[2], u.off[3]);
+    const malen = () => U.forEach(u => { lauf(S, u); lauf(D, u); const v0 = S.k, ru = u.id == null ? rnd : kit.rng('mal' + u.id); if (S.v > 30000 && MAL[u.art] !== MAL.karton) { u.tl = 1; MAL.karton(u, ru, {au:0}); } else MAL[u.art](u, ru, {au:u.au}); if (q.zaehl) q.zaehl[u.art] = (q.zaehl[u.art] || 0) + (S.k - v0) / 3; });
     // 2. Malen. Reihenfolge der Dreiecke: Grundform, Ladung, Kleinteile, Wartepalette
     const G = {}, s2 = SEITE[2], s3 = SEITE[3];
     if (pal) {
@@ -691,32 +717,31 @@ float seil(float d, float w, float px) { return clamp((w - d) / px + 0.5, 0.0, 1
       G.a = S.k; malen(); G.b = S.k; S.fest(); if (Hu && !leer) { if (q.cat !== 'avi' && q.cat !== 'per') folie(Hu); N = netz(Hu, q); }
       oesen(len, K, N); if (Hu && !leer) ratschen(Q.filter(e => Math.abs(e[0]) > (eb + dgZ(q, eb)) / 2 + 0.08), 0.62); G.c = S.k;
       if (Hu) { const ab = leer ? null : Hu.alle, w = eb, yy = Math.min(1.05, Math.max(0.28 + w * 0.36, Math.min(rand * 0.55, rand - w * 0.36 - 0.02))); D.bew(9, 0, 0, 0, 0, 0, 0); const vz = -dgZ(q, w) / 2;
-        if (leer) { D.fest(); D.bew(1, n - 1, U[n - 1].H, U[n - 1].off[0], U[n - 1].off[1], U[n - 1].off[2], U[n - 1].dreh || 0); etikett(q, 0, Hu.y1 + 0.004, K.b1 - 0.42 - (K.b1 + K.b0) / 2 + (K.b0 + K.b1) / 2, SEITE[4], 0.7); } else { const h = w * 0.36, ok = i => ab[i][1] > yy + h - 0.02; if (ok(ab.length - 1) || !Hu.gleich) etikett(q, vz, yy, ab[ab.length - 1][0] + 0.028, s2, w); if (ok(0) || !Hu.gleich) etikett(q, -vz, yy, ab[0][0] - 0.028, s3, w); } }
+        if (leer) { D.fest(); lauf(D, U[n - 1]); etikett(q, 0, Hu.y1 + 0.004, K.b1 - 0.42 - (K.b1 + K.b0) / 2 + (K.b0 + K.b1) / 2, SEITE[4], 0.7); } else { const h = w * 0.36, ok = i => ab[i][1] > yy + h - 0.02; if (ok(ab.length - 1) || !Hu.gleich) etikett(q, vz, yy, ab[ab.length - 1][0] + 0.028, s2, w); if (ok(0) || !Hu.gleich) etikett(q, -vz, yy, ab[0][0] - 0.028, s3, w); } }
     } else {
       const B = baueContainer(q, K, U, rnd), T = B.tuer; G.a = S.k; G.c = S.k; [1, -1].forEach(s => { const w = steil(K, s); if (!w) return; const hh = w[1] - w[0], b = passt(q, Math.min(0.62, (hh - 0.34) / 0.72, len * 0.5), len * 0.94); if (b > 0.25) etikett(q, -s * dgZ(q, b) / 2, w[1] - 0.10 - b * 0.36, w[2] + s * -0.004, s > 0 ? s2 : s3, b); });
       D.fest(); if (T.art === 'plane') { D.bew(9, 0, 0, 0, 0, 0, 0); const b = passt(q, Math.min(0.6, (T.y1 - T.y0) * 0.55), (K.b1 - K.b0) * 0.9); etikett(q, T.x + 0.004, T.y0 + (T.y1 - T.y0) * 0.56, T.zm + dgZ(q, b) / 2, SEITE[0], b); } else if (T.ag) kuehlanzeige(q, T);
       D.fest(); G.b0 = S.k; malen(); G.b = S.k; S.fest();
     }
-    G.d0 = S.k; if (n) warteHolz(W, n, rnd); G.d = S.k;
+    G.d0 = S.k; if (nf) warteHolz(W, 0.6 * fd, rnd); G.d = S.k;
 
     // 3. Meshes
-    const uni = {uK:{value:n}, uS:{value:1}, uW:{value:new THREE.Vector4(0, 0.012, Zs, pal ? 0 : q.stapelSeite === '-x' ? 1 : 2)}, uF:{value:new THREE.Color()}, uI:{value:new THREE.Color()}}, gf = S.geometrie(), gn = D.geometrie(), wurzel = new THREE.Group(); wurzel.name = 'uld ' + q.code; const fest = new THREE.Mesh(gf, stoffFest(uni)); fest.castShadow = fest.receiveShadow = true; fest.customDepthMaterial = stoffTiefe(uni); fest.name = 'fest'; const fein = new THREE.Mesh(gn, stoffFein(uni)); fein.receiveShadow = true; fein.name = 'fein'; wurzel.add(fest); if (D.k) wurzel.add(fein);
+    const uH = [new THREE.Vector4(), new THREE.Vector4()], uni = {uK:{value:1}, uS:{value:1}, uW:{value:new THREE.Vector4(1.00001 / fd, 0.012, Zs, pal ? 0 : q.stapelSeite === '-x' ? 1 : 2)}, uH:{value:uH}, uF:{value:new THREE.Color()}, uI:{value:new THREE.Color()}}, gf = S.geometrie(), gn = D.geometrie(), wurzel = new THREE.Group(); wurzel.name = 'uld ' + q.code; const fest = new THREE.Mesh(gf, stoffFest(uni)); fest.castShadow = fest.receiveShadow = true; fest.customDepthMaterial = stoffTiefe(uni); fest.name = 'fest'; const fein = new THREE.Mesh(gn, stoffFein(uni)); fein.receiveShadow = true; fein.name = 'fein'; wurzel.add(fest); if (D.k) wurzel.add(fein);
     let kb = 1, ks = 1, det = 'voll'; const zu = () => kb >= 1 && ks >= 1;
-    const stelle = () => { uni.uK.value = kb * n; uni.uS.value = kb >= 1 ? ks : 0; let c = kb < 1 ? G.d : pal ? (det === 'voll' ? G.c : G.b) : zu() ? G.a : G.b; gf.setDrawRange(0, c); fest.frustumCulled = fein.frustumCulled = kb >= 1; fein.visible = det === 'voll'; };
-    const _p = [0, 0, 0], C = {root:wurzel, n, hoch, voll:Math.min(1, vol / (fl * len)), spec:q, get detail() { return det; }, stapel:{x:W.x, z:W.z, h:W.h, b:W.b, t:W.t, lx:W.lx, lz:W.lz, boden:W.boden, seite:W.seite, abstand:W.abstand},
+    // Stücke von Hand: der Reihe nach auf dem Tisch gestapelt, das erste oben. Lage im Raum der ULD
+    let ty = q.hand ? q.hand.y : 0; const rand = (s, a, b) => U.reduce((m, o) => o.y - o.h / 2 < 1.75 && (a == null || Math.abs(o.x - a) < o.w / 2 + b) ? Math.max(m, s * o.z + o.d / 2) : m, s > 0 ? K.b1 : -K.b0); // was in Augenhöhe am weitesten vorsteht
+    const hand = von.map(u => ({nach:{x:u.x, y:u.y, z:u.z}, w:u.w, h:u.h, d:u.d, art:u.art, zeit:u.zeit, vorn:rand(1, u.x, 0.32)})); for (let i = hand.length - 1; i >= 0; i--) { const h = hand[i]; h.von = {x:q.hand.x, y:ty + h.h / 2, z:q.hand.z, ry:q.hand.ry}; ty += h.h + 0.004; }
+    const legen = (j, x, y, z, ry) => { const n = hand[j].nach; uH[j].set(x - n.x, y - n.y, z - n.z, ry); }, liegt = () => hand.forEach((h, j) => { const o = kb >= 1 ? h.nach : h.von; legen(j, o.x, o.y, o.z, kb >= 1 ? 0 : o.ry); });
+    const stelle = () => { uni.uK.value = kb; uni.uS.value = kb >= 1 ? ks : 0; let c = kb < 1 ? G.d : pal ? (det === 'voll' ? G.c : G.b) : zu() ? G.a : G.b; gf.setDrawRange(0, c); fest.frustumCulled = fein.frustumCulled = kb >= 1; fein.visible = det === 'voll'; };
+    const C = {root:wurzel, n, hoch, hand, vorn:con ? K.z1 : rand(1), hinten:con ? -K.z0 : rand(-1), voll:Math.min(1, vol / (fl * len)), spec:q, get detail() { return det; }, stapel:{x:W.x, z:W.z, h:W.h, b:W.b, t:W.t, lx:W.lx, lz:W.lz, boden:W.boden, seite:W.seite, abstand:W.abstand},
       setColor(h) { uni.uF.value.set(h); const c = uni.uF.value; uni.uI.value.set(0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b > 0.33 ? 0x15191c : 0xffffff); return C; },
-      setBuild(k) { kb = clamp(+k || 0, 0, 1); stelle(); return C; }, setSecure(k) { ks = clamp(+k || 0, 0, 1); stelle(); return C; }, setDetail(d) { det = d === 'einfach' ? 'einfach' : 'voll'; stelle(); return C; },
-      stueck(k) { if (!n) return null; const t = clamp(+k || 0, 0, 1) * n, i = Math.min(n - 1, Math.floor(t)), u = U[i], e = clamp(t - i, 0, 1); weg(u.off, e, u.H, uni.uW.value, _p); const ry = pal && u.dreh ? 1.5708 * (1 - sm(0.18, 0.82, e)) : 0, c = Math.cos(ry), s = Math.sin(ry); return {i, von:u.von.slice(), nach:[u.x, u.y, u.z], pos:[c * u.x + s * u.z + _p[0], u.y + _p[1], c * u.z - s * u.x + _p[2]], ry, e, w:u.w, h:u.h, d:u.d, art:u.art}; },
+      setBuild(k) { kb = clamp(+k || 0, 0, 1); if (hand.length) liegt(); stelle(); return C; },
+      setHand(j, x, y, z, ry) { if (hand[j] && kb < 1) legen(j, x, y, z, ry || 0); return C; }, // nach setBuild
+      zahl(k) { return k >= 1 ? n : U.reduce((s, u) => s + (k >= (u.hand != null ? u.zeit[1] : u.s + 0.9 * fd) ? 1 : 0), 0); }, // so viele Stücke liegen schon
+      setSecure(k) { ks = clamp(+k || 0, 0, 1); stelle(); return C; }, setDetail(d) { det = d === 'einfach' ? 'einfach' : 'voll'; stelle(); return C; },
       dispose() { gf.dispose(); gn.dispose(); fest.material.dispose(); fein.material.dispose(); fest.customDepthMaterial.dispose(); }, dreiecke:{grund:(G.a || 0) / 3, stuecke:((G.b || 0) - (G.a || 0)) / 3, fest:G.d0 / 3, fein:D.k / 3, stapel:(G.d - G.d0) / 3}};
     C.uW = uni.uW.value; C.setColor(q.color); stelle(); return C;
   };
-  // Gleiche Bahn wie weg() im Shader
-  function weg(o, e, h, W, r) {
-    const mi = (a, b, k) => a + (b - a) * k;
-    if (W.w < 0.5) { const s = 1 - sm(0.18, 0.82, e); r[0] = o[0] * s; r[1] = mi(mi(o[1], h, sm(0, 0.32, e)), 0, sm(0.68, 1, e)); r[2] = o[2] * s; return; }
-    const z = W.w > 1.5 ? o[2] : W.z;
-    r[0] = mi(mi(o[0], o[3], sm(0.24, 0.58, e)), 0, sm(0.76, 1, e)); r[1] = mi(mi(mi(o[1], h, sm(0, 0.16, e)), W.y, sm(0.50, 0.72, e)), 0, sm(0.92, 1, e)); r[2] = mi(mi(o[2], z, sm(0.10, 0.30, e)), 0, sm(0.54, 0.76, e));
-  }
   function kuehlanzeige(q, T) { const s = SEITE[0], g = T.ag, x = T.x + 0.0185, y = g.y + g.h * 0.82, z = g.z; D.fest().stoff('clean', 0); const d = Math.min(g.b - 0.08, g.h * 0.36); D.farbe(0xffffff).bild('luefter', T.x + 0.006, g.y + g.h * 0.27, z, s.U, s.V, d, d); D.farbe(0x0d1512).bild('weiss', x, y + g.h * 0.05, z, s.U, s.V, g.b - 0.09, g.h * 0.15); D.farbe(0x4dff9a).stoff('lamp', 0, 1.0).text(/15/.test(q.note) ? '20,0 °C' : '5,0 °C', x + 0.0005, y + g.h * 0.05, z, s.U, s.V, g.h * 0.105, g.b - 0.12, 0); D.stoff('clean', 0).farbe(0xcfd6da).text('+2 °C bis +8 °C'.slice(0, /15/.test(q.note) ? 0 : 15), x, y - g.h * 0.055, z, s.U, s.V, g.h * 0.045, g.b - 0.09, 0); [0x2bb673, 0xffcc00, 0xe23b3b].forEach((f, i) => D.farbe(f).bild('weiss', x, y - g.h * 0.11, z + (i - 1) * 0.06, s.U, s.V, 0.03, 0.02)); }
 
   /* ---------- leere Paletten als Stapel ---------- */

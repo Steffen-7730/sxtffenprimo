@@ -5,7 +5,9 @@
   const A = root.A300F = root.A300F || {}; if (typeof THREE === 'undefined' || !A.kit) { A.site = null; return; }
   const kit = A.kit, Y = 0xffcc00, R = 0xc8102e, W = 0xf2f4f5, DK = 0x2b3238, ST = 0x9aa3aa;
   // Feste Punkte. line: Rollenbahn im Lager, alle Plätze liegen auf z = 50
-  const P = A.sitePlan = {z:50, hoch:0.55, stationen:[-50, -44, -38], lehre:-32.2, waage:-27.6, ende:-24.05, dolly:-22.6, halle:{x0:-62, x1:-28, z0:39, z1:61}, strasse:[-26.4, -17.4]};
+  const P = A.sitePlan = {z:50, hoch:0.55, stationen:[-50, -44, -38], lehre:-32.2, waage:-27.6, ende:-24.05, dolly:-22.6, halle:{x0:-62, x1:-28, z0:39, z1:61}, strasse:[-26.4, -17.4],
+    // Arbeitsbühne links und rechts der Rollenbahn. innen und aussen: Abstand der Kanten von der Mitte der Bahn, y: Höhe, tisch: Mitte und Höhe vom Tischwagen, ab Mitte der Station
+    buehne:{x0:-53.2, x1:-35.4, innen:1.70, aussen:2.84, y:0.60, tisch:{x:-2.0, z:2.43, y:0.46}}};
 
   /* ---------- Beton ---------- */
   function slabTex() {
@@ -89,7 +91,21 @@
     b.box(x1 - x0, 0.1, 0.08, (x0 + x1) / 2, h - 0.17, z, 0x4c5761, {m:'paint'});
     for (let x = x0 + 0.4; x <= x1; x += 2.35) { [-w, 0, w].forEach(d => { b.box(0.1, h - 0.2, 0.1, x, (h - 0.2) / 2, z + d, 0x59646e, {m:'steel'}); b.box(0.22, 0.02, 0.22, x, 0.012, z + d, DK, {m:'steel', b:0}); }); b.box(0.07, 0.08, 2 * w, x, h - 0.24, z, 0x59646e, {m:'steel'}); }
     [x0 - 0.08, x1 + 0.05].forEach((x, i) => { if (!i) { b.box(0.12, 0.5, 2 * w + 0.2, x, h + 0.1, z, R, {m:'paint'}); b.box(0.06, 0.12, 2 * w, x + 0.09, h + 0.16, z, 0x1b1e20, {m:'rubber'}); } });
-    P.stationen.forEach((x, i) => { b.box(0.1, 1.15, 0.1, x + 1.9, 0.57, z + w + 0.28, 0x59646e, {m:'steel'}); b.box(0.34, 0.26, 0.12, x + 1.9, 1.2, z + w + 0.28, W, {m:'clean', rx:-0.35}); b.cyl(0.03, 0.03, x + 1.83, 1.24, z + w + 0.36, 0x2bb673, {axis:'z', m:'lamp', glow:0.4}); b.cyl(0.03, 0.03, x + 1.97, 1.24, z + w + 0.36, 0xe23b3b, {axis:'z', m:'lamp', glow:0.4}); });
+    P.stationen.forEach(x => { const q = z + P.buehne.aussen - 0.09; b.box(0.08, 1.08, 0.08, x + 2.3, 1.14, q, 0x59646e, {m:'steel'}); b.box(0.34, 0.26, 0.12, x + 2.3, 1.72, q, W, {m:'clean', rx:-0.35}); b.cyl(0.03, 0.03, x + 2.23, 1.76, q + 0.08, 0x2bb673, {axis:'z', m:'lamp', glow:0.4}); b.cyl(0.03, 0.03, x + 2.37, 1.76, q + 0.08, 0xe23b3b, {axis:'z', m:'lamp', glow:0.4}); });
+  }
+  // Arbeitsbühne: oben auf Höhe der Rollen, damit die Palettenbauer direkt an der ULD stehen. Die Bühne deckt die Seitenschiene ab
+  function buehne(b) {
+    const B = P.buehne, L = B.x1 - B.x0, xm = (B.x0 + B.x1) / 2, n = 8, t = L / n, w = B.aussen - B.innen, BL = 0x99a3aa, BG = 0x59646e;
+    [-1, 1].forEach(s => { const za = P.z + s * B.aussen, zi = P.z + s * (B.innen + 0.26), zm = P.z + s * (B.innen + B.aussen) / 2;
+      for (let k = 0; k < n; k++) b.box(t - 0.012, 0.03, w, B.x0 + (k + 0.5) * t, B.y - 0.015, zm, BL, {m:'steel', dirt:0.85, b:0.003});
+      b.box(L, 0.08, 0.04, xm, B.y - 0.037, za + s * 0.015, Y, {m:'paint'}); b.box(L, 0.07, 0.05, xm, B.y - 0.066, zi, 0x4c5761, {m:'paint'});
+      for (let k = 0; k <= n; k++) { const x = B.x0 + Math.min(L - 0.05, Math.max(0.05, k * t)); [za - s * 0.05, zi].forEach(z => { b.box(0.07, B.y - 0.05, 0.07, x, (B.y - 0.05) / 2, z, BG, {m:'steel'}); b.box(0.16, 0.018, 0.16, x, 0.012, z, DK, {m:'steel', b:0}); }); b.box(0.05, 0.06, Math.abs(za - zi) - 0.1, x, B.y - 0.07, (za + zi) / 2, BG, {m:'steel'}); }
+      // Tritte an beiden Enden
+      [[B.x0, -1], [B.x1, 1]].forEach(([x, d]) => [0.4, 0.2].forEach((y, i) => { const xs = x + d * (0.17 + i * 0.3), z = zm + s * 0.1; b.box(0.3, 0.03, 0.8, xs, y - 0.015, z, BL, {m:'steel', dirt:0.8}); b.box(0.025, 0.05, 0.8, xs + d * 0.15, y - 0.025, z, Y, {m:'paint'}); [-0.37, 0.37].forEach(q => b.box(0.05, y - 0.03, 0.05, xs + d * 0.1, (y - 0.03) / 2, z + q, BG, {m:'steel'})); })); });
+    // Tischwagen für Stücke, die von Hand auf die ULD kommen
+    P.stationen.forEach(x0 => { const x = x0 + B.tisch.x, z = P.z + B.tisch.z, y = B.y + B.tisch.y; b.box(0.76, 0.03, 0.62, x, y - 0.015, z, 0xb4bcc2, {m:'steel', dirt:0.5}); b.box(0.68, 0.02, 0.54, x, B.y + 0.14, z, 0xb4bcc2, {m:'steel', dirt:0.6});
+      [-1, 1].forEach(p => [-1, 1].forEach(q => { b.box(0.035, B.tisch.y - 0.11, 0.035, x + p * 0.35, B.y + 0.09 + (B.tisch.y - 0.12) / 2, z + q * 0.28, 0x2e6fb0, {m:'paint'}); b.cyl(0.042, 0.03, x + p * 0.35, B.y + 0.042, z + q * 0.28, 0x1c2024, {axis:'z', m:'rubber', seg:12, b:0}); }));
+      b.bar([x - 0.37, y, z - 0.28], [x - 0.42, y + 0.42, z - 0.28], 0.014, 0x2e6fb0, {rad:6}).bar([x - 0.37, y, z + 0.28], [x - 0.42, y + 0.42, z + 0.28], 0.014, 0x2e6fb0, {rad:6}).bar([x - 0.42, y + 0.42, z - 0.29], [x - 0.42, y + 0.42, z + 0.29], 0.016, 0x1c2024, {rad:6}); });
   }
   function rollerGeo() { const b = new kit.Batch(); b.cyl(0.055, 3.44, 0, 0, 0, 0xc3cacf, {axis:'z', seg:10, m:'metal', b:0.01, dirt:0.7}); [-1.0, -0.3, 0.4, 1.1].forEach(z => b.box(0.03, 0.113, 0.1, 0, 0, z, 0x8f989f, {m:'steel', b:0})); return b.geometry(); }
 
@@ -153,7 +169,7 @@
     const sm1 = st.mesh(pm); rt.add(sm1); S.pm = pm;
     [['LANGSAM', sm + 2.1, 22, Math.PI / 2, 5, '#f2f4f5'], ['STOPP', sm - 2.2, 34, -Math.PI / 2, 4.4, '#f2f4f5'], ['GEFAHRGUT', H.x0 + 3.8, 57.2, 0, 3.6, '#e23b3b'], ['ABHOLUNG', P.dolly + 2.6, 50, Math.PI / 2, 3.6, '#ffcc00']].forEach(q => { const m = groundText(q[0], q[4], q[5], {dreh:q[3]}); m.position.x = q[1]; m.position.z = q[2]; rt.add(m); });
     // Feste Bauten
-    const b = new kit.Batch(), lamp = new kit.Batch(), rg0 = new kit.Batch(); hall(b, lamp); racks(rg0); conveyor(b);
+    const b = new kit.Batch(), lamp = new kit.Batch(), rg0 = new kit.Batch(); hall(b, lamp); racks(rg0); conveyor(b); buehne(b);
     [[-27.2, 35.6], [58, -46], [58, 46]].forEach(q => mast(b, lamp, q[0], q[1]));
     // Gefahrgut Ecke und Pult
     { const gx = H.x0 + 3.8, gz = 58.4; [-0.4, 0, 0.4].forEach(d => b.box(1.18, 0.09, 0.1, gx - 1.3, 0.045, gz + d, 0x9a7650, {m:'wood'})); b.box(1.2, 0.03, 1.0, gx - 1.3, 0.11, gz, 0xa98358, {m:'wood'}); [[-0.29, -0.24], [0.29, -0.24], [-0.29, 0.24], [0.29, 0.24]].forEach(q => { b.cyl(0.255, 0.8, gx - 1.3 + q[0], 0.53, gz + q[1], 0x2e6fb0, {m:'metal', rough:0.45, metal:0.3, seg:16}); [0.36, 0.7].forEach(y => b.cyl(0.264, 0.03, gx - 1.3 + q[0], y, gz + q[1], 0x25598f, {m:'metal', rough:0.5, metal:0.3, seg:16, b:0})); });
@@ -168,6 +184,9 @@
     S.setVerkehr = verkehr(rt); S.setVerkehr(0);
     const N = Math.floor((P.ende + 53.2) / 0.3), rg = rollerGeo(), ro = kit.weiss(new THREE.InstancedMesh(rg, kit.solidMat(), N)), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), E1 = new THREE.Vector3(1, 1, 1), AZ = new THREE.Vector3(0, 0, 1); ro.receiveShadow = true; ro.castShadow = false; ro.frustumCulled = false; rt.add(ro); let lastR = null;
     S.setRoll = d => { if (d === lastR) return; lastR = d; Q.setFromAxisAngle(AZ, -d / 0.055); for (let k = 0; k < N; k++) ro.setMatrixAt(k, M.compose(V.set(-53.2 + k * 0.3, P.hoch - 0.055, P.z), Q, E1)); ro.instanceMatrix.needsUpdate = true; }; S.setRoll(0);
+    // Schiebebleche der Bühne, je Station zwei. m: Weg ab Bühnenkante in m, Folge [Station 1 Seite -z, Station 1 Seite +z, Station 2 Seite -z, ...]
+    const bb = new kit.Batch(), YA = new THREE.Vector3(0, 1, 0), bw = []; bb.box(3.7, 0.014, 0.66, 0, 0, 0.33, 0xaeb7bd, {m:'steel', dirt:0.6, b:0}).box(3.7, 0.017, 0.05, 0, 0, 0.026, Y, {m:'paint', b:0}); const bl = kit.weiss(new THREE.InstancedMesh(bb.geometry(), kit.solidMat(), 6)); bl.castShadow = bl.receiveShadow = true; bl.frustumCulled = false; rt.add(bl);
+    S.setBleche = m => { let neu = false; for (let k = 0; k < 6; k++) { const v = m[k], s = k & 1 ? 1 : -1; if (bw[k] === v) continue; bw[k] = v; neu = true; bl.setMatrixAt(k, M.compose(V.set(P.stationen[k >> 1], P.buehne.y - 0.009, P.z + s * (P.buehne.innen - v)), Q.setFromAxisAngle(YA, s > 0 ? 0 : Math.PI), E1)); } if (neu) bl.instanceMatrix.needsUpdate = true; }; S.setBleche([0, 0, 0, 0, 0, 0]);
     // Kontur aus Licht
     const lm = new THREE.MeshStandardMaterial({color:0x111111, emissive:0xffffff, emissiveIntensity:1.5, roughness:0.4}), KC = {aus:0xc9a227, ok:0x21d07a, rot:0xff3030}, cache = {}; let kon = null; const kg = new THREE.Group(); kg.position.set(lx, P.hoch, P.z); rt.add(kg);
     // poly [[z,y],...] in m um die Mitte, quer zur Bahn. Rahmen liegt 5 cm außerhalb

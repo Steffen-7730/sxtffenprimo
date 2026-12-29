@@ -23,16 +23,17 @@
       const q = Object.assign(art(this, {x, z, h}), {t0, t1:Math.max(t1, t0 + 1e-3), x:this.x, z:this.z, h0:this.h, h1:h, w0:this.weg}); if (q.ht != null) q.k1 = 0.34 + 0.32 * Math.abs(q.ht - q.h0) / Math.max(q.dh, 1e-3); q.len = q.D + 0.22 * q.dh; q.g = W(q.len / 0.3); q.v = clamp(q.len / (q.t1 - q.t0) * 1.2, 0.5, 2.25);
       this.l.push(q); this.x = x; this.z = z; this.h = h; this.weg += q.len; return this; },
     at:function (t, o) {
-      const l = this.l; let a = 0, b = l.length - 1; o.gehen = 0; o.richt = 0; if (b < 0 || t <= l[0].t0) { o.x = this.ax; o.z = this.az; o.h = this.ah; o.weg = 0; o.tempo = 1.3; return o; }
+      const l = this.l; let a = 0, b = l.length - 1; o.gehen = 0; o.schwung = 1; o.richt = 0; if (b < 0 || t <= l[0].t0) { o.x = this.ax; o.z = this.az; o.h = this.ah; o.weg = 0; o.tempo = 1.3; return o; }
       while (a < b) { const m = (a + b + 1) >> 1; if (l[m].t0 <= t) a = m; else b = m - 1; } const q = l[a], d = q.t1 - q.t0, k = clamp((t - q.t0) / d, 0, 1); let e = W(k), r;
       if (q.ht == null) { o.h = lerp(q.h0, q.h1, e); r = Math.abs(q.h1 - q.h0) * e; } else { const u = Math.abs(q.ht - q.h0) > 1.4 ? 0.1 : 0, e1 = W(k / q.k1), e2 = W((k - q.k1) / (1 - q.k1)); e = W((k - u) / (1 - u)); o.h = q.h0 + (q.ht - q.h0) * e1 + (q.h1 - q.ht) * e2; r = Math.abs(q.ht - q.h0) * e1 + Math.abs(q.h1 - q.ht) * e2; }
-      o.x = q.x + q.dx * e; o.z = q.z + q.dz * e; o.weg = q.w0 + q.D * e + 0.22 * r; o.tempo = q.v; o.gehen = q.g * W(Math.min(k, 1 - k) * d / 0.22); if (q.hr != null) o.richt = wrap(q.hr - o.h); return o; }
+      o.x = q.x + q.dx * e; o.z = q.z + q.dz * e; o.weg = q.w0 + q.D * e + 0.22 * r; o.tempo = q.v; o.gehen = q.g * W(Math.min(k, 1 - k) * d / 0.22); o.schwung = W(Math.min(k, 1 - k) * d / 0.55); // die Arme kommen langsamer nach als die Füße
+      if (q.hr != null) o.richt = wrap(q.hr - o.h); return o; }
   };
 
   /* ---------- Träger ----------
      Auftrag j: t Zeit zum Zugreifen, gr greifen, tr tragen, ab ablegen (Sekunden), A und B Standorte {x, z, h}, von und nach Lage vom Stück {x, y, z, ry, rz},
-     w h d Größe, vor Abstand vom Körper, hoch Höhe der Mitte beim Tragen, los wie lange vor dem Ende die Hände loslassen, zug und zugE so weit greifen die Hände am Anfang und am Ende näher am Körper
-     opt: heim {x, z, h}, ruhe Handlung davor und danach, frei Handlung ohne Last, last Handlung mit Last, vL und vF Gehtempo mit und ohne Last */
+     w h d Größe, vor Abstand vom Körper, hoch Höhe der Mitte beim Tragen, heb so lange dauert das Anheben, los wie lange vor dem Ende die Hände loslassen, zug und zugE so weit greifen die Hände am Anfang und am Ende näher am Körper
+     opt: heim {x, z, h}, ende dorthin geht es nach dem letzten Stück (sonst heim), ruhe Handlung davor und danach, frei Handlung ohne Last, last Handlung mit Last, vL und vF Gehtempo mit und ohne Last */
   T.traeger = (jobs, opt) => {
     const heim = opt.heim, L = new Lauf(heim.x, heim.z, heim.h), n = jobs.length, _p = {}, _a = {}, _b = {};
     jobs.forEach((j, i) => {
@@ -41,12 +42,12 @@
       // Drehung vom Stück: es dreht mit der Person mit. Eine Kiste sieht nach einer halben Drehung gleich aus
       const ziel = j.von.ry + dh; let best = 1e9; for (let m = -4; m <= 4; m++) { const r = j.nach.ry + m * PI, w = Math.abs(r - ziel) + 0.01 * Math.abs(r - j.von.ry); if (w < best - 1e-9) { best = w; j.ryE = r; j.rzE = (m & 1 ? -1 : 1) * (j.nach.rz || 0); } } j.los = j.los == null ? 0.12 : j.los; j.zug = j.zug || 0; j.zugE = j.zugE || 0;
     });
-    const letzte = n ? jobs[n - 1].e + 0.04 : 0; if (n) { const z = {x:heim.x, z:heim.z, h:nah(heim.h, L.h)}; L.zu(letzte, letzte + dauer(L, z, opt.vF), z.x, z.z, z.h); }
+    const letzte = n ? jobs[n - 1].e + 0.04 : 0; if (n) { const e = opt.ende || heim, z = {x:e.x, z:e.z, h:nah(e.h, L.h)}; L.zu(letzte, letzte + dauer(L, z, opt.vF), z.x, z.z, z.h); }
     const S = {jobs, lauf:L, t0:n ? L.l[0].t0 : 0, t1:n ? L.l[L.l.length - 1].t1 : 0};
     // Lage vom Stück j zur Zeit t. Gibt zurück: 0 liegt noch, 1 in der Hand, 2 abgelegt
     const lage = S.lage = (j, t, a) => {
       const v = t - j.t - j.gr, von = j.von, zu = j.nach; if (v <= 0) { a.x = von.x; a.y = von.y; a.z = von.z; a.ry = von.ry; a.rz = von.rz || 0; return 0; } if (v >= j.tr + j.ab) { a.x = zu.x; a.y = zu.y; a.z = zu.z; a.ry = j.ryE; a.rz = j.rzE; return 2; }
-      const p = L.at(t, _p), del = j.ryE - von.ry - j.B.h + j.A.h, e1 = W((v - 0.1) / 0.5), y1 = W(v / 0.34), e2 = W((v - j.tr + 0.3) / (j.ab + 0.16)), y2 = W((v - j.tr - 0.2 * j.ab) / (0.8 * j.ab)), er = Math.abs(del) > 0.95 ? W(v / (j.tr + j.ab)) : e2;
+      const p = L.at(t, _p), del = j.ryE - von.ry - j.B.h + j.A.h, e1 = W((v - 0.1) / 0.5), y1 = W(v / (j.heb || 0.34)), e2 = W((v - j.tr + 0.3) / (j.ab + 0.16)), y2 = W((v - j.tr - 0.2 * j.ab) / (0.8 * j.ab)), er = Math.abs(del) > 0.95 ? W(v / (j.tr + j.ab)) : e2;
       a.x = lerp(lerp(von.x, p.x + Math.cos(p.h) * j.vor, e1), zu.x, e2); a.z = lerp(lerp(von.z, p.z - Math.sin(p.h) * j.vor, e1), zu.z, e2); a.y = lerp(lerp(von.y, j.hoch, y1), zu.y, y2); a.ry = von.ry + p.h - j.A.h + del * er; a.rz = lerp((von.rz || 0) * (1 - e1), j.rzE, e2); return 1; };
     const aktuell = t => { let i = 0; while (i < n - 1 && t >= jobs[i].e + 0.45) i++; return i; };
     const griff = (j, t) => W((t - j.t + 0.32) / 0.36) * (1 - W((t - j.e + j.los) / 0.34));

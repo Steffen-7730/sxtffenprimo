@@ -21,7 +21,7 @@
     shut:{h:1.77, bart:true, hair:0x15100d, skin:0x7a4a2c, kopf:'kappe'}
   };
   const STATION = {sup:0.4, lm:3.1, mdlOp:5.2, inMain:1.7, ldlFOp:7.7, ldlAOp:9.4, tech:2.2, bsup:4.4, chk:6.1}; // eigene Uhr je Person, sonst atmen alle gleich
-  const DINGE = {tablet:'tablet', klemmbrett:'klemmbrett', einwinken:'kellen', stopp:'kellen', fluegel:'kellen', tragen:'karton'};
+  const DINGE = {tablet:'tablet', klemmbrett:'klemmbrett', einwinken:'kellen', stopp:'kellen', fluegel:'kellen'};
   const VIEWS = {
     iso:{pos:[-9, 16, 38], tgt:[20.5, -1.2, 0], fit:24}, side:{pos:[24, 0.6, 58], tgt:[24, -0.8, 0], fit:29}, top:{pos:[24, 64, 0.01], tgt:[24, 0, 0], fit:29},
     lower:{pos:[12, 8, -36], tgt:[22.5, -1.6, 0], fit:22}, door:{tuer:true}, apron:{pos:[-24, 33, 58], tgt:[25.5, -2.6, 0], fit:28},
@@ -128,10 +128,10 @@
 
     /* ---------- Fracht ---------- */
     const fracht = new Map(), geister = new Map(); let wartet = [];
-    const HALLE = {stapelSeite:'-z', stapelAbstand:2.95, bodenY:-0.55};
+    const HALLE = {stapelSeite:'-z', stapelAbstand:2.95, bodenY:-0.55}, TI = A.sitePlan.buehne, HAND = {x:TI.tisch.x, y:TI.y + TI.tisch.y - A.sitePlan.hoch + 0.002, z:TI.tisch.z, ry:H, zeit:[[0.32, 0.385], [0.68, 0.745]]}; // Tischwagen im Raum der ULD
     function baue(p, e, farbe) {
       const t = PL[p.id].t; if (p.id === 'BULK') { const rm = R.bulkRaum(P, p, t), B = A.cargo3d.bulk({cat:e.cat, key:p.id + (e.note || '') + e.cat, len:rm.len, wid:rm.wid, hoch:Math.min(1.15, p.hMax * 0.8), dg:e.dg}); return {B, root:B.root, raum:rm, hoch:p.hMax * 0.7, heim:true}; }
-      const uld = e.uld || p.uld[0], b = e.build, F = form(p, uld, b && b.contour && A.CONTOURS[b.contour] ? b.contour : null) || form(p, uld); if (!F) return null; const C = A.cargo3d.build(Object.assign({key:p.id, uld, cat:e.cat, len:F.len, poly:F.poly, code:e.num || uld, kg:+e.kg || 0, note:e.note || '', dg:e.dg || [], un:e.un || '', color:farbe, pieces:stuecke(e, F)}, HALLE));
+      const uld = e.uld || p.uld[0], b = e.build, F = form(p, uld, b && b.contour && A.CONTOURS[b.contour] ? b.contour : null) || form(p, uld); if (!F) return null; const C = A.cargo3d.build(Object.assign({key:p.id, uld, cat:e.cat, len:F.len, poly:F.poly, code:e.num || uld, kg:+e.kg || 0, note:e.note || '', dg:e.dg || [], un:e.un || '', color:farbe, pieces:stuecke(e, F), film:true, hand:HAND}, HALLE));
       return {C, F, root:C.root, hoch:F.con ? F.hoch : Math.max(C.hoch, 0.3), detail:'voll'};
     }
     // Was fehlt, kommt in die Warteschlange. Was nicht mehr im Plan ist, verschwindet
@@ -153,7 +153,7 @@
       if (film && film.geist) fracht.forEach(o => { o.root.visible = false; }); geister.forEach(o => { if (!film || !film.geist) o.root.visible = false; });
       if (film) film.items.forEach((it, i) => { const o = Z.get(it.id), s = S.uld[i], q = PL[it.id]; if (!o || !s || !q) return; o.root.visible = s.vis && ((q.d ? st.showLower : st.showMain) || Math.abs(s.z) > AC.R);
         if (o.B) { const l = s.lage; o.heim = false; stell(o, 0, 0, 0, 0); let zu = 0; if (l) for (let n = 0, nn = Math.min(o.B.n, l.length); n < nn; n++) { const a = l[n]; o.B.set(n, a.x, a.y, a.z, a.ry, a.rz); if (a.phase === 4) zu++; } setFrei(q, !s.vis || zu < o.B.n); return; }
-        o.gleich = false; stell(o, s.x, s.y, s.z, s.ry); if (o.bk !== s.bau) { o.C.setBuild(s.bau); o.bk = s.bau; } if (o.sk !== s.sich) { o.C.setSecure(s.sich); o.sk = s.sich; }
+        o.gleich = false; stell(o, s.x, s.y, s.z, s.ry); if (o.bk !== s.bau) { o.C.setBuild(s.bau); o.bk = s.bau; if (s.hand && s.bau < 1) s.hand.forEach((a, n) => o.C.setHand(n, a.x, a.y, a.z, a.ry)); } if (o.sk !== s.sich) { o.C.setSecure(s.sich); o.sk = s.sich; }
         const da = s.vis && Math.abs(s.x - it.x) + Math.abs(s.y - it.y) + Math.abs(s.z - it.z) < 0.04, lo = it.segs[it.segs.length - 1], l1 = film.f.mode === 'unload' ? it.segs[0] : lo; setFrei(q, !da); const e = clamp((filmU - l1.t0) / l1.d * 1.5 - 0.25, 0, 1); setRiegel(q, !da ? 0 : film.f.mode === 'unload' ? 1 - e : e); });
       for (const id in PL) if (!Z.has(id) && !(film && im[id] != null)) { setFrei(PL[id], true); setRiegel(PL[id], 0); }
       for (const o of demos) if (o.wo === 'halle') o.root.visible = st.apron && !(film && film.f.mode === 'chain');
@@ -163,12 +163,12 @@
       if (!alle && zaehler++ % 10) return; const nah = L.quality === 'hoch' ? 30 : 17, tun = o => { if (!o.C || !o.root.visible) return; _d.setFromMatrixPosition(o.root.matrixWorld); const d = _d.distanceTo(camera.position), akt = film && S.cur && S.cur.it.id === o.id; if (o.detail === 'einfach' ? d < nah * 0.92 || akt : d > nah * 1.08 && !akt) { o.detail = o.detail === 'einfach' ? 'voll' : 'einfach'; o.C.setDetail(o.detail); } }; fracht.forEach(tun); geister.forEach(tun); demos.forEach(tun);
     }
     // ULD für andere Flüge: auf den Zügen und in der Halle
-    let demos = [];
+    let demos = [], bleche = null;
     function demo() {
       demos.forEach(o => { ladung.remove(o.root); vf.remove(o.root); L.blobs.clear(b => b === o.blob); if (o.C) o.C.dispose(); }); demos = []; const gross = AC.cargoMain, dazu = (wo, j, uld, kon, cat, kg, code) => { const F = form({side:'L'}, uld, kon), C = A.cargo3d.build(Object.assign({key:wo + j, uld, cat, len:F.len, poly:F.poly, code, kg, dg:cat === 'dgr' ? ['3'] : []}, HALLE)), o = {C, F, wo, j, root:C.root, detail:'voll', quer:F.poly.length && basis(F.poly.map(q => [q[0], q[1] * 100]))[1] * 2 > 2.7}; o.blob = L.blobs.add(C.root, F.len, 2.2); vf.add(C.root); demos.push(o); return o; };
       if (gross) { const b7 = AC.id === 'B777F', l = b7 ? 'Q6_L' : 'MD_SBS_L', r = b7 ? 'Q6_R' : 'MD_SBS_R', u = b7 ? 'PMC' : 'PAG', lo = b7 ? 'LD_PMC' : 'LD_PAL'; dazu('L', 0, u, l, 'gen', 2350, u + ' 40718'); dazu('L', 1, u, r, 'xps', 1480, u + ' 40733'); dazu('R', 0, 'AKE', null, 'mal', 540, 'AKE 21906'); dazu('R', 1, u, lo, 'per', 1720, u + ' 40752'); dazu('halle', 0, u, l, 'gen', 2100, u + ' 40760'); dazu('halle', 1, u, r, 'per', 1890, u + ' 40761'); dazu('halle', 2, u, lo, 'xps', 1340, u + ' 40764'); }
       else { dazu('R', 0, 'AKH', null, 'gen', 610, 'AKH 11832'); dazu('R', 1, 'AKH', null, 'xps', 380, 'AKH 11840'); dazu('halle', 0, 'AKH', null, 'gen', 590, 'AKH 11851'); dazu('halle', 1, 'AKH', null, 'mal', 450, 'AKH 11853'); dazu('halle', 2, 'AKH', null, 'xps', 420, 'AKH 11860'); }
-      const pl = ort.plan; demos.filter(o => o.wo === 'halle').forEach(o => { o.C.setBuild(o.j ? 1 : 0.55).setSecure([0, 0.22, 0.9][o.j]); stell(o, pl.stationen[o.j], BODEN + pl.hoch, pl.z, 0); }); X.demos = demos;
+      const pl = ort.plan; bleche = [0, 0, 0, 0, 0, 0]; demos.filter(o => o.wo === 'halle').forEach(o => { bleche[o.j * 2] = bleche[o.j * 2 + 1] = clamp(TI.innen - basis(o.F.poly.map(q => [q[0], q[1] * 100]))[1] - 0.05, 0, 0.6); o.C.setBuild(o.j ? 1 : Math.round(0.55 * o.C.n) / o.C.n).setSecure([0, 0.22, 0.9][o.j]); stell(o, pl.stationen[o.j], BODEN + pl.hoch, pl.z, 0); }); X.demos = demos;
     }
     function zeigeDemo() { for (const o of demos) if (o.wo !== 'halle') { const an = !film && !(ph.n === 'dep') && S.zug[o.wo].vis !== false, z = X.zug[o.wo]; o.root.visible = an; if (an && z.jetzt) { const w = z.jetzt.wp[o.j]; stell(o, w.x, BODEN + 0.5, w.z, w.h + (o.quer ? -H : 0)); } } }
 
@@ -193,7 +193,7 @@
     }
     const sitzGeraet = s => s === 'L' || s === 'R' || s === 'S' ? X.zug[s].tug : fz[s];
     function ding(id, o) {
-      const zu = (a, k) => { if (a === 'heben') return k > 0.4 ? 'karton' : null; if (a === 'ablegen') return k < 0.57 ? 'karton' : null; if (a === 'pruefen') return id === 'chk' ? 'scanner' : id === 'cpt' && L.night > 0.5 ? 'lampe' : null; const d = DINGE[a] || null; return d === 'kellen' && L.night > 0.2 ? 'stab' : d; };
+      const zu = (a, k) => { if (a === 'pruefen') return id === 'chk' ? 'scanner' : id === 'cpt' && L.night > 0.5 ? 'lampe' : null; const d = DINGE[a] || null; return d === 'kellen' && L.night > 0.2 ? 'stab' : d; };
       return o.act2 && o.mix > 0.5 ? zu(o.act2, o.k2) : zu(o.act, o.k);
     }
     const _o = {};
@@ -202,7 +202,7 @@
         const p = X.leute[id], o = S.leute[id], Q = p.P, r = Q.root, t = uhr + p.t, da = !!o && o.vis !== false; p.da = da; if (r.visible !== da) r.visible = da; if (!da) continue;
         if (o.sitzt) { const g = sitzGeraet(o.sitzt); if (p.auf !== g) { g.root.add(r); p.auf = g; p.blob.off = true; r.rotation.set(0, 0, 0); } const q = A.people.sitzPose(g, g._l || 0, t); r.position.set(q.pos[0], q.pos[1], q.pos[2]); if (p.ding) { Q.prop(p.ding, false); p.ding = null; } Q.pose(q.pose); continue; }
         if (p.auf) { vf.add(r); p.auf = null; p.blob.off = false; } r.position.set(o.x, o.y, o.z); r.rotation.y = o.h; const d = o.steigt ? null : ding(id, o); if (d !== p.ding) { if (p.ding) Q.prop(p.ding, false); if (d) Q.prop(d, true); p.ding = d; }
-        _o.act = o.act; _o.act2 = o.act2; _o.mix = o.mix; _o.k = o.k; _o.k2 = o.k2; _o.t = t; _o.gehen = o.gehen; _o.weg = o.weg; _o.tempo = o.tempo; _o.hl = o.hl; _o.hr = o.hr; _o.griff = o.griff; _o.blick = o.blick; _o.blickK = o.blickK; _o.beuge = o.beuge; _o.richt = o.richt;
+        _o.act = o.act; _o.act2 = o.act2; _o.mix = o.mix; _o.k = o.k; _o.k2 = o.k2; _o.t = t; _o.gehen = o.gehen; _o.schwung = o.schwung; _o.weg = o.weg; _o.tempo = o.tempo; _o.hl = o.hl; _o.hr = o.hr; _o.griff = o.griff; _o.blick = o.blick; _o.blickK = o.blickK; _o.beuge = o.beuge; _o.richt = o.richt;
         // Ein und aussteigen: vom Sitz weich an den Boden daneben
         if (o.steigt) { const g = sitzGeraet(o.steigt), f = S.fz[o.steigt], q = A.people.sitzPose(g, g._l || 0, t), l = R.lok(f, q.pos[0], q.pos[2]), k = M.weich(o.steigK); r.position.set(lerp(l[0], o.x, k), lerp(BODEN + q.pos[1], o.y, k), lerp(l[1], o.z, k)); r.rotation.y = M.lerpA(f.h, o.h, k); Object.assign(_o, q.pose); _o.act = o.act; _o.act2 = q.pose.act; _o.mix = 1 - o.steigK; }
         Q.pose(_o);
@@ -260,7 +260,7 @@
     X.filmPlan = (mode, liste, geist) => {
       plaeneNr++;
       const items = liste.map(p => { const t = R.teil(p, host.prof(p.prof)); let e = host.entry(p.id), o; if (geist) { e = {cat:'gen', uld:p.uld[0], kg:0}; o = geister.get(p.id); if (!o || o.key !== schluessel(p, e)) o = setzeFracht(geister, p.id, e, GEIST); } else { o = fracht.get(p.id); if (!o || o.key !== schluessel(p, e)) { o = setzeFracht(fracht, p.id, e, host.farbe(p)); wartet = wartet.filter(i => i !== p.id); } }
-        t.kg = +e.kg || 0; t.con = !!(o && o.F && o.F.con); { const bad = e.build ? A.rules.checkBuild(e.build).list.filter(m => m.lvl === 'bad') : []; t.passt = !bad.some(m => m.art === 'kontur'); const U = A.ULD[e.uld], g = U && U.mgw[p.deck === 'main' ? 'main' : 'lower']; t.grenze = g ? g.v : 0; t.schwer = !!(g && t.kg > g.v); } if (o && o.B) { t.n = o.B.n; t.teile = o.B.heim; t.raum = o.raum; } return t; });
+        t.kg = +e.kg || 0; t.con = !!(o && o.F && o.F.con); { const bad = e.build ? A.rules.checkBuild(e.build).list.filter(m => m.lvl === 'bad') : []; t.passt = !bad.some(m => m.art === 'kontur'); const U = A.ULD[e.uld], g = U && U.mgw[p.deck === 'main' ? 'main' : 'lower']; t.grenze = g ? g.v : 0; t.schwer = !!(g && t.kg > g.v); } if (o && o.B) { t.n = o.B.n; t.teile = o.B.heim; t.raum = o.raum; } if (o && o.C) { const C = o.C; t.hand = C.hand; t.vorn = C.vorn; t.hinten = C.hinten; t.kalt = C.spec.kalt; t.hochBau = C.hoch; } return t; });
       const drin = {}; liste.forEach(p => { drin[p.id] = true; }); const fest = POS.filter(p => !drin[p.id] && host.entry(p.id)).map(p => R.teil(p, host.prof(p.prof))), f = R.film(P, mode, items, geist ? [] : fest); return {f, items:f.items, geist:!!geist, idx:Object.fromEntries(f.items.map((it, i) => [it.id, i]))};
     };
     // F aus filmPlan. dann wird aufgerufen, sobald das Bild dunkel ist
@@ -316,7 +316,7 @@
       zeigeFlugzeug(); zeigeFracht();
     }
     X.schritt = schritt;
-    function halle() { const h = S.halle, c = S.cur, it = film && film.f.mode === 'chain' ? (c ? c.it : film.items[0]) : null; ort.setRoll(h.roll || 0); ort.setLehre(h.lehre); ort.setWaage(h.waage == null ? '0 kg' : host.kg(h.waage) + ' kg'); const o = it && !it.bulk ? (film.geist ? geister : fracht).get(it.id) : null, F = o ? o.F : demos.length ? demos[demos.length - 1].F : null; if (F) ort.setKontur(F.name + (F.rechts ? 'r' : ''), F.poly); }
+    function halle() { const h = S.halle, c = S.cur, it = film && film.f.mode === 'chain' ? (c ? c.it : film.items[0]) : null; ort.setRoll(h.roll || 0); if (h.bleche || bleche) ort.setBleche(h.bleche || bleche); ort.setLehre(h.lehre); ort.setWaage(h.waage == null ? '0 kg' : host.kg(h.waage) + ' kg'); const o = it && !it.bulk ? (film.geist ? geister : fracht).get(it.id) : null, F = o ? o.F : demos.length ? demos[demos.length - 1].F : null; if (F) ort.setKontur(F.name + (F.rechts ? 'r' : ''), F.poly); }
     X.takt = dt => {
       uhr += dt; host.vorBild(dt); blenden(dt); phase(dt); if (wartet.length) schlange(X.auto ? 12 : null); schritt(dt); kamera(dt); scene.updateMatrixWorld(); detail(X.sofort);
       if (regen.visible) { regen.material.uniforms.uT.value = uhr % 1000; regen.material.uniforms.uC.value.copy(camera.position); }

@@ -107,6 +107,8 @@ h2,h3,h4{font-family:var(--f-display);font-weight:700;letter-spacing:.01em;text-
 .qchip.on{background:var(--c);color:var(--ci);border-color:var(--c)}
 .qchip.on i{background:var(--ci);opacity:.6}
 .qchip.free i{background:transparent;border:1.5px dashed currentColor}
+.filmrow{display:none}
+@media (max-width:620px),(max-height:480px){.filmrow:not([hidden]){display:flex;gap:6px;left:max(10px,env(safe-area-inset-left,0px));bottom:max(10px,env(safe-area-inset-bottom,0px))}.filmrow .gbtn{font-size:15px;min-height:42px;padding:8px 13px;display:inline-flex;align-items:center;gap:7px}.stage .hint{bottom:calc(max(10px,env(safe-area-inset-bottom,0px)) + 52px)}}
 .hint{left:max(12px,env(safe-area-inset-left,0px));bottom:max(10px,env(safe-area-inset-bottom,0px));font-size:12px;color:var(--scene-muted);background:rgba(6,11,17,.55);padding:4px 9px;border-radius:6px;max-width:calc(100% - 24px)}
 .nogl{inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;color:var(--scene-ink)}
 .nogl div{max-width:420px}
@@ -372,6 +374,7 @@ tbody tr.sel td{background:var(--info-bg)}
       <div class="ov caption" id="caption" hidden></div>
       <div class="ov quick" id="quick" hidden></div>
       <div class="ov hint" id="hint">Ziehen dreht. Zwei Finger zoomen und schieben. Tippen wählt eine Position.</div>
+      <div class="ov filmrow" id="filmrow" role="group" aria-label="Film starten"><button class="gbtn on" data-film="playBtn"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M7 4.5v15l12-7.5z"/></svg>Beladen</button><button class="gbtn" data-film="unloadBtn">Entladen</button><button class="gbtn" data-film="chainBtn">Ab Lager</button></div>
       <div class="ov nogl" id="nogl" hidden><div><h3>3D startet hier nicht</h3><p>Dein Browser lässt das 3D Modell nicht zu. Der Reiter Ladeplan zeigt dir alle Positionen von oben. Dort kannst du genauso planen.</p></div></div>
     </div>
     <div class="toolbar" id="toolbar">
@@ -1495,16 +1498,17 @@ function renderLegend(){
     L.innerHTML = `<h4>ULD Typ</h4><ul>${Object.entries(ULDS).filter(([k]) => used.has(k)).map(([k,u]) => `<li><span class="sw" style="background:${u.color}"></span><code>${k}</code><span>${esc(u.name.replace(k + ' ', ''))}</span></li>`).join('')}<li><span class="sw free"></span><code>FREI</code><span>Position leer</span></li></ul>`;
   }
 }
+let hinweisWeg = false; // der Hinweis geht weg, sobald jemand das Modell angefasst hat
 function renderQuick(){
-  const q = $('#quick'), hint = $('#hint'); const p = state.selected && BYID[state.selected];
+  const q = $('#quick'), hint = $('#hint'), reihe = $('#filmrow'); const p = state.selected && BYID[state.selected]; reihe.hidden = !T || !!anim;
   const wd = state.selWorker && TEAM_BY[state.selWorker];
   if (wd && !anim){
-    q.hidden = false; hint.hidden = true; const nm = state.names[wd.id];
+    q.hidden = false; hint.hidden = reihe.hidden = true; const nm = state.names[wd.id];
     q.innerHTML = `<div class="quick-head"><span class="wdot lg" style="--c:${wd.vest}"></span><span class="quick-id">${esc(nm || wd.name || wd.role)}</span><span class="quick-sub">${esc(wd.role)}</span><button class="quick-x" data-q="close" aria-label="Auswahl schließen">✕</button></div><p class="quick-text">${esc(wd.tasks[0])}. ${esc(wd.tasks[1])}.</p><div class="quick-chips"><button class="qchip" data-q="team">Mehr im Reiter Team</button></div>`;
     return;
   }
-  if (!p || anim || !schnellAuf){ q.hidden = true; hint.hidden = !!anim; return; }
-  q.hidden = false; hint.hidden = true;
+  if (!p || anim || !schnellAuf){ q.hidden = true; hint.hidden = !!anim || hinweisWeg || !T; return; }
+  q.hidden = false; hint.hidden = reihe.hidden = true;
   const e = entry(p.id);
   q.innerHTML = `<div class="quick-head"><span class="quick-id">${esc(p.label || p.id)}</span><span class="quick-sub">${deckName(p)}, ${sideName(p)}. Frachtart antippen.</span><button class="quick-x" data-q="close" aria-label="Auswahl schließen">✕</button></div>
   <div class="quick-chips" role="radiogroup" aria-label="Frachtart für ${esc(p.id)}">
@@ -1730,6 +1734,8 @@ $('#toolbar').addEventListener('click', e => {
     if (k === 'apron'){ if (anim) stopAnim(); if (state.apron) state.doors = state.phase === 'turn'; else if (state.selWorker){ state.selWorker = null; renderQuick(); } renderTeamTab(); }
     save(); renderToolbar(); apply3D(); return; }
 });
+$('#filmrow').addEventListener('click', e => { const b = e.target.closest('[data-film]'); if (b) $('#' + b.dataset.film).click(); });
+stage.addEventListener('pointerup', e => { if (!hinweisWeg && e.target.tagName === 'CANVAS'){ hinweisWeg = true; renderQuick(); } });
 $('#playBtn').addEventListener('click', () => { if (!T){ setTab('info'); return; } startAnim('load'); });
 $('#unloadBtn').addEventListener('click', () => { if (!T){ setTab('info'); return; } startAnim('unload'); });
 $('#chainBtn').addEventListener('click', () => { if (!T){ setTab('info'); return; } startAnim('chain'); });
@@ -1833,7 +1839,7 @@ POS = buildPositions(); BYID = Object.fromEntries(POS.map(p => [p.id, p]));
 if (state.selected && !BYID[state.selected]) state.selected = null;
 if (state.selWorker && !TEAM_BY[state.selWorker]) state.selWorker = null;
 if (state.apron) state.doors = state.phase === 'turn';
-if (!init3D()) { $('#nogl').hidden = false; $('#hint').hidden = true; $('#views').hidden = true; }
+if (!init3D()) { $('#nogl').hidden = false; $('#hint').hidden = true; $('#views').hidden = true; $('#filmrow').hidden = true; }
 renderInfoStatic();
 renderSpec();
 A300F.Builder.mount($('#tab-build'), builderCtx());

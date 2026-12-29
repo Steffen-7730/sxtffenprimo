@@ -126,7 +126,7 @@ float hs(float n) { return fract(sin(n * 12.9898 + 4.1) * 43758.5453); }
 `;
   /* ---------- Shader: Netz, Folie und Etiketten ---------- */
   const F_KOPF2 = `
-varying vec4 vF; varying vec3 vL; uniform float uS;
+varying vec4 vF; varying vec3 vL; uniform float uS; uniform float uN;
 float seil(float d, float w, float px) { return clamp((w - d) / px + 0.5, 0.0, 1.0) * min(1.0, 2.0 * w / px); }
 `;
   const F_FEIN = `
@@ -143,9 +143,9 @@ float seil(float d, float w, float px) { return clamp((w - d) / px + 0.5, 0.0, 1
  } else if (ar > 7.5 && ar < 8.5) { // Folie: wickelt sich in Bahnen von unten nach oben
   float P = uS / ${T_FOLIE.toFixed(3)} * vL.z, m = floor(P - vF.z), g = 0.30; if (uS <= 0.0 || (uS < ${T_FOLIE.toFixed(3)} && (m < 0.0 || vF.w > g * (m + vF.z) + 0.46))) discard;
   vec2 q = vF.xy; float n0 = texture2D(tDetail, vec2(q.x * 0.10, q.y * 0.75 + q.x * 0.04)).g, n1 = texture2D(tDetail, vec2(q.x * 0.10 + 0.004, q.y * 0.75 + q.x * 0.04)).g, n2 = texture2D(tDetail, vec2(q.x * 0.10, q.y * 0.75 + q.x * 0.04 + 0.012)).g; bm = vec2(n0 - n1, n0 - n2) * 1.5;
-  float ba = abs(fract((vF.w - g * vF.z) / g) - 0.5) * g, px = length(vec2(dFdx(vF.w), dFdy(vF.w))) + 1e-5; diffuseColor.a = 0.09 + 0.10 * smoothstep(0.5, 0.75, n0) + 0.16 * seil(ba, 0.004, px); rR = 0.13; rW = 1.0; glanz = 0.9;
+  float ba = abs(fract((vF.w - g * vF.z) / g) - 0.5) * g, px = length(vec2(dFdx(vF.w), dFdy(vF.w))) + 1e-5; diffuseColor.a = 0.05 + 0.07 * smoothstep(0.5, 0.75, n0) + 0.13 * seil(ba, 0.004, px); rR = 0.13; rW = 1.0; glanz = 0.8;
  } else if (ar > 8.5) { float v = smoothstep(0.66, 0.76, uS); if (v <= 0.0) discard; diffuseColor.a *= v; }
- if (diffuseColor.a < 0.004) discard;
+ diffuseColor.a *= uN; if (diffuseColor.a < 0.004) discard; // uN blendet mit der Entfernung
 `;
   const F_NORMAL2 = `
  if (hoehe > 0.0 || rW > 0.0) {
@@ -155,7 +155,7 @@ float seil(float d, float w, float px) { return clamp((w - d) / px + 0.5, 0.0, 1
   roughnessFactor = mix(roughnessFactor, rR, rW);
  }
 `;
-  const F_GLANZ = ' if (glanz > 0.0) { vec3 sp = reflectedLight.directSpecular + reflectedLight.indirectSpecular; diffuseColor.a = clamp(diffuseColor.a + max(sp.r, max(sp.g, sp.b)) * glanz, 0.0, 0.92); }\n';
+  const F_GLANZ = ' if (glanz > 0.0) { vec3 sp = reflectedLight.directSpecular + reflectedLight.indirectSpecular; diffuseColor.a = clamp(diffuseColor.a + max(sp.r, max(sp.g, sp.b)) * glanz * uN, 0.0, 0.92); }\n';
 
   // Material aus dem Baukasten holen und die eigenen Oberflächen einhängen. Alle ULD teilen sich die Programme
   function stoffFest(uni) {
@@ -726,7 +726,7 @@ float seil(float d, float w, float px) { return clamp((w - d) / px + 0.5, 0.0, 1
     G.d0 = S.k; if (nf) warteHolz(W, 0.6 * fd, rnd); G.d = S.k;
 
     // 3. Meshes
-    const uH = [new THREE.Vector4(), new THREE.Vector4()], uni = {uK:{value:1}, uS:{value:1}, uW:{value:new THREE.Vector4(1.00001 / fd, 0.012, Zs, pal ? 0 : q.stapelSeite === '-x' ? 1 : 2)}, uH:{value:uH}, uF:{value:new THREE.Color()}, uI:{value:new THREE.Color()}}, gf = S.geometrie(), gn = D.geometrie(), wurzel = new THREE.Group(); wurzel.name = 'uld ' + q.code; const fest = new THREE.Mesh(gf, stoffFest(uni)); fest.castShadow = fest.receiveShadow = true; fest.customDepthMaterial = stoffTiefe(uni); fest.name = 'fest'; const fein = new THREE.Mesh(gn, stoffFein(uni)); fein.receiveShadow = true; fein.name = 'fein'; wurzel.add(fest); if (D.k) wurzel.add(fein);
+    const uH = [new THREE.Vector4(), new THREE.Vector4()], uni = {uK:{value:1}, uS:{value:1}, uN:{value:1}, uW:{value:new THREE.Vector4(1.00001 / fd, 0.012, Zs, pal ? 0 : q.stapelSeite === '-x' ? 1 : 2)}, uH:{value:uH}, uF:{value:new THREE.Color()}, uI:{value:new THREE.Color()}}, gf = S.geometrie(), gn = D.geometrie(), wurzel = new THREE.Group(); wurzel.name = 'uld ' + q.code; const fest = new THREE.Mesh(gf, stoffFest(uni)); fest.castShadow = fest.receiveShadow = true; fest.customDepthMaterial = stoffTiefe(uni); fest.name = 'fest'; const fein = new THREE.Mesh(gn, stoffFein(uni)); fein.receiveShadow = true; fein.name = 'fein'; wurzel.add(fest); if (D.k) wurzel.add(fein);
     let kb = 1, ks = 1, det = 'voll'; const zu = () => kb >= 1 && ks >= 1;
     // Stücke von Hand: der Reihe nach auf dem Tisch gestapelt, das erste oben. Lage im Raum der ULD
     let ty = q.hand ? q.hand.y : 0; const rand = (s, a, b) => U.reduce((m, o) => o.y - o.h / 2 < 1.75 && (a == null || Math.abs(o.x - a) < o.w / 2 + b) ? Math.max(m, s * o.z + o.d / 2) : m, s > 0 ? K.b1 : -K.b0); // was in Augenhöhe am weitesten vorsteht
@@ -738,7 +738,7 @@ float seil(float d, float w, float px) { return clamp((w - d) / px + 0.5, 0.0, 1
       setBuild(k) { kb = clamp(+k || 0, 0, 1); if (hand.length) liegt(); stelle(); return C; },
       setHand(j, x, y, z, ry) { if (hand[j] && kb < 1) legen(j, x, y, z, ry || 0); return C; }, // nach setBuild
       zahl(k) { return k >= 1 ? n : U.reduce((s, u) => s + (k >= (u.hand != null ? u.zeit[1] : u.s + 0.9 * fd) ? 1 : 0), 0); }, // so viele Stücke liegen schon
-      setSecure(k) { ks = clamp(+k || 0, 0, 1); stelle(); return C; }, setDetail(d) { det = d === 'einfach' ? 'einfach' : 'voll'; stelle(); return C; },
+      setSecure(k) { ks = clamp(+k || 0, 0, 1); stelle(); return C; }, setDetail(d, n) { det = d === 'einfach' ? 'einfach' : 'voll'; uni.uN.value = n == null ? 1 : n; stelle(); return C; },
       dispose() { gf.dispose(); gn.dispose(); fest.material.dispose(); fein.material.dispose(); fest.customDepthMaterial.dispose(); }, dreiecke:{grund:(G.a || 0) / 3, stuecke:((G.b || 0) - (G.a || 0)) / 3, fest:G.d0 / 3, fein:D.k / 3, stapel:(G.d - G.d0) / 3}};
     C.uW = uni.uW.value; C.setColor(q.color); stelle(); return C;
   };

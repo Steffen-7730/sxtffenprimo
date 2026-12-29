@@ -787,10 +787,10 @@
   }
   const ACTS = Object.keys(AKT);
   /* Fahrer im Fahrzeug. f: Gerät aus A300F.gse3d oder dessen Maße {sitz, rad, radR, radNeig, bodenY, hebel, beifahrer}.
-     lenk: derselbe Wert wie bei drive(weg, lenk). wo: 'beifahrer' setzt auf den zweiten Sitz.
+     lenk: derselbe Wert wie bei drive(weg, lenk). wo: 'beifahrer' setzt auf den zweiten Sitz. frei: Sitz ohne Lenkrad.
      pos und pose gelten im Raum vom Fahrzeug: P.root als Kind einhängen oder pos mit der Fahrzeuglage umrechnen */
   function sitzPose(f, lenk, t, o) {
-    o = o || {}; const m = f.sitz ? f : f.m || f.def || {}, bei = o.wo === 'beifahrer' && m.beifahrer, q = bei ? m.beifahrer : m.sitz, pos = [q[0], m.bodenY, q[2]], lok = a => a ? [a[0] - pos[0], a[1] - pos[1], a[2] - pos[2]] : null, dach = m.hoehe ? m.hoehe - 0.09 - m.bodenY : undefined;
+    o = o || {}; const m = f.sitz ? f : f.m || f.def || {}, zweit = o.wo === 'beifahrer' && m.beifahrer, bei = zweit || m.frei, q = zweit ? m.beifahrer : m.sitz, pos = [q[0], m.bodenY, q[2]], lok = a => a ? [a[0] - pos[0], a[1] - pos[1], a[2] - pos[2]] : null, dach = m.hoehe ? m.hoehe - 0.09 - m.bodenY : undefined;
     if (bei) return {pos, pose:{act:'mitfahren', t:t || 0, sitz:q[1] - m.bodenY, dach}};
     return {pos, pose:{act:m.hebel ? 'stapler' : 'fahren', t:t || 0, sitz:q[1] - m.bodenY, lenk:clamp((lenk || 0) * 2.4 / LENK, -1, 1), rad:lok(m.rad), radR:m.radR || 0.18, radW:m.radNeig == null ? 0.6 : m.radNeig, hebel:lok(m.hebel), dach}};
   }

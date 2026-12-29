@@ -90,7 +90,7 @@
 
     /* ---------- Flugzeug wechseln ---------- */
     X.setAircraft = () => {
-      AC = host.AC(); if (plane) flug.remove(plane.root); plane = planes[AC.id] || (planes[AC.id] = A.plane3d.build(AC)); plane.root.position.y = AC.cy; flug.position.x = 0; flug.add(plane.root); P = plaene[AC.id] || (plaene[AC.id] = R.bau(AC)); ort.layout(AC); Object.keys(alt).forEach(k => delete alt[k]);
+      AC = host.AC(); if (plane) flug.remove(plane.root); plane = planes[AC.id] || (planes[AC.id] = A.plane3d.build(AC)); plane.root.position.y = AC.cy; flug.position.x = 0; flug.add(plane.root); P = plaene[AC.id] || (plaene[AC.id] = R.bau(AC)); if (!plane.pilot) { const g = new THREE.Group(); g.position.set(P.pilot.x, P.pilot.y - AC.cy, P.pilot.z); g.rotation.y = P.pilot.h; plane.root.add(g); plane.pilot = {root:g, sitz:[0, 0.47, 0], bodenY:0, frei:true}; } ort.layout(AC); Object.keys(alt).forEach(k => delete alt[k]);
       geisterWeg(); flug.updateMatrixWorld(true); plane.setMode(HULL[st.hull] || 'roentgen'); X.plane = plane; X.P = P; ziel = punkte[AC.id] || (punkte[AC.id] = messen()); ringG(); demo(); ph.t0 = uhr; X.dirty = true;
     };
     // Punkt unter dem Rumpf für das Stromkabel, Punkt unter dem Flügel für den Tankschlauch
@@ -158,9 +158,13 @@
       for (const id in PL) if (!Z.has(id) && !(film && im[id] != null)) { setFrei(PL[id], true); setRiegel(PL[id], 0); }
       for (const o of demos) if (o.wo === 'halle') o.root.visible = st.apron && !(film && film.f.mode === 'chain');
     }
-    let zaehler = 0; const _d = new V3();
-    function detail(alle) { // nahe ULD fein, ferne grob
-      if (!alle && zaehler++ % 10) return; const nah = L.quality === 'hoch' ? 30 : 17, tun = o => { if (!o.C || !o.root.visible) return; _d.setFromMatrixPosition(o.root.matrixWorld); const d = _d.distanceTo(camera.position), akt = film && S.cur && S.cur.it.id === o.id; if (o.detail === 'einfach' ? d < nah * 0.92 || akt : d > nah * 1.08 && !akt) { o.detail = o.detail === 'einfach' ? 'voll' : 'einfach'; o.C.setDetail(o.detail); } }; fracht.forEach(tun); geister.forEach(tun); demos.forEach(tun);
+    const _d = new V3();
+    // Nahe ULD fein, ferne grob. Netz, Folie und Etikett blenden mit der Entfernung weich ein
+    function detail(dt, sofort) {
+      const nah = L.quality === 'hoch' ? 30 : 17, tun = o => {
+        if (!o.C || !o.root.visible) return; const d = _d.setFromMatrixPosition(o.root.matrixWorld).distanceTo(camera.position), z = film && S.cur && S.cur.it.id === o.id ? 1 : M.weich((nah * 1.15 - d) / (nah * 0.25));
+        const n = sofort || o.n == null ? z : o.n + clamp(z - o.n, -3 * dt, 3 * dt); if (n === o.n) return; o.n = n; o.detail = n > 0 ? 'voll' : 'einfach'; o.C.setDetail(o.detail, n);
+      }; fracht.forEach(tun); geister.forEach(tun); demos.forEach(tun);
     }
     // ULD für andere Flüge: auf den Zügen und in der Halle
     let demos = [], bleche = null;
@@ -191,7 +195,7 @@
       // Palette am Stapler
       const f = q.fork, u = P.U || {}; pal.visible = !!(f.last || f.auf); if (f.last) { const l = R.lok(f, 1.62, 0); pal.position.set(l[0], BODEN + Math.max(0.045, f.gabel), l[1]); pal.rotation.y = f.h; } else if (f.auf && u.forkZiel) { pal.position.set(u.forkZiel[0], BODEN, u.forkZiel[1]); pal.rotation.y = -H; }
     }
-    const sitzGeraet = s => s === 'L' || s === 'R' || s === 'S' ? X.zug[s].tug : fz[s];
+    const sitzGeraet = s => s === 'cockpit' ? plane.pilot : s === 'L' || s === 'R' || s === 'S' ? X.zug[s].tug : fz[s], innen = (id, p) => id === 'inMain' || id === 'bulkIn' || p.auf === plane.pilot;
     function ding(id, o) {
       const zu = (a, k) => { if (a === 'pruefen') return id === 'chk' ? 'scanner' : id === 'cpt' && L.night > 0.5 ? 'lampe' : null; const d = DINGE[a] || null; return d === 'kellen' && L.night > 0.2 ? 'stab' : d; };
       return o.act2 && o.mix > 0.5 ? zu(o.act2, o.k2) : zu(o.act, o.k);
@@ -204,7 +208,7 @@
         if (p.auf) { vf.add(r); p.auf = null; p.blob.off = false; } r.position.set(o.x, o.y, o.z); r.rotation.y = o.h; const d = o.steigt ? null : ding(id, o); if (d !== p.ding) { if (p.ding) Q.prop(p.ding, false); if (d) Q.prop(d, true); p.ding = d; }
         _o.act = o.act; _o.act2 = o.act2; _o.mix = o.mix; _o.k = o.k; _o.k2 = o.k2; _o.t = t; _o.gehen = o.gehen; _o.schwung = o.schwung; _o.weg = o.weg; _o.tempo = o.tempo; _o.hl = o.hl; _o.hr = o.hr; _o.griff = o.griff; _o.blick = o.blick; _o.blickK = o.blickK; _o.beuge = o.beuge; _o.richt = o.richt;
         // Ein und aussteigen: vom Sitz weich an den Boden daneben
-        if (o.steigt) { const g = sitzGeraet(o.steigt), f = S.fz[o.steigt], q = A.people.sitzPose(g, g._l || 0, t), l = R.lok(f, q.pos[0], q.pos[2]), k = M.weich(o.steigK); r.position.set(lerp(l[0], o.x, k), lerp(BODEN + q.pos[1], o.y, k), lerp(l[1], o.z, k)); r.rotation.y = M.lerpA(f.h, o.h, k); Object.assign(_o, q.pose); _o.act = o.act; _o.act2 = q.pose.act; _o.mix = 1 - o.steigK; }
+        if (o.steigt) { const g = sitzGeraet(o.steigt), f = o.steigt === 'cockpit' ? P.pilot : S.fz[o.steigt], q = A.people.sitzPose(g, g._l || 0, t), l = R.lok(f, q.pos[0], q.pos[2]), k = M.weich(o.steigK); r.position.set(lerp(l[0], o.x, k), lerp((f === P.pilot ? f.y : BODEN) + q.pos[1], o.y, k), lerp(l[1], o.z, k)); r.rotation.y = M.lerpA(f.h, o.h, k); Object.assign(_o, q.pose); _o.act = o.act; _o.act2 = q.pose.act; _o.mix = 1 - o.steigK; }
         Q.pose(_o);
       }
       const w = st.selWorker && X.leute[st.selWorker]; ring.visible = !!(w && w.da && !w.auf); if (ring.visible) { ring.position.copy(w.P.root.position); ring.position.y += 0.025; }
@@ -230,7 +234,7 @@
       tafel('Schwerpunkt Ladung', '#6b5a10', 5, v => { if (!st.labels || !cg || !cg.visible) return false; v.set(cg.position.x + flug.position.x, AC.cy + AC.R + 0.5, 0); return true; }, 2.5);
     }
     // Leute, Halle und rote Linie bleiben gleich
-    for (const id in X.leute) { const p = X.leute[id]; schilder.add({fest:true, art:'person', id, rang:2, wahl:() => st.selWorker === id, get(v) { const sel = st.selWorker === id; if (!st.apron || !p.da || (!st.labels && !sel) || (hull === 'lack' && !sel && (id === 'inMain' || id === 'bulkIn')) || !da(p.P.root)) return false; p.P.root.updateWorldMatrix(true, false); v.setFromMatrixPosition(p.P.root.matrixWorld); p.ort.copy(v); v.y += p.P.h + (p.auf ? 0.34 : 0.24); return true; }, text(px) { const n = host.name(id); if (st.selWorker !== id && px < 8.5) return null; return st.selWorker === id || px > 27 ? {a:n.a, b:n.b, col:n.col} : {a:n.a, col:n.col}; }}); }
+    for (const id in X.leute) { const p = X.leute[id]; schilder.add({fest:true, art:'person', id, rang:2, wahl:() => st.selWorker === id, get(v) { const sel = st.selWorker === id; if (!st.apron || !p.da || (!st.labels && !sel) || (hull === 'lack' && !sel && innen(id, p)) || !da(p.P.root)) return false; p.P.root.updateWorldMatrix(true, false); v.setFromMatrixPosition(p.P.root.matrixWorld); p.ort.copy(v); v.y += p.P.h + (p.auf ? 0.34 : 0.24); return true; }, text(px) { const n = host.name(id); if (st.selWorker !== id && px < 8.5) return null; return st.selWorker === id || px > 27 ? {a:n.a, b:n.b, col:n.col} : {a:n.a, col:n.col}; }}); }
     { const pl = ort.plan, hl = (text, col, ab, x, y, z) => schilder.add({fest:true, art:'tafel', rang:4, get:v => { if (!st.apron || !st.labels) return false; v.set(x, BODEN + y, z); return true; }, text:px => px > ab ? {a:text, col} : null}); hl('Lager und Palettenbau', '#2c3b4a', 3.4, (pl.halle.x0 + pl.halle.x1) / 2, 9.6, pl.halle.z1 - 1); hl('Konturlehre', '#6b5a10', 11, pl.lehre, 4.9, pl.z); hl('Waage', '#2c3b4a', 11, pl.waage, 3.6, pl.z - 2.4); hl('Übergabe', '#2c3b4a', 11, pl.dolly, 2.7, pl.z + 2.2); pl.stationen.forEach((x, i) => hl('Station ' + (i + 1), '#2c3b4a', 15, x, 3.3, pl.z + 1.2));
       schilder.add({fest:true, art:'tafel', rang:5, get:v => { if (!st.apron || !st.labels || film || !P) return false; v.set(-8, BODEN + 0.5, P.rot - 3); return true; }, text:px => px > 9 ? {a:'Rote Linie (ERA)', col:'#a3231b'} : null}); }
 
@@ -298,7 +302,7 @@
     X.pick = (cx, cy) => {
       const r = cv.getBoundingClientRect(), px = cx - r.left, py = cy - r.top, t = schilder.treffer(px, py); if (t && t.id) return {kind:t.art === 'person' ? 'worker' : 'pos', id:t.id};
       maus.set(px / r.width * 2 - 1, 1 - py / r.height * 2); ray.setFromCamera(maus, camera); let best = null, bd = 1e9;
-      if (st.apron) for (const id in X.leute) { const p = X.leute[id]; if (!p.da || (hull === 'lack' && (id === 'inMain' || id === 'bulkIn'))) continue; p.P.root.updateWorldMatrix(true, false); punkt.setFromMatrixPosition(p.P.root.matrixWorld); punkt.y += p.P.h * (p.auf ? 0.72 : 0.5); const d = punkt.distanceTo(camera.position), f = r.height / (2 * Math.tan(camera.fov * PI / 360)) / d; punkt.project(camera); if (punkt.z > 1) continue; const dx = Math.abs((punkt.x + 1) / 2 * r.width - px), dy = Math.abs((1 - punkt.y) / 2 * r.height - py); if (dx < Math.max(11, 0.34 * f) && dy < Math.max(15, 0.95 * f) && d < bd) { bd = d; best = {kind:'worker', id}; } }
+      if (st.apron) for (const id in X.leute) { const p = X.leute[id]; if (!p.da || (hull === 'lack' && innen(id, p))) continue; p.P.root.updateWorldMatrix(true, false); punkt.setFromMatrixPosition(p.P.root.matrixWorld); punkt.y += p.P.h * (p.auf ? 0.72 : 0.5); const d = punkt.distanceTo(camera.position), f = r.height / (2 * Math.tan(camera.fov * PI / 360)) / d; punkt.project(camera); if (punkt.z > 1) continue; const dx = Math.abs((punkt.x + 1) / 2 * r.width - px), dy = Math.abs((1 - punkt.y) / 2 * r.height - py); if (dx < Math.max(11, 0.34 * f) && dy < Math.max(15, 0.95 * f) && d < bd) { bd = d; best = {kind:'worker', id}; } }
       const treffe = (id, x, y, z, ry, q) => { const m = q.p, hx = m.len / 2, a = Math.abs(Math.cos(ry)), b = Math.abs(Math.sin(ry)), wz = (m.z1 - m.z0) / 2, mz = (m.z0 + m.z1) / 2 - q.t.z, ex = hx * a + wz * b, ez = hx * b + wz * a; box.min.set(x - ex, y, z + mz * a - ez); box.max.set(x + ex, y + m.hMax, z + mz * a + ez); if (ray.ray.intersectBox(box, punkt)) { const d = punkt.distanceTo(camera.position); if (d < bd) { bd = d; best = {kind:'pos', id}; } } };
       if (hull !== 'lack' || film) for (const id in PL) { const q = PL[id]; if (!(q.d ? st.showLower : st.showMain)) continue; const i = film ? film.idx[id] : null, o = i != null ? S.uld[i] : null; if (hull === 'lack' && !(o && o.vis)) continue; if (o && !o.it.bulk) { if (o.vis) treffe(id, o.x, o.y, o.z, o.ry, q); } else treffe(id, q.t.x + flug.position.x, q.p.y0, q.t.z, 0, q); }
       return best;
@@ -318,7 +322,7 @@
     X.schritt = schritt;
     function halle() { const h = S.halle, c = S.cur, it = film && film.f.mode === 'chain' ? (c ? c.it : film.items[0]) : null; ort.setRoll(h.roll || 0); if (h.bleche || bleche) ort.setBleche(h.bleche || bleche); ort.setLehre(h.lehre); ort.setWaage(h.waage == null ? '0 kg' : host.kg(h.waage) + ' kg'); const o = it && !it.bulk ? (film.geist ? geister : fracht).get(it.id) : null, F = o ? o.F : demos.length ? demos[demos.length - 1].F : null; if (F) ort.setKontur(F.name + (F.rechts ? 'r' : ''), F.poly); }
     X.takt = dt => {
-      uhr += dt; host.vorBild(dt); blenden(dt); phase(dt); if (wartet.length) schlange(X.auto ? 12 : null); schritt(dt); kamera(dt); scene.updateMatrixWorld(); detail(X.sofort);
+      uhr += dt; host.vorBild(dt); blenden(dt); phase(dt); if (wartet.length) schlange(X.auto ? 12 : null); schritt(dt); kamera(dt); scene.updateMatrixWorld(); detail(dt, X.sofort);
       if (regen.visible) { regen.material.uniforms.uT.value = uhr % 1000; regen.material.uniforms.uC.value.copy(camera.position); }
       { const g = X.fz.gpu, an = st.apron && L.quality !== 'sparsam' && g && g.root.visible && S.fz.gpu.kabel > 0.5; dunst.visible = !!an; if (an) { const u = dunst.material.uniforms; u.uT.value = uhr % 1000; g.root.localToWorld(u.uQ.value.set(-0.92, 1.85, 0.1)); u.uF.value = renderer.domElement.height / (2 * Math.tan(camera.fov * Math.PI / 360)); u.uC.value.setScalar(0.82 - 0.55 * L.night); } }
       // Weit weg sieht man vom Regal nur die Wand. Sparsam: Schatten nur in jedem zweiten Bild

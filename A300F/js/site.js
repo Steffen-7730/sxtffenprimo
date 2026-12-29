@@ -98,15 +98,33 @@
   function city(b, h2, lamp) {
     const g = 0xb9c1c6;
     const haus = (x, z, w, h, t, c, f) => { const b = h2; b.box(w, h, t, x, h / 2, z, c || g, {m:'clean', b:0}); b.box(w + 0.6, 0.5, t + 0.6, x, h + 0.2, z, 0x8b959b, {m:'clean', b:0}); if (f) { const n = Math.floor(h / 3.6); for (let k = 0; k < n; k++) { b.box(w + 0.12, 1.5, t - 2, x, 2.2 + k * 3.5, z, 0x2a3b49, {m:'gloss', b:0}); b.box(w - 2, 1.5, t + 0.12, x, 2.2 + k * 3.5, z, 0x2a3b49, {m:'gloss', b:0}); } } };
-    haus(-104, -8, 26, 13, 92, 0xc9cfd3, 1); haus(-100, 72, 22, 9, 46, 0xbcc4c9, 1); haus(-96, -92, 30, 15, 54, 0xa9b3ba); haus(-118, 128, 40, 17, 52, 0xb4bdc3);
-    haus(-60, -132, 46, 14, 30, 0xb0bac1); haus(8, 178, 60, 12, 28, 0xbfc7cc, 1); haus(96, 184, 44, 16, 34, 0xa9b3ba); haus(30, -168, 80, 11, 26, 0xc3cacf, 1);
+    haus(-104, -8, 26, 13, 92, 0xc9cfd3, 1); haus(-100, 72, 22, 9, 46, 0xbcc4c9, 1); haus(-118, 128, 40, 17, 52, 0xb4bdc3);
+    haus(-50, 152, 30, 13, 34, 0xb0bac1, 1); haus(8, 178, 60, 12, 28, 0xbfc7cc, 1); haus(96, 184, 44, 16, 34, 0xa9b3ba); haus(30, -168, 80, 11, 26, 0xc3cacf, 1);
     h2.cyl([3.2, 2.5], 34, -86, 17, 46, 0xd5dadd, {m:'clean', seg:16}); h2.cyl([4.4, 5.6], 4, -86, 36, 46, 0x24333f, {m:'gloss', seg:16}); h2.cyl(5.9, 0.7, -86, 38.4, 46, 0xe4e8ea, {m:'clean', seg:16}); h2.cyl(0.18, 8, -86, 42.5, 46, R, {seg:6});
     // Grünfläche, Bäume und Hügel hinter dem Rollweg
     const rnd = kit.rng('wald'); for (let k = 0; k < 90; k++) { const x = 235 + rnd() * 40, z = -300 + k * 6.8 + rnd() * 4, h = 7 + rnd() * 8; h2.ball(1, x, h * 0.52, z, [0x4b6340, 0x566f47, 0x42583a][k % 3], {m:'matte', sx:4 + rnd() * 3, sy:h * 0.55, sz:4 + rnd() * 3, seg:7, rows:5}); }
     // Abgestellte Flugzeuge als ruhige Silhouetten
     const jet = (x, z, ry, s, c) => b.at(x, 0, z, {ry, s}, q => { const y = 4.2; q.lathe([[0, 0], [0.9, 0.7], [1.55, 2.2], [1.95, 5], [1.95, 24], [1.5, 30], [0.45, 36], [0, 36.6]], 0, y, 0, c, {axis:'x', rx:0, seg:14, m:'gloss'}); [1, -1].forEach(e => { q.plate([[12, e * 1.4], [19.5, e * 16.8], [21, e * 16.8], [18.4, e * 1.4]], 0.32, 0, y - 0.9, 0, 0xaab4bb, {m:'gloss'}); q.cyl([0.95, 1.05], 3.6, 12, y - 2.0, e * 5.6, 0x8d99a2, {axis:'x', m:'gloss', seg:12}); q.plate([[31.2, e * 0.3], [34, e * 6], [35.4, e * 6], [34.6, e * 0.3]], 0.2, 0, y + 0.8, 0, 0xaab4bb, {m:'gloss'}); q.cyl(0.55, 0.9, 16.4, 0.55, e * 2.6, 0x15181a, {axis:'z', m:'rubber', seg:10}); q.cyl(0.12, 3, 16.4, 2, e * 2.6, ST, {seg:6}); }); q.plate([[29.6, 1.5], [34, 8.4], [36, 8.4], [35.6, 1]], 0.26, 0, y, 0, [0x3b6ea5, 0x8a949c, 0x2f7f6d][Math.abs(Math.round(x + z)) % 3], {plane:'xy', m:'gloss'}); q.cyl(0.4, 0.5, 4.4, 0.4, 0, 0x15181a, {axis:'z', m:'rubber', seg:10}); q.cyl(0.1, 2.6, 4.4, 1.6, 0, ST, {seg:6}); });
+    // Lagerhallen, Büros, Bäume und stehende Lkw aus dem freien Modell Katalog
+    const M = A.modelle; if (M) {
+      [-116, -96, -76].forEach((z, k) => M.setze(h2, 'halle', -92, 0, z, {dirt:0.2, farben:k === 1 ? {} : null}));
+      [-66, -46, -26].forEach(x => M.setze(h2, 'halle', x, 0, -138, {ry:-Math.PI / 2, dirt:0.2}));
+      M.setze(h2, 'buero', -124, 0, -34, {ry:0.0}); M.setze(h2, 'buero', -128, 0, 24, {ry:Math.PI / 2, sy:0.84}); M.setze(h2, 'buero', -122, 0, 92, {sy:0.7});
+      const r = kit.rng('allee'); for (let k = 0; k < 12; k++) { const z = -58 + k * 13.4; if (Math.abs(z - 46) < 9) continue; M.setze(h2, 'baum', -84.6 + r() * 0.8, 0, z + r() * 3, {ry:r() * 6.28, s:0.6 + r() * 0.22}); }
+      [43, 47.6, 56.8].forEach((z, k) => M.setze(b, 'lkw', P.halle.x0 - 4.35, 0, z, {ry:Math.PI, raeder:true})); M.setze(b, 'transporter', P.halle.x0 - 3.6, 0, 62.4, {ry:Math.PI, raeder:true});
+      [-112, -92].forEach(z => M.setze(b, 'lkw', -80.6 - 1.2, 0, z + 5.4, {raeder:true}));
+    }
     jet(-6, 132, 0, 1.15, 0xe9edef); jet(2, -84, 0, 1.1, 0xdfe5e8); jet(8, -126, 0, 0.98, 0xe9edef); jet(150, 40, Math.PI / 2 + 0.05, 1.2, 0xe4e9ec);
     [[-66, 66], [-70, -48], [70, 96], [66, -96]].forEach(([x, z]) => mast(b, lamp, x, z));
+  }
+  /* ---------- Verkehr auf der Straße hinter der Halle ---------- */
+  // Ort kommt allein aus der Zeit. Die Enden der Straße liegen hinter Gebäuden
+  function verkehr(rt) {
+    const M = A.modelle; if (!M) return () => {}; const Z0 = -146, Z1 = 156, L = Z1 - Z0;
+    const wagen = [['lkw', -77.4, 1, 8.2, 40], ['transporter', -73.4, -1, 9.6, 150], ['lkw', -73.4, -1, 8.2, 330], ['transporter', -77.4, 1, 9.6, 260]].map(q => {
+      const g = new THREE.Group(), b = new kit.Batch(), m = M.mass(q[0]); M.setze(b, q[0], 0, 0, 0); [-1, 1].forEach(s => { b.box(0.05, 0.16, 0.26, m[0] - 0.02, 0.92, s * (m[2] - 0.42), 0xfff4dc, {m:'lamp', glow:0.8, b:0}); b.box(0.05, 0.14, 0.2, -m[0] + 0.04, 0.95, s * (m[2] - 0.3), 0xe0202a, {m:'lamp', glow:0.45, b:0}); });
+      const w = kit.wheels(M.raeder(q[0])); g.add(b.build(), w.mesh); g.visible = false; g.rotation.y = q[2] > 0 ? -Math.PI / 2 : Math.PI / 2; g.position.x = q[1]; rt.add(g); return {g, w, q}; });
+    return t => wagen.forEach(({g, w, q}) => { const s = (t * q[3] + q[4]) % (L + 120), an = s < L; if (g.visible !== an) g.visible = an; if (!an) return; g.position.z = q[2] > 0 ? Z0 + s : Z1 - s; w.set(s, 0); });
   }
   function mast(b, lamp, x, z) { b.cyl([0.34, 0.2], 24, x, 12, z, 0xaab3ba, {m:'metal', seg:10, b:0}); b.cyl(0.62, 0.5, x, 0.25, z, 0x8d9499, {m:'concrete', seg:12}); b.box(0.3, 0.3, 3.4, x, 23.8, z, 0x59636b); const a = Math.atan2(-(0 - z), 26 - x), n = 4;
     for (let k = 0; k < n; k++) { const dz = (k - 1.5) * 0.85; b.at(x, 24.1, z, {ry:a}, q => { q.box(0.3, 0.5, 0.7, 0.2, 0, dz, DK, {rz:-0.6}); }); lamp.at(x, 24.1, z, {ry:a}, q => { q.box(0.03, 0.42, 0.62, 0.345, -0.09, dz, 0xfff0cf, {m:'lamp', rz:-0.6, b:0}); }); } }
@@ -123,6 +141,7 @@
     const pm = paintMat(), st = new Paint();
     // Fahrstraße
     const [s0, s1] = P.strasse, sm = (s0 + s1) / 2; st.line(s0, -120, s0, 47, 0.16, W).line(s0, 53, s0, 120, 0.16, W).line(s1, -120, s1, 38, 0.16, W).line(s1, 62, s1, 120, 0.16, W).dash(sm, -120, sm, 120, 0.14, 3, 3, W);
+    [-79.5, -71.3].forEach(x => st.line(x, -190, x, 190, 0.16, W)); st.dash(-75.4, -190, -75.4, 190, 0.14, 3, 5, W); // Straße hinter der Halle
     for (let k = 0; k < 9; k++) st.rect(s0 + 0.6 + k * 1.0, 26.2, s0 + 1.1 + k * 1.0, 29.4, W); // Fußweg über die Straße
     st.frame(P.dolly - 1.75, P.z - 2.4, P.dolly + 1.75, P.z + 2.4, 0.12, Y);
     // Halle innen: Staplergasse vor dem Regal, blaue Felder für wartende Stücke, Gehweg vorne, Gefahrgut Ecke
@@ -146,6 +165,7 @@
     const c2 = new kit.Batch(), h2 = new kit.Batch(); city(c2, h2, lamp);
     const solid = b.build(), lights = lamp.build({cast:false, receive:false, mat:kit.uber({key:'lampe'})}); rt.add(solid, lights, c2.build(), h2.build({cast:false})); S.solid = solid; S.lights = lights; S.regal = rg0.build(); rt.add(S.regal); // von weit weg ausgeblendet
     // Rollen der Bahn
+    S.setVerkehr = verkehr(rt); S.setVerkehr(0);
     const N = Math.floor((P.ende + 53.2) / 0.3), rg = rollerGeo(), ro = kit.weiss(new THREE.InstancedMesh(rg, kit.solidMat(), N)), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), E1 = new THREE.Vector3(1, 1, 1), AZ = new THREE.Vector3(0, 0, 1); ro.receiveShadow = true; ro.castShadow = false; ro.frustumCulled = false; rt.add(ro); let lastR = null;
     S.setRoll = d => { if (d === lastR) return; lastR = d; Q.setFromAxisAngle(AZ, -d / 0.055); for (let k = 0; k < N; k++) ro.setMatrixAt(k, M.compose(V.set(-53.2 + k * 0.3, P.hoch - 0.055, P.z), Q, E1)); ro.instanceMatrix.needsUpdate = true; }; S.setRoll(0);
     // Kontur aus Licht

@@ -205,7 +205,7 @@
       const f = S.flug; flug.position.x = st.apron ? f.x : 0; if (neu('weg', f.weg)) plane.rollen(f.weg); if (neu('bug', f.bug || 0)) plane.bug(f.bug || 0); if (neu('fan', f.fan)) plane.fan(f.fan); if (neu3('licht', f.blitz, f.nav, f.lande)) plane.licht({blitz:f.blitz, nav:f.nav, lande:f.lande});
       for (const k in plane.tueren) { const v = st.apron ? S.tuer[k] || 0 : tuer; if (neu('t' + k, v)) plane.tueren[k].set(v); }
       const m = !film && cgX != null && hull !== 'lack' && st.showCg !== false; cg.visible = m; if (m) cg.position.x = cgX;
-      if (wahl) { const q = wahl.q, o = film && film.idx[q.p.id] != null ? S.uld[film.idx[q.p.id]] : null; wahl.visible = o ? o.vis && !o.it.bulk : (q.d ? st.showLower : st.showMain); if (o && !o.it.bulk) { wahl.position.set(o.x, o.y, o.z); wahl.rotation.y = o.ry; } else { wahl.position.copy(q.mitte); wahl.rotation.y = 0; } }
+      if (wahl) { matW.opacity = film ? 0.32 : 0.9; matWL.opacity = film ? 0.45 : 1; const q = wahl.q, o = film && film.idx[q.p.id] != null ? S.uld[film.idx[q.p.id]] : null; wahl.visible = o ? o.vis && !o.it.bulk : (q.d ? st.showLower : st.showMain); if (o && !o.it.bulk) { wahl.position.set(o.x, o.y, o.z); wahl.rotation.y = o.ry; } else { wahl.position.copy(q.mitte); wahl.rotation.y = 0; } }
     }
 
     /* ---------- Schilder ---------- */
@@ -311,7 +311,7 @@
       uhr += dt; host.vorBild(dt); blenden(dt); phase(dt); if (wartet.length) schlange(X.auto ? 12 : null); schritt(dt); kamera(dt); scene.updateMatrixWorld(); detail(X.sofort);
       if (regen.visible) { regen.material.uniforms.uT.value = uhr % 1000; regen.material.uniforms.uC.value.copy(camera.position); }
       // Weit weg sieht man vom Regal nur die Wand. Sparsam: Schatten nur in jedem zweiten Bild
-      ort.regal.visible = vA.set(-45, 0, 45).distanceTo(camera.position) < (L.quality === 'sparsam' ? 70 : 120); const sm = renderer.shadowMap; sm.autoUpdate = L.quality !== 'sparsam'; if (!sm.autoUpdate && (X.sofort || X.bilder % 2 === 0)) sm.needsUpdate = true;
+      ort.setVerkehr(uhr); ort.regal.visible = vA.set(-45, 0, 45).distanceTo(camera.position) < (L.quality === 'sparsam' ? 70 : 120); const sm = renderer.shadowMap; sm.autoUpdate = L.quality !== 'sparsam'; if (!sm.autoUpdate && (X.sofort || X.bilder % 2 === 0)) sm.needsUpdate = true;
       L.tick(camera, controls.target); renderer.info.reset(); renderer.render(scene, camera); X.bilder++; X.ruhig = schilder.draw(camera, true, host.sperr()); if (!X.ruhig) rest = Math.max(rest, 2);
     };
     let letzt = 0; function bild(now) {

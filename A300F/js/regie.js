@@ -124,11 +124,14 @@
     stell(z.push, P.schubW); z.push.stange = 0; U.fork(t, z.fork); z.fork.vis = true;
     zugStand(P, S, 'L', gross ? 'L' : 'w1', gross ? P.stand.L : P.stand.w1); zugStand(P, S, 'R', 'R', P.stand.R); zugStand(P, S, 'S', 'L', P.stand.S);
   }
+  const lmPlatz = P => [P.xF - 3.3, P.fz.ldlF.z + 0.6];
   function leuteTurn(P, t, S, frei) { // frei: Uhr für die Runden im Lager, wenn die Phase selbst steht
     const AC = P.AC, g = P.g, gross = !!AC.cargoMain, z = S.fz, U = P.U;
     ['sup', 'cpt', 'tech'].forEach(id => U[id](t, hole(S, id))); ['bsup', 'dgc', 'bld1', 'bld2', 'chk'].forEach(id => U[id](frei == null ? t : frei, hole(S, id)));
-    const m = g.mdl.stand, l = g.ldl.stand, u = t < 0 ? 0 : t; aufLader(P, S, 'mdlOp', 'mdl', m.pult, u % 17 < 7 ? 'pult' : 'warten'); aufLader(P, S, 'lm', 'mdl', m.helfer, u % 23 < 13 ? 'klemmbrett' : 'reden', u % 23 < 13 ? 0 : -0.9);
-    if (gross) steht(S, 'inMain', P.xM - 0.7, P.yM, P.zM - 1.1, -0.5, 'warten'); else aufLader(P, S, 'inMain', 'mdl', HINTEN, 'warten', PI);
+    const m = g.mdl.stand, l = g.ldl.stand, u = t < 0 ? 0 : t;
+    if (gross) { aufLader(P, S, 'mdlOp', 'mdl', m.pult, u % 17 < 7 ? 'pult' : 'warten'); aufLader(P, S, 'lm', 'mdl', m.helfer, u % 23 < 13 ? 'klemmbrett' : 'reden', u % 23 < 13 ? 0 : -0.9); steht(S, 'inMain', P.xM - 0.7, P.yM, P.zM - 1.1, -0.5, 'warten'); }
+    // Ohne Hauptdeck Tür: Lademeister am vorderen Lader, die zwei anderen am Boden neben dem geparkten Lader
+    else { const e = P.fz.mdl, lp = lmPlatz(P); steht(S, 'mdlOp', e.x + 4.4, BODEN, e.zp - 1.9, -H, u % 19 < 8 ? 'reden' : 'warten'); steht(S, 'inMain', e.x + 4.5, BODEN, e.zp - 0.5, H, u % 19 < 8 ? 'warten' : 'reden'); steht(S, 'lm', lp[0], BODEN, lp[1], 0.25, u % 23 < 13 ? 'klemmbrett' : 'warten'); }
     aufLader(P, S, 'ldlFOp', 'ldlF', l.pult, u % 21 < 9 ? 'pult' : 'warten'); aufLader(P, S, 'ldlAOp', 'ldlA', l.pult, u % 25 < 10 ? 'warten' : 'pult');
     const b = P.bulkPlatz; steht(S, 'bulkIn', b.ali[0], P.yU, b.ali[1], b.ali[2], 'knien'); steht(S, 'bulkOut', b.nina[0], BODEN, b.nina[1], 0.5, u % 20 < 12 ? 'warten' : 'klemmbrett');
     sitzt(S, 'tugL', 'L'); sitzt(S, 'tugR', 'R'); sitzt(S, 'shut', 'S'); sitzt(S, 'push', 'push'); sitzt(S, 'fork', 'fork').act = 'stapler';
@@ -379,7 +382,7 @@
       // Beim Hauptdeck läuft die Kamera rechts vom Zug, beim Unterdeck wechselt sie hinter dem Zug nach links. So steht nichts davor
       if (k === 'drive') { const zg = film.zuege.S.jetzt || film.zuege.S.zug, p = zg.pose, c = Math.cos(p.h), d = -Math.sin(p.h), e = 6.5 * (it.tuer === 'main' ? 1 : lerp(-1, 1, W((p.z - 6) / 26))); return setzC(C, 'fahrt', [p.x - 11 * c - 1.35 * e * d, 1.4, p.z - 11 * d + 1.35 * e * c], [p.x - 2 * c, -3.7, p.z - 2 * d], 7.5); }
     }
-    if (it.tuer === 'main') { const w = (it.x - P.xM) * (['roll', 'lock', 'side'].includes(k) ? 0.42 : 0.24); const t = k === 'dolly' || k === 'take' ? 1 : k === 'lift' ? 0.6 : 0; return setzC(C, 'main', [P.xM - 10 + w * 0.7, 12.5, 33 + 2 * t], [P.xM + w, -0.8 - 1.9 * t, 3 + 4.5 * t], 13); }
+    if (it.tuer === 'main') { const w = (it.x - P.xM) * (['roll', 'lock', 'side'].includes(k) ? 0.42 : 0.24); const t = k === 'dolly' || k === 'take' ? 1 : k === 'lift' ? 0.6 : 0; const hinten = P.xM > P.AC.L * 0.5; return setzC(C, 'main', [P.xM + (hinten ? 13 : -10) + w * 0.7, 12.5, (hinten ? 30 : 33) + 2 * t], [P.xM + w, -0.8 - 1.9 * t, 3 + 4.5 * t], 13); }
     if (it.tuer === 'lfwd') return setzC(C, 'lfwd', [P.xF - 12, 4.6, -26], [P.xF + 1.5, -2.6, -5], 10);
     if (it.tuer === 'laft') return setzC(C, 'laft', [P.xA + 11, 4.6, -27], [P.xA - 1.5, -2.6, -5], 10);
     return setzC(C, 'bulk', [P.xB + 9, 0.6, -18.5], [P.xB + 0.9, -2.9, -5.2], 7);
@@ -427,6 +430,7 @@
     // Tobias steigt aus und geht auf die Hubbühne
     const st = lok({x:wt.x, z:wt.z, h:PI}, P.g.fuel.stand[0], P.g.fuel.stand[1]), tf = A1.tobias = Z.fuel.t1 + 0.4; g = G(wt.x - 2.42, wt.z + 1.62, 0).steh(tf, 'stehen').geh([[wt.x + 4.1, wt.z + 1.62], [wt.x + 4.2, wt.z - 0.1], [st[0], st[1], BODEN + 1.0]], 1.9); A1.buehne = g.t + 0.3; fin(g.t + 3.2); V.fuel = g.steh(L, 'tanken', H).sp;
     if (gross) { const br = lok(P.fz.mdl, HINTEN[0], HINTEN[1]); A1.lena = Z.mdl.t1 + 5.0; g = G(br[0], br[1], H, P.yM).geh([[P.xM - 0.7, P.zM - 1.1]], 1.3); fin(A1.lena + g.t); V.inMain = g.steh(L, 'warten', -0.5).sp; }
+    else { const lp = lmPlatz(P); g = G(lp[0], -(P.hs + 1.6), H).steh(3.0, 'warten').geh([lp], 1.7); fin(g.t); V.lm = g.steh(L, 'warten', 0.25).sp; }
     ['ldlF', 'ldlA'].forEach(k => fin(Z[k].t1 + 4.2)); A1.T = Math.ceil(ende * 2 + 1) / 2; return A1;
   }
   function ablaufAb(P) {
@@ -434,6 +438,7 @@
     // Ali kommt über das Band heraus und fährt den Bandwagen weg
     g = G(b.ali[0], b.ali[1], b.ali[2], P.yU).steh(0.4, 'knien').geh([[bf.x, bf.z - 0.5, P.yB + 0.04]], 1.2, 'hocken').geh([[un[0], un[1], BODEN + 0.72], [un[0], un[1] - 0.6, BODEN]], 1.7, 'hocken').geh([[bf.x + 1.5, un[1] - 0.6], [bf.x + 1.5, bf.z - 3.7]], 1.7).steh(0.1, 'stehen', H); A1.ali = g.t; V.bulkIn = g.sp;
     if (gross) { const br = lok(P.fz.mdl, HINTEN[0], HINTEN[1]); g = G(P.xM - 0.7, P.zM - 1.1, -0.5, P.yM).geh([[br[0], br[1], P.yM]], 1.3); A1.lena = g.t + 1.1; V.inMain = g.steh(L, 'warten', H).sp; }
+    else { const lp = lmPlatz(P); V.lm = G(lp[0], lp[1], 0.25).steh(0.5, 'warten').geh([[lp[0], -(P.hs + 1.6)]], 1.7).steh(L, 'warten', H).sp; }
     const v = 6.4, m0 = A1.m0 = gross ? A1.lena - 0.3 : 0, lEnd = w.L.len - PLATZ1, rEnd = w.R.len - PLATZ1 - P.zugLang - 2.6, l = [];
     if (gross) l.push(strecke('L', w.L, w.L.near(8, P.rueckL, w.L.len * 0.3, w.L.len * 0.8), lEnd, 7, 0, true)); l.push(strecke('R', w.R, w.R.near(NO, -14, w.R.len * 0.3, w.R.len * 0.9), rEnd, 7, 0, true), strecke('fuel', w.fOut, w.fOut.len * 0.5, w.fOut.len, 5, 0));
     l.push(quer(P, 'ldlF', 1, v, 3.8), quer(P, 'ldlA', 1, v, 4.6)); if (gross) l.push(quer(P, 'mdl', 1, v, m0 + 3.6)); l.push(quer(P, 'belt', 1, v, A1.ali + 0.4), quer(P, 'gpu', 1, v, 10.6), quer(P, 'stairs', 1, v, 13.2), strecke('push', w.push, 0, w.push.len, 4.2, 8.4)); const Z = A1.Z = plane(P, l);
@@ -462,8 +467,8 @@
       leuteTurn(P, u - s, S, t); ['sup', 'wing', 'tech', 'cpt', 'bulkOut', 'bulkIn', 'fuel', 'marsh'].forEach(id => spur(P, S, id, Math.max(0, u), V[id])); L.cpt.vis = u > a.crew + 0.8; if (u < 0) { L.marsh.act = u < -1.4 ? 'einwinken' : 'stopp'; L.marsh.k = 0; if (u > -1.4 && u < -0.9) { L.marsh.act2 = 'einwinken'; L.marsh.mix = 1 - (u + 1.4) / 0.5; } }
       if (u < a.band) sitzt(S, 'bulkIn', 'belt'); if (u < a.tobias) sitzt(S, 'fuel', 'fuel'); else if (u > a.buehne) L.fuel.y = BODEN + z.fuel.hub;
       if (u < Z.cart.t1 + 0.4) { const n = lok(C, -1.97, 0), g = clamp(Math.min(u - Z.cart.t0, Z.cart.t1 - u) / 0.5, 0, 1); setz(L.bulkOut, n[0], BODEN, n[1], C.h, 'schieben'); L.bulkOut.gehen = W(g); L.bulkOut.weg = sc; L.bulkOut.tempo = 1.75; L.bulkOut.hl = [0.67, 1.08, -0.3]; L.bulkOut.hr = [0.67, 1.08, 0.3]; L.bulkOut.act2 = null; }
-      if (gross) { if (u < a.lena) aufLader(P, S, 'inMain', 'mdl', HINTEN, 'warten', 0); else spur(P, S, 'inMain', u - a.lena, V.inMain); }
-      [['mdlOp', 'mdl'], ['ldlFOp', 'ldlF'], ['ldlAOp', 'ldlA']].forEach(([id, k]) => { L[id].act = Z[k] && u > Z[k].t0 - 0.6 && u < Z[k].t1 + 5.8 ? 'pult' : 'warten'; }); L.lm.act = 'warten'; return S;
+      if (gross) { if (u < a.lena) aufLader(P, S, 'inMain', 'mdl', HINTEN, 'warten', 0); else spur(P, S, 'inMain', u - a.lena, V.inMain); } else spur(P, S, 'lm', Math.max(0, u), V.lm);
+      [['mdlOp', 'mdl'], ['ldlFOp', 'ldlF'], ['ldlAOp', 'ldlA']].forEach(([id, k]) => { L[id].act = Z[k] && u > Z[k].t0 - 0.6 && u < Z[k].t1 + 5.8 ? 'pult' : 'warten'; }); if (gross) L.lm.act = 'warten'; return S;
     }
     const a = ablaufAb(P), Z = a.Z, V = a.V, m0 = a.m0, los = a.los, x = R.SCHUB * F((u - los) / 9, 0.25), ta = a.ali; geraete(P, 0, S); P.U.fork(t, z.fork); f.x = x; f.weg = -x; f.blitz = u > los - 2.5 ? blink(t) : 0; f.fan = u > los - 1 ? (u < a.T ? 0.45 * (u - los + 1) * (u - los + 1) : 45 + 9 * (t % 1000)) : 0;
     if (gross) { z.mdl.hb = lerp(P.hM, 1.3, wk(u, m0, m0 + 3)); z.mdl.hm = lerp(P.hM, 0.5, wk(u, m0 - 0.6, m0 + 2.8)); T.main = 1 - wk(u, m0 + 1.8, m0 + 4.8); z.mdl.st = 1 - wk(u, m0 + 2.6, m0 + 3.5); fahrzeug(P, S, Z.mdl, u); }
@@ -472,7 +477,7 @@
     z.fuel.hub = 1.0; z.fuel.schlauch = 0; fahrzeug(P, S, Z.fuel, u); S.cart.vis = false; S.klein.kegel = 1 - wk(u, 9, 15); S.klein.kloetze = 1 - wk(u, los - 5, los - 1.4); fahrzeug(P, S, Z.push, u); if (u >= Z.push.t1) { z.push.h = 0; z.push.z = 0; z.push.lenk = 0; } z.push.x += x; z.push.weg += x; z.push.stange = wk(u, Z.push.t1 - 2.4, Z.push.t1 - 0.6);
     if (gross) zugFahrt(S, Z.L, u); zugFahrt(S, Z.R, u);
     leuteTurn(P, 0, S, t); ['sup', 'wing', 'tech', 'cpt', 'bulkOut', 'bulkIn', 'marsh'].forEach(id => spur(P, S, id, u, V[id])); if (u > ta) sitzt(S, 'bulkIn', 'belt'); sitzt(S, 'fuel', 'fuel'); if (T.crew < 0.3) L.cpt.vis = false;
-    if (gross) { if (u < a.lena) spur(P, S, 'inMain', u, V.inMain); else aufLader(P, S, 'inMain', 'mdl', HINTEN, 'warten', 0); } [['mdlOp', 'mdl'], ['ldlFOp', 'ldlF'], ['ldlAOp', 'ldlA']].forEach(([id, k]) => { L[id].act = Z[k] && u < Z[k].t1 ? 'pult' : 'warten'; }); L.lm.act = 'warten';
+    if (gross) { if (u < a.lena) spur(P, S, 'inMain', u, V.inMain); else aufLader(P, S, 'inMain', 'mdl', HINTEN, 'warten', 0); } else spur(P, S, 'lm', u, V.lm); [['mdlOp', 'mdl'], ['ldlFOp', 'ldlF'], ['ldlAOp', 'ldlA']].forEach(([id, k]) => { L[id].act = Z[k] && u < Z[k].t1 ? 'pult' : 'warten'; }); if (gross) L.lm.act = 'warten';
     return S;
   };
 })(typeof window !== 'undefined' ? window : this);

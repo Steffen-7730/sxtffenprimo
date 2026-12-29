@@ -8,6 +8,14 @@ window.A300F = window.A300F || {};
   const f1 = n => (Math.round(n * 10) / 10).toLocaleString('de-DE');
   const kg = n => Math.round(n).toLocaleString('de-DE');
 
+  /* Gefahrgut Klassen, die getrennt werden müssen (IATA DGR Tabelle 9.3.A) */
+  const SEG_PAIRS = [['3','5.1'],['4.2','5.1'],['4.3','8']], SEG_WITH_1 = ['2','3','4.2','4.3','5.1','5.2','8'], stamm = c => c.indexOf('2.') === 0 ? '2' : c;
+  R.segConflict = function (a, b) {
+    if (a === '1' && b !== '1' && SEG_WITH_1.includes(stamm(b))) return true;
+    if (b === '1' && a !== '1' && SEG_WITH_1.includes(stamm(a))) return true;
+    return SEG_PAIRS.some(([x, y]) => (a === x && b === y) || (a === y && b === x));
+  };
+
   /* Erlaubter Bereich quer [min, max] in einer Höhe h für ein konvexes Polygon */
   R.spanAt = function (poly, h) {
     let lo = Infinity, hi = -Infinity;
@@ -126,7 +134,7 @@ window.A300F = window.A300F || {};
     const U = A.ULD[build.uld], C = A.CONTOURS[build.contour];
     const res = {piece:{}, list:[], totals:{}};
     if (!U || !C) return res;
-    const add = (id, lvl, txt, rule) => { const m = {id, lvl, txt, rule}; res.list.push(m); if (id != null) (res.piece[id] = res.piece[id] || []).push(m); };
+    const add = (id, lvl, txt, rule, art) => { const m = {id, lvl, txt, rule, art}; res.list.push(m); if (id != null) (res.piece[id] = res.piece[id] || []).push(m); };
     const pcs = build.pieces;
     let cargo = 0, vol = 0, mx = 0, mz = 0, top = 0;
     let unKg = 0, unN = 0;
@@ -134,14 +142,14 @@ window.A300F = window.A300F || {};
       const f = R.footprint(p), tag = '#' + p.id;
       if (p.unplaced){ unKg += p.kg; unN++; add(p.id, 'bad', `${tag} passt nicht mehr in die Kontur und ist nicht geladen. Kleiner packen, drehen, kippen oder eine andere ULD nehmen.`, 'ok'); continue; }
       cargo += p.kg; vol += p.l * p.w * p.h / 1e6; mx += p.kg * (p.x + f.L / 2); mz += p.kg * (p.z + f.W / 2); top = Math.max(top, p.y + p.h);
-      if (p.x < -0.05) add(p.id, 'bad', `${tag} steht ${f1(-p.x)} cm vorne über die Kante.`, 'ok');
-      if (p.x + f.L > C.len + 0.05) add(p.id, 'bad', `${tag} steht ${f1(p.x + f.L - C.len)} cm hinten über die Kante (Länge erlaubt ${f1(C.len)} cm).`, 'ok');
-      if (p.z < -0.05) add(p.id, 'bad', `${tag} steht ${f1(-p.z)} cm seitlich über die Kante.`, 'ok');
-      if (p.z + f.W > C.wid + 0.05) add(p.id, 'bad', `${tag} steht ${f1(p.z + f.W - C.wid)} cm seitlich über die Kante (Breite erlaubt ${f1(C.wid)} cm).`, 'ok');
-      if (p.y + p.h > C.hMax + 0.05) add(p.id, 'bad', `${tag} ist ${f1(p.y + p.h - C.hMax)} cm zu hoch. Oberkante ${f1(p.y + p.h)} cm, erlaubt ${f1(C.hMax)} cm.`, C.st.h);
+      if (p.x < -0.05) add(p.id, 'bad', `${tag} steht ${f1(-p.x)} cm vorne über die Kante.`, 'ok', 'kontur');
+      if (p.x + f.L > C.len + 0.05) add(p.id, 'bad', `${tag} steht ${f1(p.x + f.L - C.len)} cm hinten über die Kante (Länge erlaubt ${f1(C.len)} cm).`, 'ok', 'kontur');
+      if (p.z < -0.05) add(p.id, 'bad', `${tag} steht ${f1(-p.z)} cm seitlich über die Kante.`, 'ok', 'kontur');
+      if (p.z + f.W > C.wid + 0.05) add(p.id, 'bad', `${tag} steht ${f1(p.z + f.W - C.wid)} cm seitlich über die Kante (Breite erlaubt ${f1(C.wid)} cm).`, 'ok', 'kontur');
+      if (p.y + p.h > C.hMax + 0.05) add(p.id, 'bad', `${tag} ist ${f1(p.y + p.h - C.hMax)} cm zu hoch. Oberkante ${f1(p.y + p.h)} cm, erlaubt ${f1(C.hMax)} cm.`, C.st.h, 'kontur');
       else {
         const w = R.contourFit(C.poly, Math.max(0, p.z), Math.min(C.wid, p.z + f.W), p.y, p.y + p.h);
-        if (w && w.side !== 'oben') add(p.id, 'bad', `${tag} ragt ${f1(w.over)} cm ${w.side} über die Konturschräge (in ${f1(w.h)} cm Höhe).`, C.st.shape);
+        if (w && w.side !== 'oben') add(p.id, 'bad', `${tag} ragt ${f1(w.over)} cm ${w.side} über die Konturschräge (in ${f1(w.h)} cm Höhe).`, C.st.shape, 'kontur');
       }
       const sup = R.support(p, pcs);
       if (p.y > 0.5 && sup.ratio < A.TRAIN.support.v) add(p.id, 'warn', `${tag} liegt nur zu ${Math.round(sup.ratio * 100)} % auf. Kippgefahr.`, 'train');
@@ -151,6 +159,9 @@ window.A300F = window.A300F || {};
       if (p.cat === 'dgr' && !p.dg) add(p.id, 'info', `${tag} ist Gefahrgut ohne Klasse.`, 'ok');
       if (p.awb) { const a = A.awbCheck(p.awb); if (!a.ok) add(p.id, 'info', `${tag} ${a.msg}.`, 'ok'); }
     }
+    // Gefahrgut, das nicht zusammen auf eine ULD darf
+    const kl = [...new Set(pcs.filter(p => !p.unplaced && p.cat === 'dgr' && p.dg).map(p => p.dg))];
+    for (let i = 0; i < kl.length; i++) for (let j = i + 1; j < kl.length; j++) if (R.segConflict(kl[i], kl[j])) add(null, 'bad', `Klasse ${kl[i]} und Klasse ${kl[j]} liegen auf derselben ULD. Diese Klassen müssen getrennt werden (IATA DGR Tabelle 9.3.A).`, 'ok');
     // Überlappung bei gleicher Höhe (nach Handverschiebung)
     for (let i = 0; i < pcs.length; i++) for (let j = i + 1; j < pcs.length; j++) {
       const a = pcs[i], b = pcs[j]; if (a.unplaced || b.unplaced) continue; const fa = R.footprint(a), fb = R.footprint(b);

@@ -57,15 +57,17 @@
     const sun = L.sun = new THREE.DirectionalLight(0xffffff, 2); sun.castShadow = true; sun.shadow.bias = -0.00035; sun.shadow.normalBias = 0.035; scene.add(sun, sun.target);
     const fill = L.fill = new THREE.DirectionalLight(0xe6edf6, 0.22); fill.position.set(30, 14, -40); scene.add(fill);
     scene.fog = new THREE.Fog(0xc9dbea, 170, 520);
-    const pm = new THREE.PMREMGenerator(renderer), envs = {}, envScene = new THREE.Scene(), envSky = skyMesh(false); envScene.add(envSky);
+    let pm = new THREE.PMREMGenerator(renderer), envs = {}; const envScene = new THREE.Scene(), envSky = skyMesh(false); envScene.add(envSky);
     const envFor = name => { if (envs[name]) return envs[name]; const M = MOODS[name]; fillSky(envSky, M); const tm = renderer.toneMapping; const rt = pm.fromScene(envScene, 0.03, 0.1, 1000); renderer.toneMapping = tm; return envs[name] = rt.texture; };
 
     L.setMood = function (name) {
       const M = MOODS[name] || MOODS.tag; L.mood = name; L.M = M; fillSky(sky, M); sky.material.uniforms.disc.value = name === 'tag' || name === 'abend' ? 1 : 0; sky.material.uniforms.stars.value = name === 'nacht' ? 0.9 : 0;
-      sun.color.set(M.sunC); sun.intensity = M.sunI; L.dir = new THREE.Vector3(...M.dir).normalize(); fogColor(scene.fog.color, M); scene.fog.near = M.fog[0]; scene.fog.far = M.fog[1];
+      sun.color.set(M.sunC); sun.intensity = M.sunI; L.dir = new THREE.Vector3(...M.dir).normalize(); if (scene.fog) { fogColor(scene.fog.color, M); scene.fog.near = M.fog[0]; scene.fog.far = M.fog[1]; }
       scene.environment = envFor(M.envOf || name); renderer.toneMappingExposure = M.exp; fill.intensity = name === 'nacht' ? 0.12 : name === 'regen' ? 0 : 0.22; L.night = name === 'nacht' ? 1 : name === 'abend' ? 0.35 : 0; L.wet = name === 'regen' ? 1 : 0;
       L.onMood.forEach(f => f(L)); L.dirty = true;
     };
+    // Nach einem verlorenen Grafikspeicher sind die Umgebungsbilder leer
+    L.neu = function () { envs = {}; pm = new THREE.PMREMGenerator(renderer); L.setMood(L.mood); };
     L.setQuality = function (q) {
       if (q === L.quality) return; L.quality = q; const hi = q === 'hoch', n = hi ? 2048 : 1024;
       renderer.setPixelRatio(Math.min(root.devicePixelRatio || 1, hi ? 2 : 1.5));

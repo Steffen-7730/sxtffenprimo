@@ -11,16 +11,16 @@ window.A300F = window.A300F || {};
   let ctx = null, root = null, V = null, sel = null, drag = null, last = null;
 
   const SCEN = [
-    {id:'s1', title:'PAG für das Hauptdeck links', goal:'Baue eine PAG für eine linke Position im Hauptdeck. Alles muss in die Kontur, die Maschine darf nichts tragen, am Ende Netz und Gurte anlegen und auf eine linke Position übernehmen.',
+    {id:'s1', title:'PAG für das Hauptdeck links', goal:'Baue eine PAG für eine linke Position im Hauptdeck. Alles muss in die Kontur. Auf der Kiste mit 950 kg darf nichts stehen. Leg am Ende Netz und Gurte an und übernimm die PAG auf eine linke Position.',
      uld:'PAG', contour:'MD_SBS_L', needAssign:true,
      pieces:[[120,80,100,180,3,'gen','Karton',true,false],[100,100,80,260,4,'gen','Kiste',true,false],[150,110,120,950,1,'gen','Kiste',false,true],[60,40,40,25,8,'xps','Karton',true,false]]},
-    {id:'s2', title:'PMC mit einer zu hohen Kiste', goal:'Die lange Kiste ist 215 cm hoch, die Kontur erlaubt nur 208 cm. Finde eine Lösung, ohne die Kontur zu verletzen. Tipp: Die Kiste darf gekippt werden.',
+    {id:'s2', title:'PMC mit einer zu hohen Kiste', goal:'Die lange Kiste ist 215 cm hoch, die Kontur erlaubt nur 208 cm. Finde eine Lösung, ohne die Kontur zu verletzen. Die Kiste darf gekippt werden.',
      uld:'PMC', contour:'MD_SR', needAssign:false,
      pieces:[[100,60,215,320,1,'gen','Kiste',false,false],[120,100,100,410,6,'gen','Palette (Holz)',true,false],[80,60,60,90,6,'per','Karton',true,true]]},
-    {id:'s3', title:'AKE mit Gefahrgut Klasse 9', goal:'Fülle einen AKE für das Unterdeck. Zwei Kartons sind Lithium Batterien (Klasse 9, UN3481). Trag Klasse und UN Nummer ein. Alles muss in die Innenkontur passen.',
+    {id:'s3', title:'AKE mit Gefahrgut Klasse 9', goal:'Fülle einen AKE für das Unterdeck. Zwei Kartons sind Lithium Batterien (Klasse 9, UN3481). Tipp die beiden Stücke in der Liste an und trag Klasse und UN Nummer ein. Alles muss in die Innenkontur passen.',
      uld:'AKE', contour:'AKE', needAssign:false,
      pieces:[[50,40,40,15,10,'gen','Karton',true,false],[40,30,30,12,2,'dgr','Karton',true,true],[120,80,60,140,1,'gen','Kiste',true,false]]},
-    {id:'s4', title:'Zu schwer für das Unterdeck', goal:'Diese PAG soll ins Unterdeck. Prüfe das Gesamtgewicht gegen die Grenze im Unterdeck. Nimm so viele Teile weg, bis es passt.',
+    {id:'s4', title:'Zu schwer für das Unterdeck', goal:'Diese PAG soll ins Unterdeck. Prüfe das Gesamtgewicht gegen die Grenze im Unterdeck. Nimm so lange Teile weg, bis es passt.',
      uld:'PAG', contour:'LD_PAL', needAssign:false,
      pieces:[[120,100,70,620,7,'gen','Kiste',true,false],[100,80,50,180,2,'gen','Kiste',true,false]]}
   ];
@@ -60,9 +60,10 @@ window.A300F = window.A300F || {};
   function loadExampleBuild(i){
     const b = exampleBuild(i); if (!b) return; ctx.setBuild(b); sel = null; ctx.save(); refresh();
     const box = root.querySelector('#b-exinfo'); const res = R().checkBuild(b), bad = res.list.filter(m => m.lvl === 'bad').length;
-    if (box) box.innerHTML = `<div class="explain" style="--c:${bad ? '#E23B3B' : '#2BB673'}"><i></i><span><b>${esc(EXAMPLES[i].t)}.</b> ${esc(EXAMPLES[i].d)}. ${bad ? `${bad} Fehler, die betroffenen Stücke sind rot.` : 'Alles in der Kontur.'}</span></div>`;
+    if (box) box.innerHTML = `<div class="explain" style="--c:${bad ? '#D93232' : '#2BB673'}"><i></i><span><b>${esc(EXAMPLES[i].t)}.</b> ${esc(EXAMPLES[i].d)}. ${bad ? `${bad} Fehler, die betroffenen Stücke sind rot.` : 'Alles in der Kontur.'}</span></div>`;
   }
 
+  const DGK = ['1.4S','2.1','2.2','3','4.1','4.2','4.3','5.1','5.2','6.1','6.2','7','8','9'];
   function newBuild(uld, contour){ return {uld, contour, num:'', pieces:[], spreader:false, secured:false, straps:4, nextId:1, scenario:null}; }
   function B(){ let b = ctx.getBuild(); if (!b || !A.ULD[b.uld] || !A.CONTOURS[b.contour]){ b = newBuild('PAG', 'MD_SBS_L'); ctx.setBuild(b); } return b; }
   function contoursFor(uld){ return Object.entries(A.CONTOURS).filter(([, c]) => c.ulds.includes(uld)); }
@@ -97,7 +98,10 @@ window.A300F = window.A300F || {};
       if (v.dirty){ v.dirty = false; malen(v); }
     };
     requestAnimationFrame(tick);
-    renderer.domElement.addEventListener('webglcontextrestored', () => { v.L.setMood('studio'); v.dirty = true; });
+    const weg3D = an => { const e = root.querySelector('#b-nogl'); e.textContent = an ? '3D macht kurz Pause. Der Browser gibt den Speicher gleich zurück.' : ''; e.hidden = !an; };
+    renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); weg3D(true); });
+    renderer.domElement.addEventListener('webglcontextrestored', () => { weg3D(false); v.L.neu(); v.dirty = true; });
+    controls.addEventListener('start', () => { v.bewegt = true; });
     bindPointer(v); size(v);
     return v;
   }
@@ -106,6 +110,7 @@ window.A300F = window.A300F || {};
     const w = v.stage.clientWidth, h = v.stage.clientHeight; if (!w || !h) return;
     v.renderer.setSize(w, h, false); v.camera.aspect = w / h; v.camera.updateProjectionMatrix(); if (v.schilder) v.schilder.size(w, h);
     const r = v.stage.getBoundingClientRect(); v.sperr = [...v.stage.querySelectorAll('.bviews,.bsel')].filter(e => !e.hidden).map(e => { const q = e.getBoundingClientRect(); return [q.left - r.left, q.top - r.top, q.width, q.height]; }); v.dirty = true;
+    const a = w / h, neu = v.alt && Math.abs(Math.log(a / v.alt)) > 0.2; if (neu || !v.alt) v.alt = a; if (neu && V === v && v.view && !v.bewegt) setView(v.view, true);
   }
   // Kanten und Kontur nur zeigen, wenn nichts läuft und kein Netz davor liegt
   function zeigen(v){ v.pcs.visible = !v.film; v.kanten && (v.kanten.visible = !v.film && v.ks < 0.5); if (v.kontur) v.kontur.visible = v.ks < 0.98 || !!v.schlecht; }
@@ -142,7 +147,7 @@ window.A300F = window.A300F || {};
     setView(V.view || 'iso', true);
   }
   function setView(name, instant){
-    if (!V) return; V.view = name;
+    if (!V) return; V.view = name; V.bewegt = false;
     const C = A.CONTOURS[B().contour], s = Math.max(C.len, C.wid) / 100, h = C.hMax / 100;
     // Richtung zur Kamera, dann so weit weg, dass Kontur und Maße genau in den freien Teil vom Bild passen
     const D = new THREE.Vector3(...{iso:[0.62, 0.42, 0.72], front:[1, 0.1, 0.0004], top:[0, 1, 0.0004], side:[0.0004, 0.1, 1]}[name]).normalize(), cam = V.camera, T = V.controls.target, l2 = C.len / 200, w2 = C.wid / 200, q = new THREE.Vector3(), up = new THREE.Vector3(), re = new THREE.Vector3();
@@ -251,7 +256,7 @@ window.A300F = window.A300F || {};
         <label class="field"><span class="flabel">AWB Nummer</span><input type="text" id="p-awb" placeholder="z. B. 020-12345675" autocomplete="off"></label>
       </div>
       <div class="grid4" id="p-dgrow" hidden>
-        <label class="field"><span class="flabel">Gefahrgut Klasse</span><select id="p-dg"><option value="">wählen</option>${['1.4S','2.1','2.2','3','4.1','4.2','4.3','5.1','5.2','6.1','6.2','7','8','9'].map(c => `<option>${c}</option>`).join('')}</select></label>
+        <label class="field"><span class="flabel">Gefahrgut Klasse</span><select id="p-dg"><option value="">wählen</option>${DGK.map(c => `<option>${c}</option>`).join('')}</select></label>
         <label class="field"><span class="flabel">UN Nummer</span><input type="text" id="p-un" placeholder="z. B. UN3481" autocomplete="off"></label>
       </div>
       <div class="pos-actions">
@@ -263,12 +268,15 @@ window.A300F = window.A300F || {};
     <div class="card" style="display:flex;flex-direction:column;gap:10px">
       <div class="sec-title">Packstücke</div>
       <div class="tablewrap" id="b-table"></div>
+      <div class="dgbox" id="b-dgsel" hidden><div class="sec-title" id="b-dgt"></div><div class="grid2">
+        <label class="field"><span class="flabel">Gefahrgut Klasse</span><select id="s-dg"><option value="">wählen</option>${DGK.map(c => `<option>${c}</option>`).join('')}</select></label>
+        <label class="field"><span class="flabel">UN Nummer</span><input type="text" id="s-un" placeholder="z. B. UN3481" autocomplete="off"></label></div></div>
       <div class="pos-actions"><button class="btn" data-bact="auto">Automatisch neu stapeln</button><button class="btn danger" data-bact="clear">Alles leeren</button></div>
     </div>
     <div class="card" style="display:flex;flex-direction:column;gap:10px">
       <div class="sec-title">Auf Position übernehmen</div>
       <p class="lead" style="font-size:14px">Nur Positionen mit passender Kontur und passendem ULD Typ stehen zur Auswahl. Das Programm prüft Gewicht, Tür und Kontur.</p>
-      <div class="pos-actions"><select id="b-pos" style="max-width:260px"></select><button class="btn primary" data-bact="assign">Übernehmen</button></div>
+      <div class="pos-actions"><select id="b-pos" aria-label="Position im Ladeplan" style="max-width:260px"></select><button class="btn primary" data-bact="assign">Übernehmen</button></div>
       <div id="b-assign"></div>
     </div>
     <div class="card" style="display:flex;flex-direction:column;gap:10px">
@@ -320,12 +328,13 @@ window.A300F = window.A300F || {};
     const bs = root.querySelector('#b-sel'); const sp = b.pieces.find(p => p.id === sel);
     if (sp){ bs.hidden = false; bs.innerHTML = `<span class="bsel-id">#${sp.id}</span><button class="gbtn" data-mv="-x" aria-label="nach vorne">◀</button><button class="gbtn" data-mv="+x" aria-label="nach hinten">▶</button><button class="gbtn" data-mv="-z" aria-label="nach links">▲</button><button class="gbtn" data-mv="+z" aria-label="nach rechts">▼</button><button class="gbtn" data-mv="rot">Drehen</button><button class="gbtn" data-mv="tilt"${sp.up ? ' disabled' : ''}>Kippen</button><button class="gbtn" data-mv="del">Löschen</button>`; }
     else bs.hidden = true;
+    { const d = root.querySelector('#b-dgsel'), an = !!sp && sp.cat === 'dgr'; d.hidden = !an; if (an){ root.querySelector('#b-dgt').textContent = 'Packstück ' + sp.id; const k = root.querySelector('#s-dg'), u = root.querySelector('#s-un'); if (document.activeElement !== k) k.value = sp.dg || ''; if (document.activeElement !== u) u.value = sp.un || ''; } }
     // Positionen
     const ps = ctx.positions().filter(p => A.contourFor(p, b.uld) === b.contour && p.uld.includes(b.uld));
     const selPos = root.querySelector('#b-pos'); const prev = selPos.value;
     selPos.innerHTML = ps.length ? ps.map(p => `<option value="${p.id}"${p.id === prev ? ' selected' : ''}>${esc(p.label || p.id)} · ${p.deck === 'main' ? 'Hauptdeck' : 'Unterdeck'}${ctx.occupied(p.id) ? ' (belegt)' : ''}</option>`).join('') : '<option value="">Keine passende Position im gewählten Plan</option>';
     if (V){ if (V.key !== b.uld + b.contour){ V.key = b.uld + b.contour; buildBase(); } drawPieces(res); }
-    root.querySelector('#p-dgrow').hidden = root.querySelector('#p-cat').value !== 'dgr';
+    root.querySelector('#p-dgrow').hidden = root.querySelector('#p-cat').value !== 'dgr'; zeigeUebung();
     return res;
   }
 
@@ -337,27 +346,34 @@ window.A300F = window.A300F || {};
     for (let i = 0; i < n; i++) b.pieces.push({id:b.nextId++, l:+spec.l, w:+spec.w, h:+spec.h, kg:+spec.kg, cat:spec.cat || 'gen', pack:spec.pack || 'Karton', awb:spec.awb || '', stack:spec.stack !== false, up:!!spec.up, dg:spec.dg || '', un:spec.un || '', x:0, y:9999, z:0, rot:0});
     R().autoPlace(b);
     const un = b.pieces.filter(p => p.unplaced).length;
-    if (msg) msg.textContent = un ? `${un} Stück passen nicht mehr in die Kontur.` : `${n} Stück hinzugefügt.`;
+    if (msg) msg.textContent = un ? `${un} Stück ${un === 1 ? 'passt' : 'passen'} nicht mehr in die Kontur.` : `${n} Stück hinzugefügt.`;
     changed();
   }
 
   function evalScenario(){
-    const b = B(), s = SCEN.find(x => x.id === b.scenario), box = root.querySelector('#b-scen'); if (!s) return;
+    const b = B(), s = SCEN.find(x => x.id === b.scenario), box = root.querySelector('#b-scenres'); if (!s || !box) return;
     const res = R().checkBuild(b), bad = res.list.filter(m => m.lvl === 'bad');
     const notes = [];
     if (s.id === 's3') b.pieces.filter(p => p.cat === 'dgr').forEach(p => { if (p.dg !== '9' || !/3481/.test(p.un || '')) notes.push(`#${p.id} braucht Klasse 9 und UN3481. Ohne diese Angaben gibt es keine NOTOC.`); });
     if (s.id === 's1' && !b.assignedTo) notes.push('Noch nicht auf eine linke Hauptdeck Position übernommen.');
     if (A.ULD[b.uld].kind === 'pallet' && !b.secured) notes.push('Netz und Gurte fehlen. Ohne Sicherung fliegt keine Palette.');
+    if (b.uld !== s.uld || b.contour !== s.contour) notes.unshift(`Die Übung verlangt ${s.uld} mit der Kontur ${A.CONTOURS[s.contour].name}. Stell beides wieder ein.`);
     const ok = !bad.length && !notes.length && b.pieces.length;
-    box.innerHTML = `<div class="explain" style="--c:${ok ? '#2BB673' : '#E23B3B'}"><i></i><span><b>${ok ? 'Geschafft.' : 'Noch nicht fertig.'}</b> ${ok ? 'Alle Regeln sind eingehalten. Denk dran: Das ist ein Training und keine Ladefreigabe.' : 'Das fehlt noch:'}</span></div>
+    box.innerHTML = `<div class="explain" style="--c:${ok ? '#2BB673' : '#D93232'}"><i></i><span><b>${ok ? 'Geschafft.' : 'Noch nicht fertig.'}</b> ${ok ? 'Alle Regeln sind eingehalten. Das ist ein Training und keine Ladefreigabe.' : 'Das fehlt noch.'}</span></div>
       ${ok ? '' : `<ul class="plain">${bad.map(m => `<li>${esc(m.txt)} ${ruleTag(m.rule)}</li>`).join('')}${notes.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`}`;
   }
   function startScenario(id){
     const s = SCEN.find(x => x.id === id); if (!s) return;
-    const b = newBuild(s.uld, s.contour); b.scenario = id; ctx.setBuild(b); sel = null;
+    const b = newBuild(s.uld, s.contour); b.scenario = id; b.uebung = (B().uebung || 0) + 1; ctx.setBuild(b); sel = null;
     s.pieces.forEach(([l, w, h, k, n, cat, pack, stack, up]) => { for (let i = 0; i < n; i++) b.pieces.push({id:b.nextId++, l, w, h, kg:k, cat, pack, awb:'', stack, up, dg:'', un:'', x:0, y:9999, z:0, rot:0}); });
     R().autoPlace(b); ctx.save(); refresh();
-    root.querySelector('#b-scen').innerHTML = `<div class="explain" style="--c:#F2C200"><i></i><span><b>${esc(s.title)}.</b> ${esc(s.goal)}</span></div><div class="pos-actions"><button class="btn primary" data-bact="eval">Auswerten</button></div>`;
+  }
+  // Ziel der laufenden Übung. Wird nur neu gezeichnet, wenn eine andere Übung läuft
+  let gezeigt = '';
+  function zeigeUebung(){
+    const s = SCEN.find(x => x.id === B().scenario), k = s ? s.id + B().uebung : ''; if (k === gezeigt) return; gezeigt = k;
+    root.querySelectorAll('[data-scen]').forEach(x => x.classList.toggle('primary', !!s && x.dataset.scen === s.id));
+    root.querySelector('#b-scen').innerHTML = s ? `<div class="explain" style="--c:#F2C200"><i></i><span><b>${esc(s.title)}.</b> ${esc(s.goal)}</span></div><div class="pos-actions" style="margin:10px 0"><button class="btn primary" data-bact="eval">Auswerten</button></div><div id="b-scenres" role="status"></div>` : '';
   }
 
   function bind(){
@@ -405,6 +421,7 @@ window.A300F = window.A300F || {};
       if (t.id === 'b-sec'){ b.secured = t.checked; changed(); }
       if (t.id === 'b-spr'){ b.spreader = t.checked; changed(); }
       if (t.id === 'p-cat') root.querySelector('#p-dgrow').hidden = t.value !== 'dgr';
+      if (t.id === 's-dg' || t.id === 's-un'){ const p = b.pieces.find(q => q.id === sel); if (p){ if (t.id === 's-dg') p.dg = t.value; else p.un = t.value.trim().toUpperCase().slice(0, 12); changed(); } }
     });
     root.addEventListener('input', e => { if (e.target.id === 'b-num'){ B().num = e.target.value.trim().slice(0, 16); ctx.save(); } });
   }

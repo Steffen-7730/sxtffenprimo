@@ -8,7 +8,7 @@
 :root{
   --bg:#E8ECF0; --surface:#FFFFFF; --surface-2:#F2F5F8; --ink:#111B24; --muted:#55626E; --line:#D0D8DF; --line-strong:#9AA8B5;
   --hazard:#F2C200; --stripe:#141B22; --focus:#1F6FEB;
-  --ok:#17804A; --warn:#9A5800; --bad:#C3271F; --info:#3C5A78;
+  --ok:#14733F; --warn:#9A5800; --bad:#C3271F; --info:#3C5A78;
   --ok-bg:#E4F3EB; --warn-bg:#FFF2D9; --bad-bg:#FDE6E3; --info-bg:#E7EDF4;
   --scene-a:#16293C; --scene-b:#060B11; --scene-ink:#E7EEF4; --scene-muted:#A2B3C3; --scene-glass:rgba(7,13,20,.76); --scene-line:rgba(255,255,255,.16);
   --f-display:"Barlow Condensed","Arial Narrow","Roboto Condensed",sans-serif;
@@ -79,7 +79,7 @@ h2,h3,h4{font-family:var(--f-display);font-weight:700;letter-spacing:.01em;text-
 .legend li{display:grid;grid-template-columns:14px 34px 1fr;gap:6px;align-items:center}
 .legend .sw{width:14px;height:14px;border-radius:3px;border:1px solid rgba(255,255,255,.25)}
 .legend .sw.free{background:transparent;border:1.5px dashed rgba(255,255,255,.55)}
-.legend .sw.hatch{background:repeating-linear-gradient(-45deg,#E23B3B 0 3px,#8f1b1b 3px 6px)}
+.legend .sw.hatch{background:repeating-linear-gradient(-45deg,#D93232 0 3px,#8f1b1b 3px 6px)}
 .legend code{font-family:var(--f-mono);font-size:11.5px;color:var(--scene-muted)}
 .legend .lg-note{margin:8px 0 0;color:var(--scene-muted);font-size:12px;line-height:1.4}
 .caption{bottom:max(10px,env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);width:min(900px,calc(100% - 20px));background:var(--scene-glass);border:1px solid var(--scene-line);border-radius:12px;padding:9px 14px 7px;font-size:13.5px;backdrop-filter:blur(6px);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;align-items:center}
@@ -93,12 +93,12 @@ h2,h3,h4{font-family:var(--f-display);font-weight:700;letter-spacing:.01em;text-
 .cap-ctrl .gbtn.cam{margin-left:4px}
 .cap-ctrl .cap-x{border-color:transparent;background:transparent}
 .cap-range{grid-column:1/-1;width:100%;margin:3px 0 0;height:20px;accent-color:var(--hazard);touch-action:none}
-@media (max-width:820px){.caption{grid-template-columns:minmax(0,1fr);padding:7px 11px 5px;gap:3px;width:calc(100% - 16px);bottom:8px}.caption .cap-step{font-size:15.5px;padding-right:30px}.caption p{font-size:12.5px;line-height:1.32;min-height:2.64em;margin-top:1px}.cap-ctrl{justify-content:space-between}.cap-ctrl .gbtn{width:auto;flex:1 1 0;height:33px}.cap-ctrl .gbtn.los{flex:1.5 1 0;width:auto}.cap-ctrl .gbtn.cam{margin-left:0}.cap-ctrl .cap-x{position:absolute;top:2px;right:4px;width:32px;height:32px;flex:none}.cap-range{height:16px;margin:0}}
+@media (max-width:820px){.caption{grid-template-columns:minmax(0,1fr);padding:7px 11px 5px;gap:3px;width:calc(100% - 16px);bottom:8px}.caption .cap-step{font-size:15.5px;padding-right:36px}.caption p::before{content:"";float:right;width:28px;height:15px}.caption p{font-size:12.5px;line-height:1.32;min-height:2.64em;margin-top:1px}.cap-ctrl{justify-content:space-between}.cap-ctrl .gbtn{width:auto;flex:1 1 0;height:36px}.cap-ctrl .gbtn.los{flex:1.5 1 0;width:auto}.cap-ctrl .gbtn.cam{margin-left:0}.cap-ctrl .cap-x{position:absolute;top:1px;right:2px;width:38px;height:38px;flex:none}.cap-range{height:16px;margin:0}}
 .quick{left:max(10px,env(safe-area-inset-left,0px));right:max(10px,env(safe-area-inset-right,0px));bottom:max(10px,env(safe-area-inset-bottom,0px));background:var(--scene-glass);border:1px solid var(--scene-line);border-radius:12px;padding:8px 10px 10px;backdrop-filter:blur(6px);max-width:560px;margin-inline:auto}
 .quick-head{display:flex;align-items:center;gap:10px;margin-bottom:7px}
 .quick-id{font-family:var(--f-display);font-weight:700;font-size:24px;line-height:1;color:var(--hazard)}
 .quick-sub{font-size:13px;color:var(--scene-muted);flex:1;min-width:0}
-.quick-x{appearance:none;border:0;background:transparent;color:var(--scene-ink);font-size:18px;width:32px;height:32px;border-radius:8px}
+.quick-x{appearance:none;border:0;background:transparent;color:var(--scene-ink);font-size:18px;width:36px;height:36px;border-radius:8px}
 .quick-x:hover{background:rgba(255,255,255,.1)}
 .quick-chips{display:flex;flex-wrap:wrap;gap:6px}
 @media (max-width:620px){.quick{padding:6px 9px 8px}.quick-head{margin-bottom:4px}.quick .quick-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-9px;padding-inline:9px}.quick .quick-chips::-webkit-scrollbar{display:none}.quick .qchip{flex:none}}
@@ -110,9 +110,13 @@ h2,h3,h4{font-family:var(--f-display);font-weight:700;letter-spacing:.01em;text-
 .filmrow{display:none}
 @media (max-width:620px),(max-height:480px){.filmrow:not([hidden]){display:flex;gap:6px;left:max(10px,env(safe-area-inset-left,0px));bottom:max(10px,env(safe-area-inset-bottom,0px))}.filmrow .gbtn{font-size:15px;min-height:42px;padding:8px 13px;display:inline-flex;align-items:center;gap:7px}.stage .hint{bottom:calc(max(10px,env(safe-area-inset-bottom,0px)) + 52px)}}
 .hint{left:max(12px,env(safe-area-inset-left,0px));bottom:max(10px,env(safe-area-inset-bottom,0px));font-size:12px;color:var(--scene-muted);background:rgba(6,11,17,.55);padding:4px 9px;border-radius:6px;max-width:calc(100% - 24px)}
-.nogl{inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;color:var(--scene-ink)}
+.nogl{inset:0;z-index:5;display:flex;align-items:center;justify-content:center;text-align:center;padding:56px 24px 24px;color:var(--scene-ink);background:rgba(6,11,17,.86)}
+.legend-toggle{z-index:6}
 .nogl div{max-width:420px}
 .nogl h3{font-size:22px;margin-bottom:6px}
+
+/* Handy quer: Kopf scrollt mit, die Bühne füllt den Schirm */
+@media (max-height:480px) and (max-width:999px){.top{position:static}.brand-sub{display:none}.top-inner{padding-block:4px}.tabs{top:0}.stage{height:calc(100dvh - var(--top-h));min-height:0}}
 
 /* Werkzeugleiste */
 .toolbar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-end;background:var(--surface);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding-block:10px 12px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
@@ -137,7 +141,7 @@ h2,h3,h4{font-family:var(--f-display);font-weight:700;letter-spacing:.01em;text-
 @media (min-width:1000px){.tabs{top:calc(env(safe-area-inset-top,0px) + var(--top-h))}}
 .tab{appearance:none;border:0;background:transparent;padding:12px 12px 10px;font-family:var(--f-display);font-weight:600;font-size:18px;letter-spacing:.03em;color:var(--muted);border-bottom:4px solid transparent;white-space:nowrap}
 .tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--hazard)}
-.tab .cnt{font-family:var(--f-mono);font-size:11px;font-weight:600;background:var(--bad);color:#fff;border-radius:999px;padding:1px 6px;margin-left:5px;vertical-align:2px}
+.tab .cnt{font-family:var(--f-mono);font-size:11px;font-weight:600;background:var(--bad);color:var(--surface);border-radius:999px;padding:1px 6px;margin-left:5px;vertical-align:2px}
 .tab-body{padding-block:16px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:16px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px}
 .sec-title{font-size:14px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);font-family:var(--f-body);font-weight:700}
@@ -167,10 +171,10 @@ input[type=text],input[type=number],select{width:100%;min-height:40px;padding:8p
 .cchip.on.free{background:var(--ink);border-color:var(--ink);color:var(--surface)}
 .cchip.on i{background:var(--ci);opacity:.55}
 .dgchip{appearance:none;border:1px solid var(--line-strong);background:var(--surface);border-radius:6px;min-width:46px;min-height:36px;padding:4px 8px;font-family:var(--f-mono);font-weight:600;font-size:13px}
-.dgchip.on{background:#E23B3B;border-color:#E23B3B;color:#fff}
+.dgchip.on{background:#D93232;border-color:#D93232;color:#fff}
 .check{display:flex;gap:10px;align-items:flex-start;font-size:14px}
-.check input{width:20px;height:20px;margin:1px 0 0;accent-color:#E23B3B;flex:none}
-.dgbox{border:1.5px solid #E23B3B;border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:12px;background:linear-gradient(var(--surface),var(--surface)) padding-box,repeating-linear-gradient(-45deg,#E23B3B 0 6px,transparent 6px 12px) border-box;border-color:transparent;border-width:4px}
+.check input{width:20px;height:20px;margin:1px 0 0;accent-color:#D93232;flex:none}
+.dgbox{border:1.5px solid #D93232;border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:12px;background:linear-gradient(var(--surface),var(--surface)) padding-box,repeating-linear-gradient(-45deg,#D93232 0 6px,transparent 6px 12px) border-box;border-color:transparent;border-width:4px}
 .explain{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:10px;background:var(--surface-2);font-size:14px}
 .explain i{width:14px;height:14px;border-radius:3px;background:var(--c);flex:none;margin-top:4px}
 .pos-actions{display:flex;gap:8px;flex-wrap:wrap}
@@ -178,7 +182,7 @@ input[type=text],input[type=number],select{width:100%;min-height:40px;padding:8p
 .btn:hover{border-color:var(--ink)}
 .btn.primary{background:var(--ink);color:var(--surface);border-color:var(--ink)}
 .btn.danger{color:var(--bad)}
-.btn.danger.armed{background:var(--bad);color:#fff;border-color:var(--bad)}
+.btn.armed{background:var(--bad);color:#fff;border-color:var(--bad)}
 .spacer{flex:1}
 
 /* Hinweise */
@@ -203,7 +207,7 @@ input[type=text],input[type=number],select{width:100%;min-height:40px;padding:8p
 .schip i{width:10px;height:10px;border-radius:2px;background:var(--c)}
 .schip b{font-family:var(--f-mono)}
 .cg{margin:12px 0 0;font-size:14px;color:var(--muted)}
-.notoc{border:2px solid #E23B3B;border-radius:12px;padding:12px 14px;background:var(--bad-bg);font-size:14px}
+.notoc{border:2px solid #D93232;border-radius:12px;padding:12px 14px;background:var(--bad-bg);font-size:14px}
 .notoc h4{font-size:18px;margin-bottom:4px}
 .svgwrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:6px}
 .svgwrap svg{display:block;width:100%;min-width:540px;height:auto}
@@ -245,13 +249,13 @@ tbody tr.sel td{background:var(--info-bg)}
 .colorlist .tchip{justify-content:center}
 .seg-table td,.seg-table th{text-align:center;padding:6px;white-space:nowrap;font-family:var(--f-mono);font-size:13px}
 .seg-table th{position:static}
-.seg-table td.x{background:#E23B3B;color:#fff;font-weight:700}
+.seg-table td.x{background:#D93232;color:#fff;font-weight:700}
 .seg-table td.n{background:var(--warn-bg);color:var(--warn);font-weight:700}
 .seg-table td.me{background:var(--surface-2);color:var(--muted)}
 .classes{list-style:none;padding:0!important;display:grid!important;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:6px!important}
 .classes li{display:flex;align-items:center;gap:10px;font-size:14px}
 .diamond{width:26px;height:26px;flex:none;display:grid;place-items:center;font-family:var(--f-mono);font-weight:600;font-size:12px;position:relative;color:var(--ink)}
-.diamond::before{content:"";position:absolute;inset:3px;border:1.5px solid #E23B3B;transform:rotate(45deg);border-radius:2px;background:var(--surface)}
+.diamond::before{content:"";position:absolute;inset:3px;border:1.5px solid #D93232;transform:rotate(45deg);border-radius:2px;background:var(--surface)}
 .diamond span{position:relative}
 .xsec{max-width:340px;width:100%;height:auto;color:var(--ink)}
 .steps{counter-reset:s;list-style:none;padding:0!important}
@@ -281,7 +285,8 @@ tbody tr.sel td{background:var(--info-bg)}
 .st-ok{color:var(--ok)} .st-doc{color:var(--info)} .st-conflict{color:var(--warn)} .st-train{color:var(--train)} .st-unver{color:var(--bad)}
 .playrow{display:flex;gap:8px;flex-wrap:wrap}
 .play.alt{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--hazard)}
-.play.alt::before{border-left-color:var(--ink);transform:scaleX(-1)}
+.play.alt::before{border-left-color:var(--ink)}
+#unloadBtn::before{transform:scaleX(-1)}
 .play.alt.stop::before{background:var(--ink);transform:none}
 .bstage{position:relative;height:min(52vh,420px);min-height:300px;border-radius:12px;overflow:hidden;background:radial-gradient(120% 90% at 50% 18%,var(--scene-a),var(--scene-b) 72%);color:var(--scene-ink)}
 .bstage canvas.bgl{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
@@ -375,7 +380,7 @@ tbody tr.sel td{background:var(--info-bg)}
       <div class="ov quick" id="quick" hidden></div>
       <div class="ov hint" id="hint">Ziehen dreht. Zwei Finger zoomen und schieben. Tippen wählt eine Position.</div>
       <div class="ov filmrow" id="filmrow" role="group" aria-label="Film starten"><button class="gbtn on" data-film="playBtn"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M7 4.5v15l12-7.5z"/></svg>Beladen</button><button class="gbtn" data-film="unloadBtn">Entladen</button><button class="gbtn" data-film="chainBtn">Ab Lager</button></div>
-      <div class="ov nogl" id="nogl" hidden><div><h3>3D startet hier nicht</h3><p>Dein Browser lässt das 3D Modell nicht zu. Der Reiter Ladeplan zeigt dir alle Positionen von oben. Dort kannst du genauso planen.</p></div></div>
+      <div class="ov nogl" id="nogl" role="status" hidden></div>
     </div>
     <div class="toolbar" id="toolbar">
       <div class="tool-group"><span class="tool-label">Flugzeug</span>
@@ -443,8 +448,8 @@ tbody tr.sel td{background:var(--info-bg)}
           <p>Vorne steht Position 1 allein, dann 2L bis 10R nebeneinander, hinten 11 bis 13. Das ist ein Betreiberplan und nicht durch Airbus belegt. Für Position 1 liegt keine Kontur vor.</p>
           <h4>Eine Reihe, 15 Positionen</h4>
           <p>Airbus nennt 15 Paletten 96 × 125 in in einer Reihe. Das air Hongkong Datenblatt zeigt dafür kleinere Höhen (82, 64 und 56 in). Im Training gelten die kleineren Werte. Die Namen S1 bis S15 sind frei gewählt.</p>
-          <h4>Nur vier ULD Typen</h4>
-          <p>Im Simulator gibt es nur PAG, PMC, PAJ und AKE. Viele Betreiber fahren auf dem Hauptdeck auch Kontur Container. Diese sind hier bewusst nicht wählbar. Nebeneinander werden darum PAG oder PAJ Paletten bis zur Kontur aufgebaut.</p>
+          <h4>Acht ULD Typen</h4>
+          <p>Im Simulator gibt es die Paletten PAG, PMC und PAJ, die Container AKE und AKH und die Kühlcontainer RKN, RAP und RLP. Viele Betreiber fahren auf dem Hauptdeck auch Kontur Container. Diese sind hier bewusst nicht wählbar. Nebeneinander werden darum PAG oder PAJ Paletten bis zur Kontur aufgebaut.</p>
           <h4>Boden</h4>
           <p>Im Boden laufen Rollenbahnen. An der Tür liegt eine Kugelmatte (Ball Mat). Dort kann die ULD in jede Richtung drehen. Elektrische Antriebe (PDU) schieben die ULDs. Riegel (Locks) halten jede ULD fest. Dein Foto (Bild 2) zeigt genau diesen Boden.</p>
           <h4>Vorne</h4>
@@ -526,14 +531,14 @@ tbody tr.sel td{background:var(--info-bg)}
             <li><span>Nach jeder ULD die Riegel schließen und prüfen, ob sie fest sitzt.</span></li>
             <li><span>Änderungen sofort an Load Control melden. LIR unterschreiben. Bei Gefahrgut geht die NOTOC an den Kapitän.</span></li>
           </ol>
-          <p>Entladen geht genau anders herum. Die Positionen an der Tür kommen zuerst raus.</p>
+          <p>Entladen geht genau andersherum. Die Positionen an der Tür kommen zuerst raus.</p>
           <p>Je nach Firma gibt es Regeln, damit das Flugzeug beim Laden nicht nach hinten kippt. Zum Beispiel eine Heckstütze oder eine feste Reihenfolge zwischen vorne und hinten. Halte dich an eure Vorgabe.</p>
           <p>Hauptdeck und Unterdeck laden oft zwei Teams gleichzeitig. Der Knopf <b>Beladung abspielen</b> zeigt dir die Reihenfolge als Film.</p>
         </div>
       </details>
 
       <details>
-        <summary>Gefahrgut <span class="tag" style="--c:#E23B3B;--ci:#fff">DGR</span></summary>
+        <summary>Gefahrgut <span class="tag" style="--c:#D93232;--ci:#fff">DGR</span></summary>
         <div class="body">
           <p>Gefahrgut sind Stoffe, die beim Transport gefährlich werden können. In der Luftfracht gilt die IATA DGR. Es gibt 9 Klassen.</p>
           <ul class="classes">
@@ -567,7 +572,7 @@ tbody tr.sel td{background:var(--info-bg)}
           <h4>NOTOC</h4>
           <p>Der Kapitän bekommt die NOTOC (Notification to Captain). Darauf stehen Position, UN Nummer, Klasse, Menge und ob CAO. Der Kapitän unterschreibt. Eine Kopie bleibt am Boden.</p>
           <h4>Bei Leck oder Schaden</h4>
-          <p>Weg gehen, Abstand halten, nichts anfassen. Sofort Vorgesetzten informieren und den Notfallplan der Station befolgen.</p>
+          <p>Weggehen, Abstand halten, nichts anfassen. Sofort Vorgesetzten informieren und den Notfallplan der Station befolgen.</p>
         </div>
       </details>
 
@@ -591,7 +596,7 @@ tbody tr.sel td{background:var(--info-bg)}
           <ul>
             <li><b>PER Verderblich.</b> Kühlkette halten, nicht in der Sonne stehen lassen, schnell laden. Dazu gehören PEF Blumen, PEM Fleisch, PES Fisch und PIL Medikamente.</li>
             <li><b>AVI Lebende Tiere.</b> Lüftung und Temperatur mit der Crew klären. Nicht neben Trockeneis, 6.1, 6.2 oder 7.</li>
-            <li><b>MAL Post.</b> Papiere CN 38. Nie offen herum stehen lassen.</li>
+            <li><b>MAL Post.</b> Papiere CN 38. Nie offen herumstehen lassen.</li>
             <li><b>VAL Wertfracht.</b> Übergabe nur mit Unterschrift, oft mit Begleitung.</li>
             <li><b>HEA Schwer.</b> Einzelstücke über 150 kg. Bodenlast prüfen, eventuell Holz zum Verteilen unterlegen.</li>
             <li><b>HUM Sterbliche Überreste.</b> Mit Würde behandeln, nicht neben Lebensmitteln und Tieren.</li>
@@ -664,10 +669,10 @@ tbody tr.sel td{background:var(--info-bg)}
             <li>Warnweste, Sicherheitsschuhe und Gehörschutz tragen.</li>
             <li>Erst ans Flugzeug, wenn die Triebwerke aus sind und das rote Blinklicht (Anti Collision) aus ist.</li>
             <li>Finger weg von Rollen und Antrieben (PDU), wenn sie laufen. Nie unter eine ULD greifen, die sich bewegt.</li>
-            <li>Kontur prüfen, bevor die ULD rein geht. Zu hoch oder zu breit beschädigt Tür und Rumpf.</li>
+            <li>Kontur prüfen, bevor die ULD reingeht. Zu hoch oder zu breit beschädigt Tür und Rumpf.</li>
             <li>Nach dem Stellen alle Riegel hoch und prüfen.</li>
             <li>Gewicht pro Position nicht überschreiten. Schwere Einzelstücke brauchen manchmal Holz zum Verteilen.</li>
-            <li>Nicht unter eine Tür stellen, die gerade auf oder zu geht.</li>
+            <li>Nicht unter eine Tür stellen, die sich gerade bewegt.</li>
             <li>Ladefahrzeuge langsam und mit Einweiser an die Tür fahren.</li>
             <li>Heckstütze oder Ladefolge nach Vorgabe, damit das Heck nicht kippt.</li>
           </ul>
@@ -744,7 +749,7 @@ window.A300F = window.A300F || {};
   A.SRC = {
     airbus:{name:'Airbus, A300-600 Seite', url:'https://www.airbus.com/en/who-we-are/our-history/commercial-aircraft-history/previous-generation-aircraft/a300-600'},
     airbusF:{name:'Airbus, A300-600F Seite', url:'https://airbus.com/en/who-we-are/company-history/commercial-aircraft-history/previous-generation-aircraft/a300-600/a300-600f'},
-    ac:{name:'Airbus Airplane Characteristics A300F4-600, Dez. 2009 (aus dieser Umgebung nicht abrufbar)', url:'https://aircraft.airbus.com/sites/g/files/jlcbta126/files/2023-02/Airbus-Commercial-Aircraft-AC-A300F4-600-Dec-2009.pdf'},
+    ac:{name:'Airbus Airplane Characteristics A300F4-600, Dez. 2009 (nicht selbst geöffnet)', url:'https://aircraft.airbus.com/sites/g/files/jlcbta126/files/2023-02/Airbus-Commercial-Aircraft-AC-A300F4-600-Dec-2009.pdf'},
     ahk:{name:'air Hongkong Datenblatt A300-600F (dein Bild 4)'},
     img1:{name:'Ladeplan A300-600F mit Positionen 1 bis 32 (dein Bild 1)'},
     img3:{name:'Ladeplan mit 1 bis 13 und P1 bis P7 (dein Bild 3)'},
@@ -780,15 +785,15 @@ window.A300F = window.A300F || {};
     },
     mtow:{v:170500, u:'kg', st:'ok', src:['ahk','gcc']},
     mlw:{v:140000, u:'kg', st:'doc', src:['ahk']},
-    mzfw:{v:130000, u:'kg', st:'ok', src:['airbusF'], note:'Airbus: 286,6 × 1000 lb.'},
+    mzfw:{v:130000, u:'kg', st:'ok', src:['airbusF'], note:'Airbus nennt 286,6 × 1000 lb.'},
     oew:{v:78335, u:'kg', st:'train', src:['gcc'], note:'Das Leergewicht (OEW) ist für jedes Flugzeug anders. Echter Wert steht im Weight and Balance Handbuch.'},
     payload:{v:53000, u:'kg', st:'doc', src:['ahk'], note:'Brutto Nutzlast laut air Hongkong. Rechnerisch begrenzt MZFW minus OEW die Nutzlast.'},
     volMain:{v:306.7, u:'m³', st:'doc', src:['ahk']},
     volFwd:{v:53.69, u:'m³', st:'doc', src:['ahk']},
     volAft:{v:44.74, u:'m³', st:'doc', src:['ahk']},
     volBulk:{v:11.27, u:'m³', st:'conflict', src:['ahk','img1'], note:'Dein Bild 1 nennt 17 m³ für Y und Z.'},
-    mdConfig:{st:'ok', src:['airbusF'], note:'Airbus: bis zu 21 Paletten 88 × 125 in nebeneinander oder 15 Paletten 96 × 125 in in einer Reihe, jeweils bis 96 in hoch.'},
-    ldConfig:{st:'conflict', src:['airbusF','wiki','ahk'], note:'Airbus: 7 Paletten oder 23 LD3. Wikipedia und dein Bild 4 zeigen 22 LD3. Wo die 23. LD3 steht, ist nicht belegt. Darum zeigt das Modell 22.'},
+    mdConfig:{st:'ok', src:['airbusF'], note:'Airbus nennt bis zu 21 Paletten 88 × 125 in nebeneinander oder 15 Paletten 96 × 125 in in einer Reihe, jeweils bis 96 in hoch.'},
+    ldConfig:{st:'conflict', src:['airbusF','wiki','ahk'], note:'Airbus nennt 7 Paletten oder 23 LD3. Wikipedia und dein Bild 4 zeigen 22 LD3. Wo die 23. LD3 steht, ist nicht belegt. Darum zeigt das Modell 22.'},
     cg:{st:'unver', note:'Stationsarme, MAC und Schwerpunktgrenzen liegen nicht verifiziert vor. Jede Schwerpunktrechnung ist ein Trainingsbeispiel ohne Freigabe.'}
   };
 
@@ -1019,6 +1024,14 @@ window.A300F = window.A300F || {};
   const f1 = n => (Math.round(n * 10) / 10).toLocaleString('de-DE');
   const kg = n => Math.round(n).toLocaleString('de-DE');
 
+  /* Gefahrgut Klassen, die getrennt werden müssen (IATA DGR Tabelle 9.3.A) */
+  const SEG_PAIRS = [['3','5.1'],['4.2','5.1'],['4.3','8']], SEG_WITH_1 = ['2','3','4.2','4.3','5.1','5.2','8'], stamm = c => c.indexOf('2.') === 0 ? '2' : c;
+  R.segConflict = function (a, b) {
+    if (a === '1' && b !== '1' && SEG_WITH_1.includes(stamm(b))) return true;
+    if (b === '1' && a !== '1' && SEG_WITH_1.includes(stamm(a))) return true;
+    return SEG_PAIRS.some(([x, y]) => (a === x && b === y) || (a === y && b === x));
+  };
+
   /* Erlaubter Bereich quer [min, max] in einer Höhe h für ein konvexes Polygon */
   R.spanAt = function (poly, h) {
     let lo = Infinity, hi = -Infinity;
@@ -1137,7 +1150,7 @@ window.A300F = window.A300F || {};
     const U = A.ULD[build.uld], C = A.CONTOURS[build.contour];
     const res = {piece:{}, list:[], totals:{}};
     if (!U || !C) return res;
-    const add = (id, lvl, txt, rule) => { const m = {id, lvl, txt, rule}; res.list.push(m); if (id != null) (res.piece[id] = res.piece[id] || []).push(m); };
+    const add = (id, lvl, txt, rule, art) => { const m = {id, lvl, txt, rule, art}; res.list.push(m); if (id != null) (res.piece[id] = res.piece[id] || []).push(m); };
     const pcs = build.pieces;
     let cargo = 0, vol = 0, mx = 0, mz = 0, top = 0;
     let unKg = 0, unN = 0;
@@ -1145,14 +1158,14 @@ window.A300F = window.A300F || {};
       const f = R.footprint(p), tag = '#' + p.id;
       if (p.unplaced){ unKg += p.kg; unN++; add(p.id, 'bad', `${tag} passt nicht mehr in die Kontur und ist nicht geladen. Kleiner packen, drehen, kippen oder eine andere ULD nehmen.`, 'ok'); continue; }
       cargo += p.kg; vol += p.l * p.w * p.h / 1e6; mx += p.kg * (p.x + f.L / 2); mz += p.kg * (p.z + f.W / 2); top = Math.max(top, p.y + p.h);
-      if (p.x < -0.05) add(p.id, 'bad', `${tag} steht ${f1(-p.x)} cm vorne über die Kante.`, 'ok');
-      if (p.x + f.L > C.len + 0.05) add(p.id, 'bad', `${tag} steht ${f1(p.x + f.L - C.len)} cm hinten über die Kante (Länge erlaubt ${f1(C.len)} cm).`, 'ok');
-      if (p.z < -0.05) add(p.id, 'bad', `${tag} steht ${f1(-p.z)} cm seitlich über die Kante.`, 'ok');
-      if (p.z + f.W > C.wid + 0.05) add(p.id, 'bad', `${tag} steht ${f1(p.z + f.W - C.wid)} cm seitlich über die Kante (Breite erlaubt ${f1(C.wid)} cm).`, 'ok');
-      if (p.y + p.h > C.hMax + 0.05) add(p.id, 'bad', `${tag} ist ${f1(p.y + p.h - C.hMax)} cm zu hoch. Oberkante ${f1(p.y + p.h)} cm, erlaubt ${f1(C.hMax)} cm.`, C.st.h);
+      if (p.x < -0.05) add(p.id, 'bad', `${tag} steht ${f1(-p.x)} cm vorne über die Kante.`, 'ok', 'kontur');
+      if (p.x + f.L > C.len + 0.05) add(p.id, 'bad', `${tag} steht ${f1(p.x + f.L - C.len)} cm hinten über die Kante (Länge erlaubt ${f1(C.len)} cm).`, 'ok', 'kontur');
+      if (p.z < -0.05) add(p.id, 'bad', `${tag} steht ${f1(-p.z)} cm seitlich über die Kante.`, 'ok', 'kontur');
+      if (p.z + f.W > C.wid + 0.05) add(p.id, 'bad', `${tag} steht ${f1(p.z + f.W - C.wid)} cm seitlich über die Kante (Breite erlaubt ${f1(C.wid)} cm).`, 'ok', 'kontur');
+      if (p.y + p.h > C.hMax + 0.05) add(p.id, 'bad', `${tag} ist ${f1(p.y + p.h - C.hMax)} cm zu hoch. Oberkante ${f1(p.y + p.h)} cm, erlaubt ${f1(C.hMax)} cm.`, C.st.h, 'kontur');
       else {
         const w = R.contourFit(C.poly, Math.max(0, p.z), Math.min(C.wid, p.z + f.W), p.y, p.y + p.h);
-        if (w && w.side !== 'oben') add(p.id, 'bad', `${tag} ragt ${f1(w.over)} cm ${w.side} über die Konturschräge (in ${f1(w.h)} cm Höhe).`, C.st.shape);
+        if (w && w.side !== 'oben') add(p.id, 'bad', `${tag} ragt ${f1(w.over)} cm ${w.side} über die Konturschräge (in ${f1(w.h)} cm Höhe).`, C.st.shape, 'kontur');
       }
       const sup = R.support(p, pcs);
       if (p.y > 0.5 && sup.ratio < A.TRAIN.support.v) add(p.id, 'warn', `${tag} liegt nur zu ${Math.round(sup.ratio * 100)} % auf. Kippgefahr.`, 'train');
@@ -1162,6 +1175,9 @@ window.A300F = window.A300F || {};
       if (p.cat === 'dgr' && !p.dg) add(p.id, 'info', `${tag} ist Gefahrgut ohne Klasse.`, 'ok');
       if (p.awb) { const a = A.awbCheck(p.awb); if (!a.ok) add(p.id, 'info', `${tag} ${a.msg}.`, 'ok'); }
     }
+    // Gefahrgut, das nicht zusammen auf eine ULD darf
+    const kl = [...new Set(pcs.filter(p => !p.unplaced && p.cat === 'dgr' && p.dg).map(p => p.dg))];
+    for (let i = 0; i < kl.length; i++) for (let j = i + 1; j < kl.length; j++) if (R.segConflict(kl[i], kl[j])) add(null, 'bad', `Klasse ${kl[i]} und Klasse ${kl[j]} liegen auf derselben ULD. Diese Klassen müssen getrennt werden (IATA DGR Tabelle 9.3.A).`, 'ok');
     // Überlappung bei gleicher Höhe (nach Handverschiebung)
     for (let i = 0; i < pcs.length; i++) for (let j = i + 1; j < pcs.length; j++) {
       const a = pcs[i], b = pcs[j]; if (a.unplaced || b.unplaced) continue; const fa = R.footprint(a), fb = R.footprint(b);
@@ -1599,15 +1615,17 @@ window.A300F = window.A300F || {};
     const sun = L.sun = new THREE.DirectionalLight(0xffffff, 2); sun.castShadow = true; sun.shadow.bias = -0.00035; sun.shadow.normalBias = 0.035; scene.add(sun, sun.target);
     const fill = L.fill = new THREE.DirectionalLight(0xe6edf6, 0.22); fill.position.set(30, 14, -40); scene.add(fill);
     scene.fog = new THREE.Fog(0xc9dbea, 170, 520);
-    const pm = new THREE.PMREMGenerator(renderer), envs = {}, envScene = new THREE.Scene(), envSky = skyMesh(false); envScene.add(envSky);
+    let pm = new THREE.PMREMGenerator(renderer), envs = {}; const envScene = new THREE.Scene(), envSky = skyMesh(false); envScene.add(envSky);
     const envFor = name => { if (envs[name]) return envs[name]; const M = MOODS[name]; fillSky(envSky, M); const tm = renderer.toneMapping; const rt = pm.fromScene(envScene, 0.03, 0.1, 1000); renderer.toneMapping = tm; return envs[name] = rt.texture; };
 
     L.setMood = function (name) {
       const M = MOODS[name] || MOODS.tag; L.mood = name; L.M = M; fillSky(sky, M); sky.material.uniforms.disc.value = name === 'tag' || name === 'abend' ? 1 : 0; sky.material.uniforms.stars.value = name === 'nacht' ? 0.9 : 0;
-      sun.color.set(M.sunC); sun.intensity = M.sunI; L.dir = new THREE.Vector3(...M.dir).normalize(); fogColor(scene.fog.color, M); scene.fog.near = M.fog[0]; scene.fog.far = M.fog[1];
+      sun.color.set(M.sunC); sun.intensity = M.sunI; L.dir = new THREE.Vector3(...M.dir).normalize(); if (scene.fog) { fogColor(scene.fog.color, M); scene.fog.near = M.fog[0]; scene.fog.far = M.fog[1]; }
       scene.environment = envFor(M.envOf || name); renderer.toneMappingExposure = M.exp; fill.intensity = name === 'nacht' ? 0.12 : name === 'regen' ? 0 : 0.22; L.night = name === 'nacht' ? 1 : name === 'abend' ? 0.35 : 0; L.wet = name === 'regen' ? 1 : 0;
       L.onMood.forEach(f => f(L)); L.dirty = true;
     };
+    // Nach einem verlorenen Grafikspeicher sind die Umgebungsbilder leer
+    L.neu = function () { envs = {}; pm = new THREE.PMREMGenerator(renderer); L.setMood(L.mood); };
     L.setQuality = function (q) {
       if (q === L.quality) return; L.quality = q; const hi = q === 'hoch', n = hi ? 2048 : 1024;
       renderer.setPixelRatio(Math.min(root.devicePixelRatio || 1, hi ? 2 : 1.5));
@@ -1804,10 +1822,10 @@ window.A300F = window.A300F || {};
     [[-66, 66], [-70, -48], [70, 96], [66, -96]].forEach(([x, z]) => mast(b, lamp, x, z));
   }
   /* ---------- Verkehr auf der Straße hinter der Halle ---------- */
-  // Ort kommt allein aus der Zeit. Die Enden der Straße liegen hinter Gebäuden
+  // Ort kommt allein aus der Zeit. Die Enden der Straße liegen hinter Gebäuden. Auf einer Spur fahren alle gleich schnell
   function verkehr(rt) {
     const M = A.modelle; if (!M) return () => {}; const Z0 = -146, Z1 = 156, L = Z1 - Z0;
-    const wagen = [['lkw', -77.4, 1, 8.2, 40], ['transporter', -73.4, -1, 9.6, 150], ['lkw', -73.4, -1, 8.2, 330], ['transporter', -77.4, 1, 9.6, 260]].map(q => {
+    const wagen = [['lkw', -77.4, 1, 8.4, 40], ['transporter', -73.4, -1, 9.2, 150], ['lkw', -73.4, -1, 9.2, 330], ['transporter', -77.4, 1, 8.4, 260]].map(q => {
       const g = new THREE.Group(), b = new kit.Batch(), m = M.mass(q[0]); M.setze(b, q[0], 0, 0, 0); [-1, 1].forEach(s => { b.box(0.05, 0.16, 0.26, m[0] - 0.02, 0.92, s * (m[2] - 0.42), 0xfff4dc, {m:'lamp', glow:0.8, b:0}); b.box(0.05, 0.14, 0.2, -m[0] + 0.04, 0.95, s * (m[2] - 0.3), 0xe0202a, {m:'lamp', glow:0.45, b:0}); });
       const w = kit.wheels(M.raeder(q[0])); g.add(b.build(), w.mesh); g.visible = false; g.rotation.y = q[2] > 0 ? -Math.PI / 2 : Math.PI / 2; g.position.x = q[1]; rt.add(g); return {g, w, q}; });
     return t => wagen.forEach(({g, w, q}) => { const s = (t * q[3] + q[4]) % (L + 120), an = s < L; if (g.visible !== an) g.visible = an; if (!an) return; g.position.z = q[2] > 0 ? Z0 + s : Z1 - s; w.set(s, 0); });
@@ -4928,7 +4946,7 @@ float seil(float d, float w, float px) { return clamp((w - d) / px + 0.5, 0.0, 1
         if (!it.bulk) {
           q = seg(it, 'build', t, einzeln ? 10 : 8, null, (kk, o) => { o.x = st; o.y = y0; o.z = site.z; o.ry = 0; o.bau = kk; o.sich = 0; }); q = seg(it, 'net', q.t1, it.con ? 2.2 : 3.4, null, (kk, o) => { o.x = st; o.y = y0; o.z = site.z; o.ry = 0; o.sich = kk; });
           q = seg(it, 'gauge', q.t1, (wa - st) / 2.2 + 1.2, null, (kk, o) => { o.x = lerp(st, wa, M.fahr(kk, 0.2)); o.y = y0; o.z = site.z; o.ry = 0; }); it.lehre = [q.t0, q.t1];
-          const a = q.t1, dw = 1.7, dt = it.quer ? 0 : 1.6, dr = 2.4, ro = Math.max(a + dw + dt, dA + 0.3), ges = ro + dr - a; q = seg(it, 'weigh', a, ges, null, (kk, o) => { const u = kk * ges, e = W((u - (ro - a)) / dr); o.x = lerp(wa, SU, e); o.y = BODEN + lerp(site.hoch, hub, e); o.z = site.z; o.ry = it.quer ? 0 : H * W((u - dw) / 1.6); }); it.waage = [a, a + dw]; it.rollDock = [ro, ro + dr]; it.auf0 = q.t1;
+          const a = q.t1, dw = 1.7, dt = it.quer ? 0 : 1.6, dr = 2.4, ro = Math.max(a + dw + dt, dA + 0.3), ges = ro + dr - a; q = seg(it, 'weigh', a, ges, null, (kk, o) => { const u = kk * ges, e = W((u - (ro - a)) / dr); o.x = lerp(wa, SU, e); o.y = BODEN + lerp(site.hoch, hub, e); o.z = site.z; o.ry = it.quer ? 0 : H * W((u - dw) / 1.6); }); it.waage = [a, a + dw]; it.rollDock = [ro, ro + dr]; it.auf0 = it.wiegEnde = q.t1;
         } else { q = seg(it, 'weigh', Math.max(t, dA), 2.6, null, (kk, o) => { o.x = SU; o.z = site.z; o.y = BODEN; o.ry = H; o.stk = 0; }); it.waage = [q.t0, q.t0 + 1.6]; it.auf0 = q.t0; if (i) { const zz = shut.zug; shut.zug = shut.zugB; shut.zugA = zz; } }
         let a = q.t1; const s1 = halt(shut, G, it), t1 = shut.fahre(a + 0.2, s1); if (it.bulk && shut.zugA) shut.zug = shut.zugA; q = seg(it, 'drive', a, t1 - a); q.zug = true; a = t1;
         if (it.bulk) { a = band(it, a + 0.2); it.gabe = a; } else { q = seg(it, 'dolly', a, Math.max(0.5, bereit[k] - a)); q.zug = true; a = laden(it, q.t1); }
@@ -4998,19 +5016,26 @@ float seil(float d, float w, float px) { return clamp((w - d) / px + 0.5, 0.0, 1
       if (bulkIt && bulkIt.band && u > bulkIt.band.t0 - 1.5 && u < bulkIt.band.t1 + 1) R.bandLeute(P, bulkIt, u, S, raus, kette); else if (kette && bulkIt && L.bulkOut) { L.bulkOut.x = P.bulkPlatz.ninaK[0]; L.bulkOut.z = P.bulkPlatz.ninaK[1]; }
       if (kette) halle(u, S, sg, it, o);
     }
+    // Station, an der die Palettenbauer gerade stehen. Lose Fracht hat keine Station, dann bleiben sie an der letzten
+    const stOrt = i => { while (i >= 0 && items[i].bulk) i--; return i < 0 ? site.stationen[2] : items[i].st; };
     function halle(u, S, sg, it, o) {
-      const L = S.leute, erst = items[0], zP = site.z - 2.55, zW = site.z + 2.35, a = L.bld1, b = L.bld2, c = L.chk; S.halle.roll = 0; S.halle.lehre = 'aus'; S.halle.waage = null;
-      const inH = sg && ['build', 'net'].includes(sg.k), jetzt = it || erst, sx = jetzt.st == null ? site.stationen[2] : jetzt.st, nx = it ? items[it.i + 1] : null, ort = nx && !nx.bulk ? nx.st : sx;
+      const L = S.leute, zP = site.z - 2.55, zW = site.z + 2.35, a = L.bld1, b = L.bld2, c = L.chk; S.halle.roll = 0; S.halle.lehre = 'aus'; S.halle.waage = null;
+      const inH = sg && ['build', 'net'].includes(sg.k), sx = stOrt(it ? it.i : 0), nx = it ? items[it.i + 1] : null, ort = nx && !nx.bulk ? nx.st : sx, g = it && it.lehre;
       // Zur nächsten Station gehen, sobald die ULD von der Station rollt
-      const los = it && it.lehre ? it.lehre[0] + 1.2 : 0, kW = it && !inH && !it.bulk ? W((u - los) / Math.max(4, Math.abs(ort - sx) / 1.3)) : 0, X0 = lerp(sx, ort, kW), d = Math.abs(ort - sx), geht = kW > 0 && kW < 1 && d > 0.1, ri = ort > sx ? 0 : PI;
-      setz(a, X0 - 1.15, BODEN, zP, geht ? ri : -H, 'warten'); setz(b, X0 + 0.9, BODEN, zW, geht ? ri : H, 'warten'); if (geht) { a.gehen = b.gehen = Math.min(1, 6 * Math.min(kW, 1 - kW)); a.weg = b.weg = Math.abs(X0 - sx); a.tempo = b.tempo = 1.3; }
+      const los = g ? g[0] + 1.2 : it ? it.t0 : 0, kW = it && !inH ? W((u - los) / Math.max(4, Math.abs(ort - sx) / 1.3)) : 0, X0 = lerp(sx, ort, kW), d = Math.abs(ort - sx), geht = kW > 0 && kW < 1 && d > 0.1, ri = ort > sx ? 0 : PI, gl = geht ? Math.min(1, 6 * Math.min(kW, 1 - kW)) : 0;
+      setz(a, X0 - 1.15, BODEN, zP, M.lerpA(-H, ri, gl), 'warten'); setz(b, X0 + 0.9, BODEN, zW, M.lerpA(H, ri, gl), 'warten'); if (geht) { a.gehen = b.gehen = gl; a.weg = b.weg = Math.abs(X0 - sx); a.tempo = b.tempo = 1.3; }
+      if (g && u >= g[0] && u < g[0] + 0.4) { a.act2 = b.act2 = it.con ? 'riegel' : 'gurt'; a.k2 = b.k2 = 1; a.mix = b.mix = 1 - W((u - g[0]) / 0.4); }
+      // Jana geht mit der ULD von der Konturlehre zur Waage und danach zurück an ihr Pult
+      { const x0 = site.waage - 1.2, x1 = site.lehre + 1.3, x2 = site.waage - 0.6; let von = x0, zu = x0, w = 1, akt = 'klemmbrett', kk = 0; const da = g && u >= g[0], dran = da && u < it.wiegEnde;
+        if (da) { if (u < g[1]) { zu = x1; w = W((u - g[0]) / 2.4); akt = 'pruefen'; kk = (u - g[0]) / (g[1] - g[0]); } else if (dran) { von = x1; zu = x2; w = W((u - g[1]) / 2.2); kk = (u - g[1]) / (it.wiegEnde - g[1]); } else { von = x2; w = W((u - it.wiegEnde) / 1.2); } }
+        setz(c, lerp(von, zu, w), BODEN, site.z + 2.75, H, akt); c.k = clamp(kk, 0, 1); if (w < 1 && zu !== von) { const q = Math.min(1, 6 * Math.min(w, 1 - w)); c.h = M.lerpA(H, zu > von ? 0 : PI, q); c.gehen = q; c.weg = Math.abs(c.x - von); c.tempo = 1.6; } else if (dran && o) c.blick = zuPerson(c, o.x, o.y + 1.2, o.z); }
       if (!sg) return;
-      if (sg.k === 'build') { const p = (u - sg.t0) / 1.6, f = p - Math.floor(p); a.z = zP + 0.1; a.h = f < 0.45 ? H : f < 0.6 ? M.lerpA(H, -H, W((f - 0.45) / 0.15)) : f < 0.88 ? -H : M.lerpA(-H, H, W((f - 0.88) / 0.12)); if (f < 0.45) { a.act = 'heben'; a.k = f / 0.45; } else { a.act = f < 0.6 ? 'tragen' : 'ablegen'; a.k = clamp((f - 0.6) / 0.28, 0, 1); if (f >= 0.6 && f < 0.7) { a.act2 = 'tragen'; a.mix = 1 - (f - 0.6) / 0.1; } if (f > 0.88) { a.act2 = 'heben'; a.k2 = 0; a.mix = W((f - 0.88) / 0.12); } } b.act = 'pruefen'; b.k = (p * 0.5) % 1; }
-      else if (sg.k === 'net') { const kk = (u - sg.t0) / sg.d; a.act = b.act = it.con ? 'riegel' : kk < 0.6 ? 'netz' : 'gurt'; a.k = b.k = it.con ? kk : clamp(kk / 0.6, 0, 1); a.h = -H; a.x = X0 - 0.7; b.x = X0 + 0.6; a.z = zP + 0.35; b.z = zW - 0.3; if (kk > 0.6 && !it.con) { a.act2 = b.act2 = 'netz'; a.mix = b.mix = 1 - clamp((kk - 0.6) / 0.15, 0, 1); a.k2 = b.k2 = 1; } }
-      if (it.lehre && u >= it.lehre[0] && u < it.lehre[1] + 0.8) { const xx = o.x; if (xx > site.lehre - 1.9 && xx < site.lehre + 1.9) S.halle.lehre = it.passt === false ? 'rot' : 'ok'; S.halle.roll = xx - sx; }
+      if (sg.k === 'build') { const v = u - sg.t0, p = v / 1.6, f = p - Math.floor(p); a.z = zP + 0.1 * W(v / 0.4); a.h = f < 0.45 ? H : f < 0.6 ? M.lerpA(H, -H, W((f - 0.45) / 0.15)) : f < 0.88 ? -H : M.lerpA(-H, H, W((f - 0.88) / 0.12)); if (v < 0.4) a.h = M.lerpA(-H, a.h, W(v / 0.4)); if (f < 0.45) { a.act = 'heben'; a.k = f / 0.45; } else { a.act = f < 0.6 ? 'tragen' : 'ablegen'; a.k = clamp((f - 0.6) / 0.28, 0, 1); if (f >= 0.6 && f < 0.7) { a.act2 = 'tragen'; a.mix = 1 - (f - 0.6) / 0.1; } if (f > 0.88) { a.act2 = 'heben'; a.k2 = 0; a.mix = W((f - 0.88) / 0.12); } } b.act = 'pruefen'; b.k = (p * 0.5) % 1; }
+      else if (sg.k === 'net') { const v = u - sg.t0, kk = v / sg.d, n = W(Math.min(v, sg.d - v) / 0.45); a.act = b.act = it.con ? 'riegel' : kk < 0.6 ? 'netz' : 'gurt'; a.k = b.k = it.con ? kk : clamp(kk / 0.6, 0, 1);
+        a.h = M.lerpA(H, -H, W(v / 0.4)); a.x = X0 + lerp(-1.15, -0.7, n); b.x = X0 + lerp(0.9, 0.6, n); a.z = zP + lerp(kk < 0.5 ? 0.1 : 0, 0.35, n); b.z = zW - 0.3 * n; a.gehen = b.gehen = 2.4 * n * (1 - n); a.weg = b.weg = 0.5 * n; a.tempo = b.tempo = 1;
+        if (v < 0.4) { a.act2 = 'heben'; b.act2 = 'pruefen'; a.k2 = 0; b.k2 = 0.5; a.mix = b.mix = 1 - W(v / 0.4); } else if (kk > 0.6 && !it.con) { a.act2 = b.act2 = 'netz'; a.mix = b.mix = 1 - clamp((kk - 0.6) / 0.15, 0, 1); a.k2 = b.k2 = 1; } }
+      if (g && u >= g[0] && u < g[1] + 0.8) { const xx = o.x; if (xx > site.lehre - 1.9 && xx < site.lehre + 1.9) S.halle.lehre = it.passt === false ? 'rot' : 'ok'; S.halle.roll = xx - sx; }
       if (it.waage && u >= it.waage[0] && u < (it.rollDock ? it.rollDock[1] : it.waage[1] + 1)) S.halle.waage = Math.round((it.kg || 0) * W((u - it.waage[0]) / 1.4) / 5) * 5; if (it.rollDock && u > it.rollDock[0] && u < it.rollDock[1]) S.halle.roll = o.x - sx;
-      if (sg.k === 'gauge' || (sg.k === 'weigh' && !it.bulk)) { const v = u - sg.t0, x0 = site.waage - 1.2, x1 = site.lehre + 1.3, x2 = site.waage - 0.6, w = sg.k === 'gauge' ? W(v / 2.4) : W(v / 2.2), von = sg.k === 'gauge' ? x0 : x1, zu = sg.k === 'gauge' ? x1 : x2; setz(c, lerp(von, zu, w), BODEN, site.z + 2.75, H, sg.k === 'gauge' ? 'pruefen' : 'klemmbrett'); c.k = clamp(v / sg.d, 0, 1); if (w < 1) { c.h = zu > von ? 0 : PI; c.gehen = Math.min(1, 6 * Math.min(w, 1 - w)); c.weg = Math.abs(c.x - von); c.tempo = 1.6; } else c.blick = o ? zuPerson(c, o.x, o.y + 1.2, o.z) : null; }
-      else if (sg.k === 'build' || sg.k === 'net') { setz(c, site.waage - 1.2, BODEN, site.z + 2.75, H, 'klemmbrett'); }
     }
     return film;
   };
@@ -5198,7 +5223,7 @@ float seil(float d, float w, float px) { return clamp((w - d) / px + 0.5, 0.0, 1
     const L = e.build && e.build.pieces ? e.build.pieces.filter(q => !q.unplaced) : []; if (!L.length) return null;
     return L.map(q => { const f = A.rules.footprint(q), z = (q.z + f.W / 2 - F.m) / 100; return {x:(q.x + f.L / 2) / 100 - F.C.len / 200, y:(q.y + q.h / 2) / 100 + (F.con ? 0.05 : 0.03), z:F.rechts ? -z : z, w:f.L / 100, h:q.h / 100, d:f.W / 100, cat:q.cat || e.cat, id:q.id, pack:q.pack}; });
   }
-  const schluessel = (p, e) => JSON.stringify([p.id, p.prof, p.len, e.uld, e.cat, e.kg || 0, e.note || '', e.dg || 0, e.un || '', e.num || '', e.build && e.build.pieces ? [e.build.contour, e.build.pieces.map(q => [q.x, q.y, q.z, q.rot, q.l, q.w, q.h, q.cat, q.pack, q.unplaced ? 1 : 0])] : 0]);
+  const schluessel = (p, e) => JSON.stringify([p.id, p.prof, p.len, p.x0, p.y0, p.z0, e.uld, e.cat, e.kg || 0, e.note || '', e.dg || 0, e.un || '', e.num || '', e.build && e.build.pieces ? [e.build.contour, e.build.pieces.map(q => [q.x, q.y, q.z, q.rot, q.l, q.w, q.h, q.cat, q.pack, q.unplaced ? 1 : 0])] : 0]);
 
   function create(stage, host) {
     let renderer; try { renderer = new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'}); } catch (e) { return null; }
@@ -5244,12 +5269,12 @@ float seil(float d, float w, float px) { return clamp((w - d) / px + 0.5, 0.0, 1
       const m = new THREE.Points(g, new THREE.ShaderMaterial({transparent:true, depthWrite:false, uniforms:{uT:{value:0}, uQ:{value:new V3()}, uF:{value:900}, uC:{value:new THREE.Color(1, 1, 1)}}, vertexShader:'attribute vec2 aP; uniform float uT, uF; uniform vec3 uQ; varying float vA; void main(){ float l = fract(uT * 0.3 + aP.x); vec3 q = uQ + vec3(-0.9 * l * l, 0.05 + 1.5 * l, 0.5 * l * l) + vec3(sin(aP.y + l * 3.0), 0.0, cos(aP.y * 1.7 + l * 2.0)) * (0.03 + 0.16 * l); vA = 0.17 * smoothstep(0.0, 0.1, l) * (1.0 - l); vec4 v = modelViewMatrix * vec4(q, 1.0); gl_Position = projectionMatrix * v; gl_PointSize = uF * (0.12 + 0.62 * l) / max(0.5, -v.z); }', fragmentShader:'uniform vec3 uC; varying float vA; void main(){ gl_FragColor = vec4(uC, vA * smoothstep(0.5, 0.05, length(gl_PointCoord - 0.5))); }'}));
       m.frustumCulled = false; m.renderOrder = 6; m.visible = false; vf.add(m); return m; })();
     X.setMood = () => { const m = st.apron ? (st.mood || 'tag') : 'studio'; if (L.mood !== m) L.setMood(m); lachen.visible = st.apron && L.night > 0.2; lachen.material.opacity = L.night > 0.5 ? 0.3 : 0.12; regen.visible = st.apron && L.wet > 0; X.dirty = true; };
-    X.setQuality = q => { L.setQuality(q); dichte = null; X.resize(); };
+    X.setQuality = q => { L.setQuality(q); dichte = null; probe = null; satt = false; zeiten = []; X.resize(); };
 
     /* ---------- Flugzeug wechseln ---------- */
     X.setAircraft = () => {
       AC = host.AC(); if (plane) flug.remove(plane.root); plane = planes[AC.id] || (planes[AC.id] = A.plane3d.build(AC)); plane.root.position.y = AC.cy; flug.position.x = 0; flug.add(plane.root); P = plaene[AC.id] || (plaene[AC.id] = R.bau(AC)); ort.layout(AC); Object.keys(alt).forEach(k => delete alt[k]);
-      plane.root.updateMatrixWorld(true); plane.setMode(HULL[st.hull] || 'roentgen'); X.plane = plane; X.P = P; ziel = punkte[AC.id] || (punkte[AC.id] = messen()); ringG(); demo(); ph.t0 = uhr; X.dirty = true;
+      geisterWeg(); flug.updateMatrixWorld(true); plane.setMode(HULL[st.hull] || 'roentgen'); X.plane = plane; X.P = P; ziel = punkte[AC.id] || (punkte[AC.id] = messen()); ringG(); demo(); ph.t0 = uhr; X.dirty = true;
     };
     // Punkt unter dem Rumpf für das Stromkabel, Punkt unter dem Flügel für den Tankschlauch
     function messen() {
@@ -5272,7 +5297,7 @@ float seil(float d, float w, float px) { return clamp((w - d) / px + 0.5, 0.0, 1
         linien[d] = new THREE.LineSegments(gl, matL); felder[d] = new THREE.Mesh(gf, matF); linien[d].alpha0 = lc.filter((v, i) => i % 4 === 3); felder[d].alpha0 = fc.filter((v, i) => i % 4 === 3); [linien[d], felder[d]].forEach(m => { m.frustumCulled = false; m.renderOrder = 3; platzG[d].add(m); }); });
       // Riegel: vier je Position
       if (riegel) { flug.remove(riegel); riegel.geometry.dispose(); } const lg = POS.filter(p => p.id !== 'BULK'); riegel = new THREE.InstancedMesh(new THREE.BoxBufferGeometry(0.07, 0.07, 0.16), matR, Math.max(1, lg.length * 4)); riegel.frustumCulled = false; riegel.castShadow = false; lg.forEach((p, i) => { PL[p.id].r = i * 4; }); for (let i = 0; i < riegel.count; i++) riegel.setColorAt(i, FR[0]); flug.add(riegel); POS.forEach(p => { if (PL[p.id].r != null) setRiegel(PL[p.id], 0); });
-      schilderPlaetze(); ruesten(); auswahl(); X.dirty = true;
+      [fracht, geister].forEach(m => m.forEach((o, id) => { if (PL[id]) o.pl = PL[id]; })); schilderPlaetze(); ruesten(); auswahl(); X.dirty = true;
     };
     const matL = new THREE.LineBasicMaterial({vertexColors:true, transparent:true, depthWrite:false, toneMapped:false}), matF = new THREE.MeshBasicMaterial({vertexColors:true, transparent:true, depthWrite:false, toneMapped:false, side:THREE.DoubleSide}), matR = new THREE.MeshStandardMaterial({color:0xffffff, roughness:0.45, metalness:0.25}), FR = [new THREE.Color(0x59646e), new THREE.Color(0x2fe07c)], _M = new THREE.Matrix4(), _Q = new THREE.Quaternion(), _P = new V3(), _E = new V3(1, 1, 1), _C = new THREE.Color();
     function setRiegel(q, k) { if (q.r == null || q.rk === k) return; q.rk = k; const p = q.p, y = p.y0 + 0.012 + 0.045 * k; let i = q.r; [p.x0 + 0.02, p.x0 + p.len - 0.02].forEach(x => [q.z0 + 0.22, q.z1 - 0.22].forEach(z => { riegel.setMatrixAt(i, _M.compose(_P.set(x, y, z), _Q, _E)); riegel.setColorAt(i, _C.copy(FR[0]).lerp(FR[1], k)); i++; })); riegel.instanceMatrix.needsUpdate = true; riegel.instanceColor.needsUpdate = true; }
@@ -5298,9 +5323,10 @@ float seil(float d, float w, float px) { return clamp((w - d) / px + 0.5, 0.0, 1
     }
     function weg(map, id) { const o = map.get(id); if (!o) return; ladung.remove(o.root); L.blobs.clear(b => b === o.blob); if (o.C) o.C.dispose(); map.delete(id); }
     function setzeFracht(map, id, e, farbe) { const p = PL[id].p, k = schluessel(p, e), o = baue(p, e, farbe); weg(map, id); if (!o) return null; o.key = k; o.id = id; o.pl = PL[id]; o.e = e; o.farbe = farbe; o.blob = L.blobs.add(o.root, p.id === 'BULK' ? 0.01 : o.F.len + 0.05, p.id === 'BULK' ? 0.01 : o.pl.z1 - o.pl.z0 + 0.05); ladung.add(o.root); map.set(id, o); return o; }
+    function geisterWeg() { [...geister.keys()].forEach(id => weg(geister, id)); }
     const _t0 = () => (root.performance || Date).now();
     function schlange(ms) { const a = _t0(); while (wartet.length && (ms == null || _t0() - a < ms)) { const id = wartet.shift(), e = PL[id] && host.entry(id); if (e) setzeFracht(fracht, id, e, host.farbe(PL[id].p)); } if (wartet.length) X.dirty = true; }
-    X.fertig = () => schlange(); X.fracht = fracht;
+    X.fertig = () => schlange(); X.fracht = fracht; X.schluessel = schluessel;
     const stell = (o, x, y, z, ry) => { const r = o.root; r.position.set(x, y, z); r.rotation.y = ry || 0; };
     function amPlatz(o) { const t = o.pl.t; if (o.B) { if (!o.heim) { o.B.heimwaerts(); o.heim = true; } stell(o, o.raum.x, o.raum.y, o.raum.z, 0); } else { stell(o, t.x, t.y, t.z, 0); if (o.bk !== 1) { o.C.setBuild(1); o.bk = 1; } if (o.sk !== 1) { o.C.setSecure(1); o.sk = 1; } } o.gleich = true; }
     const naheTuer = q => { const t = q.t, x = t.tuer === 'main' ? P.xM : t.tuer === 'lfwd' ? P.xF : t.tuer === 'laft' ? P.xA : P.xB; return Math.abs(t.x - x) < (t.main ? 5.2 : 3.6); };
@@ -5308,8 +5334,8 @@ float seil(float d, float w, float px) { return clamp((w - d) / px + 0.5, 0.0, 1
       const lack = hull === 'lack', im = film ? film.idx : null, Z = film && film.geist ? geister : fracht;
       fracht.forEach((o, id) => { if (film && (film.geist || im[id] != null)) return; o.root.visible = (o.pl.d ? st.showLower : st.showMain) && (!lack || naheTuer(o.pl)); if (o.root.visible) amPlatz(o); setFrei(o.pl, false); setRiegel(o.pl, 1); });
       if (film && film.geist) fracht.forEach(o => { o.root.visible = false; }); geister.forEach(o => { if (!film || !film.geist) o.root.visible = false; });
-      if (film) film.items.forEach((it, i) => { const o = Z.get(it.id), s = S.uld[i], q = PL[it.id]; if (!o || !s || !q) return; o.root.visible = s.vis;
-        if (o.B) { const l = s.lage; o.heim = false; stell(o, 0, 0, 0, 0); let zu = 0; if (l) for (let n = 0; n < o.B.n; n++) { const a = l[n]; o.B.set(n, a.x, a.y, a.z, a.ry, a.rz); if (a.phase === 4 || (film.f.mode === 'unload' && s.stk > 1e5)) zu++; } setFrei(q, !s.vis || zu < o.B.n); return; }
+      if (film) film.items.forEach((it, i) => { const o = Z.get(it.id), s = S.uld[i], q = PL[it.id]; if (!o || !s || !q) return; o.root.visible = s.vis && ((q.d ? st.showLower : st.showMain) || Math.abs(s.z) > AC.R);
+        if (o.B) { const l = s.lage; o.heim = false; stell(o, 0, 0, 0, 0); let zu = 0; if (l) for (let n = 0, nn = Math.min(o.B.n, l.length); n < nn; n++) { const a = l[n]; o.B.set(n, a.x, a.y, a.z, a.ry, a.rz); if (a.phase === 4 || (film.f.mode === 'unload' && s.stk > 1e5)) zu++; } setFrei(q, !s.vis || zu < o.B.n); return; }
         o.gleich = false; stell(o, s.x, s.y, s.z, s.ry); if (o.bk !== s.bau) { o.C.setBuild(s.bau); o.bk = s.bau; } if (o.sk !== s.sich) { o.C.setSecure(s.sich); o.sk = s.sich; }
         const da = s.vis && Math.abs(s.x - it.x) + Math.abs(s.y - it.y) + Math.abs(s.z - it.z) < 0.04, lo = it.segs[it.segs.length - 1], l1 = film.f.mode === 'unload' ? it.segs[0] : lo; setFrei(q, !da); const e = clamp((filmU - l1.t0) / l1.d * 1.5 - 0.25, 0, 1); setRiegel(q, !da ? 0 : film.f.mode === 'unload' ? 1 - e : e); });
       for (const id in PL) if (!Z.has(id) && !(film && im[id] != null)) { setFrei(PL[id], true); setRiegel(PL[id], 0); }
@@ -5397,41 +5423,43 @@ float seil(float d, float w, float px) { return clamp((w - d) / px + 0.5, 0.0, 1
     /* ---------- Phasen ---------- */
     let tuer = st.doors ? 1 : 0; const ph = {n:'turn', u:0, lauf:false, t0:0, bis:0}; X.ph = ph;
     let blende = null; // {k, fn, raus, rein}
-    const ueber = (fn, sofort) => { if (sofort || host.reduced || X.sofort) { blende = null; deck(1); fn(); X.dirty = true; return; } if (blende && !blende.fn) { blende = {k:1 - blende.al, fn, al:blende.al}; return; } if (blende) { const g = blende.fn; blende.fn = () => { g(); fn(); }; return; } blende = {k:0, fn, al:1}; };
+    const nachholen = () => { const f = blende && blende.fn; blende = null; deck(1); if (f) f(); }; // wartet noch etwas in der Blende, passiert es jetzt
+    const ueber = (fn, sofort) => { if (sofort || host.reduced || X.sofort) { nachholen(); fn(); X.dirty = true; return; } if (blende && !blende.fn) { blende = {k:1 - blende.al, fn, al:blende.al}; return; } if (blende) { const g = blende.fn; blende.fn = () => { g(); fn(); }; return; } blende = {k:0, fn, al:1}; };
     const deck = a => { cv.style.opacity = a >= 1 ? '' : a.toFixed(3); schilder.canvas.style.opacity = cv.style.opacity; };
     function blenden(dt) { if (!blende) return; const b = blende; if (b.fn) { b.k += dt / 0.2; b.al = clamp(1 - b.k, 0, 1); if (b.k >= 1) { const f = b.fn; b.fn = null; b.k = 0; f(); X.dirty = true; } } else { b.k += dt / 0.32; b.al = clamp(b.k, 0, 1); if (b.k >= 1) blende = null; } deck(blende ? b.al : 1); }
     X.setPhase = (name, sofort) => {
       const von = ph.n, setz = (n, u, lauf, bis) => () => { ph.n = n; ph.u = u; ph.lauf = lauf; ph.bis = bis || 0; ph.nach = null; ph.t0 = uhr; };
-      if (sofort || host.reduced || !st.apron) { blende = null; deck(1); setz(name, name === 'dep' ? R.dauer(P, 'dep') : 0, false)(); X.dirty = true; return; }
-      if (name === 'arr') ueber(setz('arr', -R.TROLL, true, 0)); else if (name === 'turn') { if (von === 'arr') { ph.bis = R.dauer(P, 'arr'); ph.nach = 'turn'; ph.lauf = true; } else if (von !== 'turn') ueber(setz('turn', 0, false)); } else ueber(von === 'turn' ? setz('dep', 0, true, R.dauer(P, 'dep')) : setz('dep', R.dauer(P, 'dep'), false));
+      if (sofort || host.reduced || !st.apron) { nachholen(); setz(name, name === 'dep' ? R.dauer(P, 'dep') : 0, false)(); X.dirty = true; return; }
+      if (name === 'arr') ueber(setz('arr', -R.TROLL, true, 0)); else if (name === 'turn') { if (von === 'arr') { ph.bis = R.dauer(P, 'arr'); ph.nach = 'turn'; ph.lauf = true; } else if (von !== 'turn') ueber(setz('turn', 0, false)); } else ueber(setz('dep', 0, true, R.dauer(P, 'dep')));
     };
     function phase(dt) { if (!ph.lauf || (blende && blende.fn)) return; ph.u += dt * (ph.nach && ph.u < 0 ? 3.2 : 1.3); if (ph.u >= ph.bis) { ph.u = ph.bis; ph.lauf = false; if (ph.nach === 'turn') { ph.n = 'turn'; ph.t0 = uhr; ph.u = 0; ph.nach = null; } } }
 
     /* ---------- Film ---------- */
-    let film = null, filmU = 0;
+    let film = null, filmU = 0, plaeneNr = 0;
     // liste: Positionen in beliebiger Folge. geist: graue Platzhalter, wenn der Plan leer ist
     X.filmPlan = (mode, liste, geist) => {
+      plaeneNr++;
       const items = liste.map(p => { const t = R.teil(p, host.prof(p.prof)); let e = host.entry(p.id), o; if (geist) { e = {cat:'gen', uld:p.uld[0], kg:0}; o = geister.get(p.id); if (!o || o.key !== schluessel(p, e)) o = setzeFracht(geister, p.id, e, GEIST); } else { o = fracht.get(p.id); if (!o || o.key !== schluessel(p, e)) { o = setzeFracht(fracht, p.id, e, host.farbe(p)); wartet = wartet.filter(i => i !== p.id); } }
-        t.kg = +e.kg || 0; t.con = !!(o && o.F && o.F.con); t.passt = !(e.build && A.rules.checkBuild(e.build).list.some(m => m.lvl === 'bad')); if (o && o.B) { t.n = o.B.n; t.teile = o.B.heim; t.raum = o.raum; } return t; });
+        t.kg = +e.kg || 0; t.con = !!(o && o.F && o.F.con); { const bad = e.build ? A.rules.checkBuild(e.build).list.filter(m => m.lvl === 'bad') : []; t.passt = !bad.some(m => m.art === 'kontur'); const U = A.ULD[e.uld], g = U && U.mgw[p.deck === 'main' ? 'main' : 'lower']; t.grenze = g ? g.v : 0; t.schwer = !!(g && t.kg > g.v); } if (o && o.B) { t.n = o.B.n; t.teile = o.B.heim; t.raum = o.raum; } return t; });
       const drin = {}; liste.forEach(p => { drin[p.id] = true; }); const fest = POS.filter(p => !drin[p.id] && host.entry(p.id)).map(p => R.teil(p, host.prof(p.prof))), f = R.film(P, mode, items, geist ? [] : fest); return {f, items:f.items, geist:!!geist, idx:Object.fromEntries(f.items.map((it, i) => [it.id, i]))};
     };
     // F aus filmPlan. dann wird aufgerufen, sobald das Bild dunkel ist
-    X.filmStart = (F, u, dann) => ueber(() => { film = F; filmU = u || 0; ph.n = 'turn'; ph.lauf = false; ph.t0 = uhr; X.film = film; filmCam.key = null; Object.keys(alt).forEach(k => { if (/an$/.test(k)) delete alt[k]; }); S.uld.length = 0; if (dann) dann(); });
+    X.filmStart = (F, u, dann) => ueber(() => { film = F; filmU = u || 0; ph.n = 'turn'; ph.lauf = false; ph.t0 = uhr; X.film = film; filmCam.key = null; fest = null; Object.keys(alt).forEach(k => { if (/an$/.test(k)) delete alt[k]; }); S.uld.length = 0; if (dann) dann(); });
     X.filmZeit = u => { filmU = u; X.dirty = true; };
-    X.filmStop = sofort => { if (!film && !(blende && blende.fn)) return; ueber(() => { film = null; X.film = null; S.uld.length = 0; S.cur = null; S.cam = null; ph.t0 = uhr; Object.keys(alt).forEach(k => { if (/an$/.test(k)) delete alt[k]; }); X.dirty = true; }, sofort); };
+    X.filmStop = sofort => { if (!film && !(blende && blende.fn)) return; const nr = plaeneNr; ueber(() => { film = null; X.film = null; if (nr === plaeneNr) geisterWeg(); S.uld.length = 0; S.cur = null; S.cam = null; ph.t0 = uhr; Object.keys(alt).forEach(k => { if (/an$/.test(k)) delete alt[k]; }); X.dirty = true; }, sofort); };
     X.jetzt = () => S.cur;
 
     /* ---------- Kamera ---------- */
-    let tween = null, folge = null; const vA = new V3(), vB = new V3(), filmCam = {key:null, k:1, p:new V3(), t:new V3()};
+    let tween = null, folge = null, fest = null, altA = 0; const vA = new V3(), vB = new V3(), filmCam = {key:null, k:1, p:new V3(), t:new V3()};
     // Freier Teil der Bühne ohne Knöpfe und Tafeln. Das Ziel sitzt in seiner Mitte, nicht unter der Tafel
-    const rand = [0, 0, 0, 0]; let randX = 0, randY = 0; const frei = () => { const r = host.rand ? host.rand() : rand; return {r, w:Math.max(bw * 0.4, bw - r[0] - r[2]), h:Math.max(bh * 0.4, bh - r[1] - r[3])}; };
+    const rand = [0, 0, 0, 0]; let randX = 0, randY = 0; const frei = neu => { const r = host.rand ? host.rand(neu) : rand; return {r, w:Math.max(bw * 0.4, bw - r[0] - r[2]), h:Math.max(bh * 0.4, bh - r[1] - r[3])}; };
     function ausschnitt(dt) { const r = frei().r, x = (r[2] - r[0]) / 2, y = (r[3] - r[1]) / 2, e = X.sofort || host.reduced ? 1 : 1 - Math.exp(-dt * 7); if (Math.abs(x - randX) + Math.abs(y - randY) < 0.6 && camera.view) return; randX += (x - randX) * e; randY += (y - randY) * e; camera.setViewOffset(bw, bh, randX, randY, bw, bh); X.dirty = true; }
     const weite = (d0, fit) => { const f = frei(), a = f.w / f.h; return Math.max(d0 * (a < 1.2 ? 1 : 0.85), fit / (Math.tan(camera.fov * PI / 360) * f.h / bh * Math.min(a, 1.9))); };
     X.viewPose = name => { const v = VIEWS[name] || VIEWS.iso, tgt = new V3(), pos = new V3(), k = v.abs ? 1 : AC.L / 54.08; if (v.tuer) { const m = AC.cargoMain, d = AC.doors[m ? 'main' : 'lfwd'], x = d.x0 + d.w / 2; tgt.set(x, AC.cy + (m ? AC.mainOff : AC.lowOff) + 0.6, 0); pos.set(x - 9.5, tgt.y + 3.3, (m ? 1 : -1) * 16); const r = pos.clone().sub(tgt); pos.copy(tgt).add(r.setLength(weite(r.length(), 4.6))); return {pos, tgt}; }
       tgt.fromArray(v.tgt); pos.fromArray(v.pos); if (v.fit) { const r = pos.clone().sub(tgt).multiplyScalar(k); tgt.x *= k; pos.copy(tgt).add(r.setLength(weite(r.length(), v.fit * k))); } else if (camera.aspect < 1.2) { const r = pos.clone().sub(tgt); pos.copy(tgt).add(r.multiplyScalar(Math.min(1.7, 1.25 / camera.aspect))); } return {pos, tgt}; };
     function fliege(pos, tgt, dauer, sofort) { if (sofort || host.reduced || X.sofort) { camera.position.copy(pos); controls.target.copy(tgt); controls.update(); tween = null; } else tween = {fp:camera.position.clone(), ft:controls.target.clone(), tp:pos.clone(), tt:tgt.clone(), k:0, d:dauer || 1.0}; X.dirty = true; }
-    X.goView = (name, sofort) => { folge = null; const v = X.viewPose(name); fliege(v.pos, v.tgt, 1.05, sofort); };
-    X.focusWorker = (id, sofort) => { const p = X.leute[id]; if (!p) return; if (blende && blende.fn) { const g = blende.fn; blende.fn = () => { g(); X.focusWorker(id, true); }; return; } schritt(0); if (!p.da) { X.goView(/^(bsup|bld|chk|dgc|fork|shut)/.test(id) ? 'lager' : 'apron', sofort); return; } p.P.root.updateWorldMatrix(true, false); const o = new V3().setFromMatrixPosition(p.P.root.matrixWorld); p.ort.copy(o); const halle = o.x < -27 && o.z > 38, s = halle ? 1 : o.z >= -0.5 ? 1 : -1, d = camera.aspect < 1 ? 9.5 : 8, t = o.clone().add(vA.set(0, 1.05, 0)); fliege(t.clone().add(vB.set(-0.45, 0.36, s * 0.9).setLength(d)), t, 1.1, sofort); folge = {id, alt:o.clone()}; };
+    X.goView = (name, sofort) => { folge = null; fest = name; const v = X.viewPose(name); fliege(v.pos, v.tgt, 1.05, sofort); };
+    X.focusWorker = (id, sofort) => { const p = X.leute[id]; if (!p) return; if (blende && blende.fn) { const g = blende.fn; blende.fn = () => { g(); X.focusWorker(id, true); }; return; } schritt(0); if (!p.da) { X.goView(/^(bsup|bld|chk|dgc|fork|shut)/.test(id) ? 'lager' : 'apron', sofort); return; } p.P.root.updateWorldMatrix(true, false); const o = new V3().setFromMatrixPosition(p.P.root.matrixWorld); p.ort.copy(o); const halle = o.x < -27 && o.z > 38, s = halle ? 1 : o.z >= -0.5 ? 1 : -1, d = camera.aspect < 1 ? 9.5 : 8, t = o.clone().add(vA.set(0, 1.05, 0)); fliege(t.clone().add(vB.set(-0.45, 0.36, s * 0.9).setLength(d)), t, 1.1, sofort); folge = {id, alt:o.clone()}; fest = null; };
     X.folgeAus = () => { folge = null; };
     function kamera(dt) {
       if (folge) { const p = X.leute[folge.id]; if (!p || !p.da || (film && host.folgt())) folge = null; else { vA.copy(p.ort).sub(folge.alt); folge.alt.copy(p.ort); if (vA.lengthSq() < 25) { if (tween) { tween.tp.add(vA); tween.tt.add(vA); } else { camera.position.add(vA); controls.target.add(vA); } } } }
@@ -5443,7 +5471,7 @@ float seil(float d, float w, float px) { return clamp((w - d) / px + 0.5, 0.0, 1
       else if (film) filmCam.key = 'frei';
       ausschnitt(dt); if (controls.update()) X.dirty = true; const min = st.apron ? BODEN + 0.35 : BODEN + 0.2; if (camera.position.y < min) { camera.position.y = min; camera.lookAt(controls.target); }
     }
-    controls.addEventListener('start', () => { tween = null; if (film) host.onUserCam(); X.dirty = true; });
+    controls.addEventListener('start', () => { tween = null; fest = null; if (film) host.onUserCam(); X.dirty = true; });
 
     /* ---------- Antippen ---------- */
     const ray = new THREE.Raycaster(), maus = new THREE.Vector2(), box = new THREE.Box3(), punkt = new V3();
@@ -5459,7 +5487,7 @@ float seil(float d, float w, float px) { return clamp((w - d) / px + 0.5, 0.0, 1
 
     /* ---------- Ein Bild ---------- */
     let bw = 0, bh = 0, dichte = null, zeiten = [], sicht = true;
-    X.resize = () => { const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; bw = w; bh = h; const pr = dichte || Math.min(root.devicePixelRatio || 1, L.quality === 'hoch' ? 2 : 1.5); renderer.setPixelRatio(pr); renderer.setSize(w, h, false); camera.aspect = w / h; camera.setViewOffset(w, h, randX, randY, w, h); schilder.size(w, h); X.dirty = true; };
+    X.resize = () => { const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; bw = w; bh = h; const pr = dichte || Math.min(root.devicePixelRatio || 1, L.quality === 'hoch' ? 2 : 1.5); renderer.setPixelRatio(pr); renderer.setSize(w, h, false); camera.aspect = w / h; camera.setViewOffset(w, h, randX, randY, w, h); schilder.size(w, h); X.dirty = true; const a = w / h, neu = altA && Math.abs(Math.log(a / altA)) > 0.2; if (neu || !altA) altA = a; if (neu && fest && !film) { frei(true); X.goView(fest, true); } };
     if (root.ResizeObserver) new ResizeObserver(() => X.resize()).observe(stage); if (root.IntersectionObserver) new IntersectionObserver(l => { sicht = l[l.length - 1].isIntersecting; if (sicht) X.dirty = true; }).observe(stage);
     // Zustand für diesen Augenblick rechnen und zeigen
     function schritt(dt) {
@@ -5481,8 +5509,15 @@ float seil(float d, float w, float px) { return clamp((w - d) / px + 0.5, 0.0, 1
       if (X.tot) return; root.requestAnimationFrame(bild); if (!X.auto) return; const ms = now - letzt; if (L.quality === 'sparsam' && ms < 30) return; letzt = now; if (!sicht || document.hidden || !bw) return; const dt = Math.min(0.1, Math.max(0.001, ms / 1000)); if (rest > 0) rest--; else if (!st.apron && !film && !tween && !blende && !wartet.length && !controls.update()) { host.vorBild(dt); return; }
       X.takt(dt); if (X.adapt) anpassen(ms);
     }
-    // Zu langsam: erst weniger Bildpunkte, dann bleibt es dabei
-    function anpassen(ms) { if (ms > 250) return; zeiten.push(ms); if (zeiten.length < 70) return; const m = zeiten.slice().sort((a, b) => a - b)[35]; zeiten = []; const pr = renderer.getPixelRatio(), soll = L.quality === 'sparsam' ? 46 : 30; if (m > soll && pr > 0.9) { dichte = Math.max(0.85, pr * 0.84); X.resize(); } }
+    // Zu langsam: weniger Bildpunkte. Bringen zwei Schritte nichts, bremst etwas anderes. Dann wird es wieder scharf und bleibt so
+    let probe = null, satt = false;
+    function anpassen(ms) {
+      if (satt || ms > 250) return; zeiten.push(ms); if (zeiten.length < 70) return; const m = zeiten.slice().sort((a, b) => a - b)[35], pr = renderer.getPixelRatio(), soll = L.quality === 'sparsam' ? 46 : 30; zeiten = [];
+      if (probe && m < probe.m * 0.9) probe = null; if (probe && ++probe.n >= 2) { dichte = probe.pr; probe = null; satt = true; X.resize(); return; }
+      if (m > soll && pr > 0.9) { if (!probe) probe = {m, pr, n:0}; dichte = Math.max(0.85, pr * 0.84); X.resize(); } else if (probe) { dichte = probe.pr; probe = null; satt = true; X.resize(); }
+    }
+    cv.addEventListener('webglcontextlost', e => { e.preventDefault(); X.weg = true; if (host.onKontext) host.onKontext(false); });
+    cv.addEventListener('webglcontextrestored', () => { X.weg = false; L.neu(); if (host.onKontext) host.onKontext(true); X.dirty = true; });
     X.start = () => { X.resize(); root.requestAnimationFrame(bild); };
     X.info = () => ({rufe:renderer.info.render.calls, dreiecke:renderer.info.render.triangles, dichte:renderer.getPixelRatio()});
     X.zustand = () => S; X.uhr = () => uhr; X.stelleUhr = t => { uhr = t; };
@@ -5507,16 +5542,16 @@ window.A300F = window.A300F || {};
   let ctx = null, root = null, V = null, sel = null, drag = null, last = null;
 
   const SCEN = [
-    {id:'s1', title:'PAG für das Hauptdeck links', goal:'Baue eine PAG für eine linke Position im Hauptdeck. Alles muss in die Kontur, die Maschine darf nichts tragen, am Ende Netz und Gurte anlegen und auf eine linke Position übernehmen.',
+    {id:'s1', title:'PAG für das Hauptdeck links', goal:'Baue eine PAG für eine linke Position im Hauptdeck. Alles muss in die Kontur. Auf der Kiste mit 950 kg darf nichts stehen. Leg am Ende Netz und Gurte an und übernimm die PAG auf eine linke Position.',
      uld:'PAG', contour:'MD_SBS_L', needAssign:true,
      pieces:[[120,80,100,180,3,'gen','Karton',true,false],[100,100,80,260,4,'gen','Kiste',true,false],[150,110,120,950,1,'gen','Kiste',false,true],[60,40,40,25,8,'xps','Karton',true,false]]},
-    {id:'s2', title:'PMC mit einer zu hohen Kiste', goal:'Die lange Kiste ist 215 cm hoch, die Kontur erlaubt nur 208 cm. Finde eine Lösung, ohne die Kontur zu verletzen. Tipp: Die Kiste darf gekippt werden.',
+    {id:'s2', title:'PMC mit einer zu hohen Kiste', goal:'Die lange Kiste ist 215 cm hoch, die Kontur erlaubt nur 208 cm. Finde eine Lösung, ohne die Kontur zu verletzen. Die Kiste darf gekippt werden.',
      uld:'PMC', contour:'MD_SR', needAssign:false,
      pieces:[[100,60,215,320,1,'gen','Kiste',false,false],[120,100,100,410,6,'gen','Palette (Holz)',true,false],[80,60,60,90,6,'per','Karton',true,true]]},
-    {id:'s3', title:'AKE mit Gefahrgut Klasse 9', goal:'Fülle einen AKE für das Unterdeck. Zwei Kartons sind Lithium Batterien (Klasse 9, UN3481). Trag Klasse und UN Nummer ein. Alles muss in die Innenkontur passen.',
+    {id:'s3', title:'AKE mit Gefahrgut Klasse 9', goal:'Fülle einen AKE für das Unterdeck. Zwei Kartons sind Lithium Batterien (Klasse 9, UN3481). Tipp die beiden Stücke in der Liste an und trag Klasse und UN Nummer ein. Alles muss in die Innenkontur passen.',
      uld:'AKE', contour:'AKE', needAssign:false,
      pieces:[[50,40,40,15,10,'gen','Karton',true,false],[40,30,30,12,2,'dgr','Karton',true,true],[120,80,60,140,1,'gen','Kiste',true,false]]},
-    {id:'s4', title:'Zu schwer für das Unterdeck', goal:'Diese PAG soll ins Unterdeck. Prüfe das Gesamtgewicht gegen die Grenze im Unterdeck. Nimm so viele Teile weg, bis es passt.',
+    {id:'s4', title:'Zu schwer für das Unterdeck', goal:'Diese PAG soll ins Unterdeck. Prüfe das Gesamtgewicht gegen die Grenze im Unterdeck. Nimm so lange Teile weg, bis es passt.',
      uld:'PAG', contour:'LD_PAL', needAssign:false,
      pieces:[[120,100,70,620,7,'gen','Kiste',true,false],[100,80,50,180,2,'gen','Kiste',true,false]]}
   ];
@@ -5556,9 +5591,10 @@ window.A300F = window.A300F || {};
   function loadExampleBuild(i){
     const b = exampleBuild(i); if (!b) return; ctx.setBuild(b); sel = null; ctx.save(); refresh();
     const box = root.querySelector('#b-exinfo'); const res = R().checkBuild(b), bad = res.list.filter(m => m.lvl === 'bad').length;
-    if (box) box.innerHTML = `<div class="explain" style="--c:${bad ? '#E23B3B' : '#2BB673'}"><i></i><span><b>${esc(EXAMPLES[i].t)}.</b> ${esc(EXAMPLES[i].d)}. ${bad ? `${bad} Fehler, die betroffenen Stücke sind rot.` : 'Alles in der Kontur.'}</span></div>`;
+    if (box) box.innerHTML = `<div class="explain" style="--c:${bad ? '#D93232' : '#2BB673'}"><i></i><span><b>${esc(EXAMPLES[i].t)}.</b> ${esc(EXAMPLES[i].d)}. ${bad ? `${bad} Fehler, die betroffenen Stücke sind rot.` : 'Alles in der Kontur.'}</span></div>`;
   }
 
+  const DGK = ['1.4S','2.1','2.2','3','4.1','4.2','4.3','5.1','5.2','6.1','6.2','7','8','9'];
   function newBuild(uld, contour){ return {uld, contour, num:'', pieces:[], spreader:false, secured:false, straps:4, nextId:1, scenario:null}; }
   function B(){ let b = ctx.getBuild(); if (!b || !A.ULD[b.uld] || !A.CONTOURS[b.contour]){ b = newBuild('PAG', 'MD_SBS_L'); ctx.setBuild(b); } return b; }
   function contoursFor(uld){ return Object.entries(A.CONTOURS).filter(([, c]) => c.ulds.includes(uld)); }
@@ -5593,7 +5629,10 @@ window.A300F = window.A300F || {};
       if (v.dirty){ v.dirty = false; malen(v); }
     };
     requestAnimationFrame(tick);
-    renderer.domElement.addEventListener('webglcontextrestored', () => { v.L.setMood('studio'); v.dirty = true; });
+    const weg3D = an => { const e = root.querySelector('#b-nogl'); e.textContent = an ? '3D macht kurz Pause. Der Browser gibt den Speicher gleich zurück.' : ''; e.hidden = !an; };
+    renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); weg3D(true); });
+    renderer.domElement.addEventListener('webglcontextrestored', () => { weg3D(false); v.L.neu(); v.dirty = true; });
+    controls.addEventListener('start', () => { v.bewegt = true; });
     bindPointer(v); size(v);
     return v;
   }
@@ -5602,6 +5641,7 @@ window.A300F = window.A300F || {};
     const w = v.stage.clientWidth, h = v.stage.clientHeight; if (!w || !h) return;
     v.renderer.setSize(w, h, false); v.camera.aspect = w / h; v.camera.updateProjectionMatrix(); if (v.schilder) v.schilder.size(w, h);
     const r = v.stage.getBoundingClientRect(); v.sperr = [...v.stage.querySelectorAll('.bviews,.bsel')].filter(e => !e.hidden).map(e => { const q = e.getBoundingClientRect(); return [q.left - r.left, q.top - r.top, q.width, q.height]; }); v.dirty = true;
+    const a = w / h, neu = v.alt && Math.abs(Math.log(a / v.alt)) > 0.2; if (neu || !v.alt) v.alt = a; if (neu && V === v && v.view && !v.bewegt) setView(v.view, true);
   }
   // Kanten und Kontur nur zeigen, wenn nichts läuft und kein Netz davor liegt
   function zeigen(v){ v.pcs.visible = !v.film; v.kanten && (v.kanten.visible = !v.film && v.ks < 0.5); if (v.kontur) v.kontur.visible = v.ks < 0.98 || !!v.schlecht; }
@@ -5638,7 +5678,7 @@ window.A300F = window.A300F || {};
     setView(V.view || 'iso', true);
   }
   function setView(name, instant){
-    if (!V) return; V.view = name;
+    if (!V) return; V.view = name; V.bewegt = false;
     const C = A.CONTOURS[B().contour], s = Math.max(C.len, C.wid) / 100, h = C.hMax / 100;
     // Richtung zur Kamera, dann so weit weg, dass Kontur und Maße genau in den freien Teil vom Bild passen
     const D = new THREE.Vector3(...{iso:[0.62, 0.42, 0.72], front:[1, 0.1, 0.0004], top:[0, 1, 0.0004], side:[0.0004, 0.1, 1]}[name]).normalize(), cam = V.camera, T = V.controls.target, l2 = C.len / 200, w2 = C.wid / 200, q = new THREE.Vector3(), up = new THREE.Vector3(), re = new THREE.Vector3();
@@ -5747,7 +5787,7 @@ window.A300F = window.A300F || {};
         <label class="field"><span class="flabel">AWB Nummer</span><input type="text" id="p-awb" placeholder="z. B. 020-12345675" autocomplete="off"></label>
       </div>
       <div class="grid4" id="p-dgrow" hidden>
-        <label class="field"><span class="flabel">Gefahrgut Klasse</span><select id="p-dg"><option value="">wählen</option>${['1.4S','2.1','2.2','3','4.1','4.2','4.3','5.1','5.2','6.1','6.2','7','8','9'].map(c => `<option>${c}</option>`).join('')}</select></label>
+        <label class="field"><span class="flabel">Gefahrgut Klasse</span><select id="p-dg"><option value="">wählen</option>${DGK.map(c => `<option>${c}</option>`).join('')}</select></label>
         <label class="field"><span class="flabel">UN Nummer</span><input type="text" id="p-un" placeholder="z. B. UN3481" autocomplete="off"></label>
       </div>
       <div class="pos-actions">
@@ -5759,12 +5799,15 @@ window.A300F = window.A300F || {};
     <div class="card" style="display:flex;flex-direction:column;gap:10px">
       <div class="sec-title">Packstücke</div>
       <div class="tablewrap" id="b-table"></div>
+      <div class="dgbox" id="b-dgsel" hidden><div class="sec-title" id="b-dgt"></div><div class="grid2">
+        <label class="field"><span class="flabel">Gefahrgut Klasse</span><select id="s-dg"><option value="">wählen</option>${DGK.map(c => `<option>${c}</option>`).join('')}</select></label>
+        <label class="field"><span class="flabel">UN Nummer</span><input type="text" id="s-un" placeholder="z. B. UN3481" autocomplete="off"></label></div></div>
       <div class="pos-actions"><button class="btn" data-bact="auto">Automatisch neu stapeln</button><button class="btn danger" data-bact="clear">Alles leeren</button></div>
     </div>
     <div class="card" style="display:flex;flex-direction:column;gap:10px">
       <div class="sec-title">Auf Position übernehmen</div>
       <p class="lead" style="font-size:14px">Nur Positionen mit passender Kontur und passendem ULD Typ stehen zur Auswahl. Das Programm prüft Gewicht, Tür und Kontur.</p>
-      <div class="pos-actions"><select id="b-pos" style="max-width:260px"></select><button class="btn primary" data-bact="assign">Übernehmen</button></div>
+      <div class="pos-actions"><select id="b-pos" aria-label="Position im Ladeplan" style="max-width:260px"></select><button class="btn primary" data-bact="assign">Übernehmen</button></div>
       <div id="b-assign"></div>
     </div>
     <div class="card" style="display:flex;flex-direction:column;gap:10px">
@@ -5816,12 +5859,13 @@ window.A300F = window.A300F || {};
     const bs = root.querySelector('#b-sel'); const sp = b.pieces.find(p => p.id === sel);
     if (sp){ bs.hidden = false; bs.innerHTML = `<span class="bsel-id">#${sp.id}</span><button class="gbtn" data-mv="-x" aria-label="nach vorne">◀</button><button class="gbtn" data-mv="+x" aria-label="nach hinten">▶</button><button class="gbtn" data-mv="-z" aria-label="nach links">▲</button><button class="gbtn" data-mv="+z" aria-label="nach rechts">▼</button><button class="gbtn" data-mv="rot">Drehen</button><button class="gbtn" data-mv="tilt"${sp.up ? ' disabled' : ''}>Kippen</button><button class="gbtn" data-mv="del">Löschen</button>`; }
     else bs.hidden = true;
+    { const d = root.querySelector('#b-dgsel'), an = !!sp && sp.cat === 'dgr'; d.hidden = !an; if (an){ root.querySelector('#b-dgt').textContent = 'Packstück ' + sp.id; const k = root.querySelector('#s-dg'), u = root.querySelector('#s-un'); if (document.activeElement !== k) k.value = sp.dg || ''; if (document.activeElement !== u) u.value = sp.un || ''; } }
     // Positionen
     const ps = ctx.positions().filter(p => A.contourFor(p, b.uld) === b.contour && p.uld.includes(b.uld));
     const selPos = root.querySelector('#b-pos'); const prev = selPos.value;
     selPos.innerHTML = ps.length ? ps.map(p => `<option value="${p.id}"${p.id === prev ? ' selected' : ''}>${esc(p.label || p.id)} · ${p.deck === 'main' ? 'Hauptdeck' : 'Unterdeck'}${ctx.occupied(p.id) ? ' (belegt)' : ''}</option>`).join('') : '<option value="">Keine passende Position im gewählten Plan</option>';
     if (V){ if (V.key !== b.uld + b.contour){ V.key = b.uld + b.contour; buildBase(); } drawPieces(res); }
-    root.querySelector('#p-dgrow').hidden = root.querySelector('#p-cat').value !== 'dgr';
+    root.querySelector('#p-dgrow').hidden = root.querySelector('#p-cat').value !== 'dgr'; zeigeUebung();
     return res;
   }
 
@@ -5833,27 +5877,34 @@ window.A300F = window.A300F || {};
     for (let i = 0; i < n; i++) b.pieces.push({id:b.nextId++, l:+spec.l, w:+spec.w, h:+spec.h, kg:+spec.kg, cat:spec.cat || 'gen', pack:spec.pack || 'Karton', awb:spec.awb || '', stack:spec.stack !== false, up:!!spec.up, dg:spec.dg || '', un:spec.un || '', x:0, y:9999, z:0, rot:0});
     R().autoPlace(b);
     const un = b.pieces.filter(p => p.unplaced).length;
-    if (msg) msg.textContent = un ? `${un} Stück passen nicht mehr in die Kontur.` : `${n} Stück hinzugefügt.`;
+    if (msg) msg.textContent = un ? `${un} Stück ${un === 1 ? 'passt' : 'passen'} nicht mehr in die Kontur.` : `${n} Stück hinzugefügt.`;
     changed();
   }
 
   function evalScenario(){
-    const b = B(), s = SCEN.find(x => x.id === b.scenario), box = root.querySelector('#b-scen'); if (!s) return;
+    const b = B(), s = SCEN.find(x => x.id === b.scenario), box = root.querySelector('#b-scenres'); if (!s || !box) return;
     const res = R().checkBuild(b), bad = res.list.filter(m => m.lvl === 'bad');
     const notes = [];
     if (s.id === 's3') b.pieces.filter(p => p.cat === 'dgr').forEach(p => { if (p.dg !== '9' || !/3481/.test(p.un || '')) notes.push(`#${p.id} braucht Klasse 9 und UN3481. Ohne diese Angaben gibt es keine NOTOC.`); });
     if (s.id === 's1' && !b.assignedTo) notes.push('Noch nicht auf eine linke Hauptdeck Position übernommen.');
     if (A.ULD[b.uld].kind === 'pallet' && !b.secured) notes.push('Netz und Gurte fehlen. Ohne Sicherung fliegt keine Palette.');
+    if (b.uld !== s.uld || b.contour !== s.contour) notes.unshift(`Die Übung verlangt ${s.uld} mit der Kontur ${A.CONTOURS[s.contour].name}. Stell beides wieder ein.`);
     const ok = !bad.length && !notes.length && b.pieces.length;
-    box.innerHTML = `<div class="explain" style="--c:${ok ? '#2BB673' : '#E23B3B'}"><i></i><span><b>${ok ? 'Geschafft.' : 'Noch nicht fertig.'}</b> ${ok ? 'Alle Regeln sind eingehalten. Denk dran: Das ist ein Training und keine Ladefreigabe.' : 'Das fehlt noch:'}</span></div>
+    box.innerHTML = `<div class="explain" style="--c:${ok ? '#2BB673' : '#D93232'}"><i></i><span><b>${ok ? 'Geschafft.' : 'Noch nicht fertig.'}</b> ${ok ? 'Alle Regeln sind eingehalten. Das ist ein Training und keine Ladefreigabe.' : 'Das fehlt noch.'}</span></div>
       ${ok ? '' : `<ul class="plain">${bad.map(m => `<li>${esc(m.txt)} ${ruleTag(m.rule)}</li>`).join('')}${notes.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`}`;
   }
   function startScenario(id){
     const s = SCEN.find(x => x.id === id); if (!s) return;
-    const b = newBuild(s.uld, s.contour); b.scenario = id; ctx.setBuild(b); sel = null;
+    const b = newBuild(s.uld, s.contour); b.scenario = id; b.uebung = (B().uebung || 0) + 1; ctx.setBuild(b); sel = null;
     s.pieces.forEach(([l, w, h, k, n, cat, pack, stack, up]) => { for (let i = 0; i < n; i++) b.pieces.push({id:b.nextId++, l, w, h, kg:k, cat, pack, awb:'', stack, up, dg:'', un:'', x:0, y:9999, z:0, rot:0}); });
     R().autoPlace(b); ctx.save(); refresh();
-    root.querySelector('#b-scen').innerHTML = `<div class="explain" style="--c:#F2C200"><i></i><span><b>${esc(s.title)}.</b> ${esc(s.goal)}</span></div><div class="pos-actions"><button class="btn primary" data-bact="eval">Auswerten</button></div>`;
+  }
+  // Ziel der laufenden Übung. Wird nur neu gezeichnet, wenn eine andere Übung läuft
+  let gezeigt = '';
+  function zeigeUebung(){
+    const s = SCEN.find(x => x.id === B().scenario), k = s ? s.id + B().uebung : ''; if (k === gezeigt) return; gezeigt = k;
+    root.querySelectorAll('[data-scen]').forEach(x => x.classList.toggle('primary', !!s && x.dataset.scen === s.id));
+    root.querySelector('#b-scen').innerHTML = s ? `<div class="explain" style="--c:#F2C200"><i></i><span><b>${esc(s.title)}.</b> ${esc(s.goal)}</span></div><div class="pos-actions" style="margin:10px 0"><button class="btn primary" data-bact="eval">Auswerten</button></div><div id="b-scenres" role="status"></div>` : '';
   }
 
   function bind(){
@@ -5901,6 +5952,7 @@ window.A300F = window.A300F || {};
       if (t.id === 'b-sec'){ b.secured = t.checked; changed(); }
       if (t.id === 'b-spr'){ b.spreader = t.checked; changed(); }
       if (t.id === 'p-cat') root.querySelector('#p-dgrow').hidden = t.value !== 'dgr';
+      if (t.id === 's-dg' || t.id === 's-un'){ const p = b.pieces.find(q => q.id === sel); if (p){ if (t.id === 's-dg') p.dg = t.value; else p.un = t.value.trim().toUpperCase().slice(0, 12); changed(); } }
     });
     root.addEventListener('input', e => { if (e.target.id === 'b-num'){ B().num = e.target.value.trim().slice(0, 16); ctx.save(); } });
   }
@@ -5933,13 +5985,13 @@ const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce
 
 /* ---------- Daten ---------- */
 const CATS = {
-  gen:{code:'GEN', name:'General Cargo', color:'#4F86E8', ink:'#ffffff', text:'Normale Fracht ohne Sonderregeln. Füllt den Rest vom Flugzeug.'},
+  gen:{code:'GEN', name:'General Cargo', color:'#4F86E8', ink:'#061226', text:'Normale Fracht ohne Sonderregeln. Füllt den Rest vom Flugzeug.'},
   xps:{code:'XPS', name:'Express', color:'#F2B200', ink:'#1a1300', text:'Eilig. Zuletzt rein, zuerst raus. Gehört nah an die Tür.'},
-  dgr:{code:'DGR', name:'Gefahrgut', color:'#E23B3B', ink:'#ffffff', text:'Nach IATA DGR. Prüfen, kennzeichnen, trennen. NOTOC an den Kapitän.'},
-  uld:{code:'ULD', name:'ULD leer', color:'#9AA6B2', ink:'#121c26', text:'Leere Paletten oder Container, die zurück gehen.'},
+  dgr:{code:'DGR', name:'Gefahrgut', color:'#D93232', ink:'#ffffff', text:'Nach IATA DGR. Prüfen, kennzeichnen, trennen. NOTOC an den Kapitän.'},
+  uld:{code:'ULD', name:'ULD leer', color:'#9AA6B2', ink:'#121c26', text:'Leere Paletten oder Container, die zurückgehen.'},
   per:{code:'PER', name:'Verderblich', color:'#2BB673', ink:'#06210f', text:'Lebensmittel, Blumen, Medikamente. Kühlkette beachten.'},
-  avi:{code:'AVI', name:'Lebende Tiere', color:'#B27B46', ink:'#ffffff', text:'Lüftung und Temperatur klären. Nicht neben Trockeneis, Gift oder Radioaktivem.'},
-  mal:{code:'MAL', name:'Post', color:'#9B6BD3', ink:'#ffffff', text:'Postsäcke und Briefe. Eigene Papiere (CN 38).'}
+  avi:{code:'AVI', name:'Lebende Tiere', color:'#B27B46', ink:'#160c03', text:'Lüftung und Temperatur klären. Nicht neben Trockeneis, Gift oder Radioaktivem.'},
+  mal:{code:'MAL', name:'Post', color:'#9B6BD3', ink:'#0d0518', text:'Postsäcke und Briefe. Eigene Papiere (CN 38).'}
 };
 const CAT_ORDER = ['gen','xps','dgr','uld','per','avi','mal'];
 const ULDS = {};
@@ -5947,14 +5999,7 @@ A300F.ULD_ORDER.forEach(k => { const u = A300F.ULD[k]; ULDS[k] = {name:u.name, s
 ULDS.BULK = {name:'Lose Fracht (keine ULD)', size:'Stücke von Hand', max:null, color:'#D6B98C'};
 const DG_CLASSES = ['1.4S','1','2.1','2.2','2.3','3','4.1','4.2','4.3','5.1','5.2','6.1','6.2','7','8','9'];
 const DG_NAMES = {'1.4S':'Explosiv, geringe Gefahr','1':'Explosiv','2.1':'Entzündbares Gas','2.2':'Nicht giftiges Gas','2.3':'Giftiges Gas','3':'Entzündbare Flüssigkeit','4.1':'Entzündbarer Feststoff','4.2':'Selbstentzündlich','4.3':'Gefährlich bei Nässe','5.1':'Oxidierend','5.2':'Organisches Peroxid','6.1':'Giftig','6.2':'Ansteckend','7':'Radioaktiv','8':'Ätzend','9':'Verschiedenes'};
-const SEG_PAIRS = [['3','5.1'],['4.2','5.1'],['4.3','8']];
-const SEG_WITH_1 = ['2','3','4.2','4.3','5.1','5.2','8'];
-const root = c => c.indexOf('2.') === 0 ? '2' : c;
-function segConflict(a, b){
-  if (a === '1' && b !== '1' && SEG_WITH_1.includes(root(b))) return true;
-  if (b === '1' && a !== '1' && SEG_WITH_1.includes(root(a))) return true;
-  return SEG_PAIRS.some(([x,y]) => (a === x && b === y) || (a === y && b === x));
-}
+const segConflict = A300F.rules.segConflict; // Trennregel, steckt in js/rules.js
 
 let PAYLOAD = A300F.AIRCRAFT.payload.v;
 let R = 2.82, MAIN_Y = -0.27, LOW_Y = -2.10, CY = 0;
@@ -6057,6 +6102,19 @@ function loadExample(){
 }
 
 /* ---------- Zustand ---------- */
+// Gespeicherte Daten können alt oder beschädigt sein. Was nicht passt, wird weggelassen, der Rest bleibt
+const bauOK = b => !!(b && typeof b === 'object' && A300F.ULD[b.uld] && A300F.CONTOURS[b.contour] && Array.isArray(b.pieces) && b.pieces.every(p => p && CATS[p.cat] && ['l','w','h','x','y','z'].every(k => isFinite(p[k]))));
+function planPruefen(plan){
+  const r = {}; if (!plan || typeof plan !== 'object' || Array.isArray(plan)) return r;
+  Object.entries(plan).forEach(([id, e]) => {
+    if (!e || typeof e !== 'object' || !CATS[e.cat]) return; const n = Object.assign({}, e), g = parseFloat(n.kg);
+    if (n.uld !== 'BULK' && !A300F.ULD[n.uld]) delete n.uld; n.kg = isFinite(g) && g >= 0 ? g : null;
+    if (n.dg !== undefined) n.dg = Array.isArray(n.dg) ? n.dg.filter(c => DG_CLASSES.includes(c)) : [];
+    ['note','un','num'].forEach(k => { if (n[k] !== undefined) n[k] = String(n[k] == null ? '' : n[k]).slice(0, 60); });
+    if (n.build !== undefined && !bauOK(n.build)) delete n.build; r[id] = n;
+  });
+  return r;
+}
 const LS = 'a300f-ladeplan-v1';
 const state = {ac:'A300F', planByAc:{}, mainCfg:'a21', build:null, wb:{oew:78335, tof:22000, trip:15000}, lowerCfg:'pal', colorMode:'cat', hull:'xray', showMain:true, showLower:true, labels:true, doors:false, plan:{}, selected:null, isExample:true, tab:'pos', view:'iso', apron:true, phase:'turn', selWorker:null, names:{}, mood:'tag', quali:null};
 let saved = null;
@@ -6071,8 +6129,15 @@ if (saved && typeof saved === 'object'){
     Object.values(state.plan || {}).forEach(e => { if (e && mapU[e.uld]) e.uld = mapU[e.uld]; });
     if (state.isExample){ state.mainCfg = 'a21'; state.lowerCfg = 'pal'; loadExample(); }
   }
-  if (!state.plan || typeof state.plan !== 'object') state.plan = {};
+  const nur = (k, l) => { if (!l.includes(state[k])) state[k] = l[0]; };
+  nur('mainCfg', ['a21','sbs','single']); nur('lowerCfg', ['pal','ld3']); nur('hull', ['xray','paint','cut','off']); nur('colorMode', ['cat','uld']); nur('tab', ['pos','plan','build','team','info','quiz']);
+  ['labels','apron','isExample'].forEach(k => { state[k] = !!state[k]; });
+  if (!saved.plan || typeof saved.plan !== 'object' || Array.isArray(saved.plan)) loadExample(); else state.plan = planPruefen(state.plan);
+  Object.entries(state.planByAc).forEach(([id, v]) => { if (!A300F.FLEET[id] || !v || typeof v.plan !== 'object') delete state.planByAc[id]; else v.plan = planPruefen(v.plan); });
+  if (!bauOK(state.build)) state.build = null;
+  ['oew','tof','trip'].forEach((k, i) => { if (!isFinite(parseFloat(state.wb[k]))) state.wb[k] = [A300F.FLEET[state.ac].oew.v, 22000, 15000][i]; });
   if (!state.names || typeof state.names !== 'object') state.names = {};
+  Object.keys(state.names).forEach(k => { if (typeof state.names[k] !== 'string') delete state.names[k]; });
   if (!['arr','turn','dep'].includes(state.phase)) state.phase = 'turn';
 } else loadExample();
 if (!['tag','abend','nacht','regen'].includes(state.mood)) state.mood = 'tag';
@@ -6087,13 +6152,13 @@ const nearDoor = p => p.order / p.orderTotal >= 0.75;
 const deepIn = p => p.order / p.orderTotal <= 0.35;
 const catOf = id => { const e = entry(id); return e ? CATS[e.cat] : null; };
 function colorFor(p){ const e = entry(p.id); if (!e) return null; if (state.colorMode === 'uld'){ const u = ULDS[e.uld || p.uld[0]]; return u ? u.color : '#9AA6B2'; } return CATS[e.cat].color; }
-function inkFor(hex){ const c = hex.replace('#',''); const r = parseInt(c.substr(0,2),16), g = parseInt(c.substr(2,2),16), b = parseInt(c.substr(4,2),16); return (0.299*r + 0.587*g + 0.114*b) > 150 ? '#111B24' : '#ffffff'; }
+function inkFor(hex){ const c = hex.replace('#',''), f = i => { const v = parseInt(c.substr(i, 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }, l = 0.2126 * f(0) + 0.7152 * f(2) + 0.0722 * f(4); return l > 0.2 ? '#0b141c' : '#ffffff'; }
 function codeLine(p){ const e = entry(p.id); if (!e) return ''; if (state.colorMode === 'uld') return e.uld || p.uld[0]; let s = CATS[e.cat].code; if (e.cat === 'dgr' && e.dg && e.dg.length) s += ' ' + e.dg.join('/'); return s; }
 
 function touching(p, q){
   const xo = Math.min(p.x1,q.x1) - Math.max(p.x0,q.x0), zo = Math.min(p.z1,q.z1) - Math.max(p.z0,q.z0);
   const xg = Math.max(p.x0,q.x0) - Math.min(p.x1,q.x1), zg = Math.max(p.z0,q.z0) - Math.min(p.z1,q.z1);
-  return (xo > 0.2 && zg < 0.4) || (zo > 0.2 && xg < 0.6);
+  return (xo > 0.2 && zg < 0.4) || (zo > 0.2 && xg < 0.7);
 }
 function neighbors(p){ return POS.filter(q => q !== p && q.comp === p.comp && touching(p,q)); }
 
@@ -6110,7 +6175,9 @@ function computeWarnings(){
     if (e.cat === 'dgr'){
       const cls = e.dg || [];
       if (!cls.length) W.push({id:p.id, lvl:'info', t:'Gefahrgut ohne Klasse. Trag die Klasse ein, dann prüft das Modell die Trennung.'});
-      if (e.cao && p.deck !== 'main') W.push({id:p.id, lvl:'bad', t:'CAO Gefahrgut im Unterdeck. CAO muss in der Regel im Flug erreichbar sein. Das Unterdeck ist das nicht. Ausnahmen stehen in IATA DGR 9.3.4.'});
+      for (let i = 0; i < cls.length; i++) for (let k = i + 1; k < cls.length; k++) if (segConflict(cls[i], cls[k])) W.push({id:p.id, lvl:'bad', t:`Klasse ${cls[i]} und Klasse ${cls[k]} liegen auf derselben ULD. Diese Klassen müssen getrennt werden (IATA DGR Tabelle 9.3.A).`});
+      if (e.cao && !curAC().cargoMain) W.push({id:p.id, lvl:'bad', t:`CAO Gefahrgut darf nur im Frachtflugzeug fliegen. Der ${curAC().short} ist ein Passagierflugzeug. Diese Fracht muss runter.`});
+      else if (e.cao && p.deck !== 'main') W.push({id:p.id, lvl:'bad', t:'CAO Gefahrgut im Unterdeck. CAO muss in der Regel im Flug erreichbar sein. Das Unterdeck ist das nicht. Ausnahmen stehen in IATA DGR 9.3.4.'});
       else if (e.cao && !p.accessible) W.push({id:p.id, lvl:'warn', t:'CAO Gefahrgut soll erreichbar sein. Auf dem Hauptdeck geht das meist nur ganz vorne. Vorgabe vom Operator prüfen.'});
       for (const q of neighbors(p)){
         const f = entry(q.id); if (!f) continue;
@@ -6146,8 +6213,17 @@ function host3D(){
     // Knöpfe und Tafeln auf der Bühne. Dort sollen keine Schilder liegen
     sperr:() => { if (n++ % 15 === 0){ const s = stage.getBoundingClientRect(); felder = $$('.ov', stage).filter(o => !o.hidden).map(o => { const r = o.getBoundingClientRect(); return [r.left - s.left, r.top - s.top, r.width, r.height]; }); } return felder; },
     // Platz, den Tafeln am Rand brauchen. Links, oben, rechts, unten
-    rand:() => { if (m++ % 15 === 0){ const w = stage.clientWidth, hoch = o => o.hidden ? 0 : o.offsetHeight + 14, l = $('#legend'); rd = [0, 48, !l.hidden && w > 820 ? l.offsetWidth + 14 : 0, Math.max(hoch($('#caption')), hoch($('#quick')))]; } return rd; },
+    rand:neu => { if (neu || m++ % 15 === 0){ const w = stage.clientWidth, hoch = o => o.hidden ? 0 : o.offsetHeight + 14, l = $('#legend'); rd = [0, 48, !l.hidden && w > 820 ? l.offsetWidth + 14 : 0, Math.max(hoch($('#caption')), hoch($('#quick')))]; } return rd; },
+    // Der Browser hat den Grafikspeicher weggenommen oder zurückgegeben
+    onKontext:da => { if (da) $('#nogl').hidden = true; else noglText('weg'); },
     onPick:(kind, id) => { if (kind === 'worker') selectWorker(id); else select(kind === 'pos' ? id : null, true); }};
+}
+// Warum kein 3D Bild da ist. Jeder Grund hat seinen eigenen Text
+function noglText(grund){
+  const [h, t] = {netz:['Die 3D Dateien fehlen', 'Die Seite konnte three.js nicht laden. Prüf das Internet und lade die Seite neu. Der Reiter Ladeplan geht auch ohne 3D.'],
+    weg:['3D macht kurz Pause', 'Der Browser hat den Speicher für das 3D Bild freigegeben. Es kommt gleich von selbst zurück. Bleibt es weg, lade die Seite neu.'],
+    browser:['3D startet hier nicht', 'Dein Browser lässt das 3D Modell nicht zu. Der Reiter Ladeplan zeigt dir alle Positionen von oben. Dort kannst du genauso planen.']}[grund];
+  const el = $('#nogl'); el.innerHTML = `<div><h3>${h}</h3><p>${t}</p></div>`; el.hidden = false;
 }
 function init3D(){
   if (typeof THREE === 'undefined' || !THREE.OrbitControls || !A300F.welt || !webglOK()) return null;
@@ -6168,7 +6244,7 @@ let anim = null;
 const ICO = {start:'M6 5h2.4v14H6zM20 5v14L9.6 12z', back:'M12 5v14L2.5 12zM21.5 5v14L12 12z', play:'M7 4.5v15L20 12z', pause:'M6.5 5h4v14h-4zM13.5 5h4v14h-4z', fwd:'M12 5v14l9.5-7zM2.5 5v14L12 12z', end:'M15.6 5H18v14h-2.4zM4 5v14l10.4-7z', cam:'M3 7.5A1.5 1.5 0 0 1 4.5 6h9A1.5 1.5 0 0 1 15 7.5v2.6l5.2-3v9.8l-5.2-3v2.6a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 3 16.5z', zu:'M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6 10.6 12 5 6.4z'};
 const ico = n => `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="${ICO[n]}"/></svg>`;
 const SEGTXT = {
-  dolly:['ULD steht auf dem Dolly','Sie kommt gewogen und mit Anhänger aus dem Lager.'],
+  dolly:['ULD kommt auf dem Dolly','Sie ist gewogen und trägt ihren Anhänger.'],
   take:['Loader übernimmt','Die ULD rollt vom Dolly auf die Bühne. Vorher prüft der Lademeister Kontur, Schäden und Anhänger.'],
   lift:['Bühne fährt hoch','Die Bühne muss genau auf Türhöhe stehen, sonst bleibt die ULD an der Schwelle hängen.'],
   door:['Durch die Tür','Auf der Kugelmatte an der Tür kann die ULD gedreht und gelenkt werden.'],
@@ -6188,7 +6264,7 @@ const SEGTXT_UN = {
   lift:['Bühne fährt runter','Erst unten passt die Bühne zur Höhe vom Dolly.'],
   door:['Raus durch die Tür','Über die Kugelmatte auf die Bühne vom Loader.'],
   roll:['Über die Rollenbahn zur Tür','Die Positionen an der Tür kommen zuerst raus. Darum steht Express dort.'],
-  side:['Zur Mitte','Erst zur Mitte, dann nach vorne zur Tür.'],
+  side:['Auf die Spur vor der Tür','Die ULD rollt seitlich auf die Spur vor der Tür. Danach geht sie raus.'],
   lock:['Riegel auf','Vor dem Bewegen müssen alle Riegel dieser Position offen sein.'],
   belt:['Über das Band','Lose Stücke laufen aus dem Bulk über das Band nach unten.'],
   build:['Palette wird gebaut','Rückwärts gespult. Die Stücke gehen zurück auf den Stapel.'],
@@ -6202,8 +6278,22 @@ const SEGTXT_CON = {
   build:['Container wird gepackt','Schwere Stücke unten, leichte oben. Nichts darf gegen die Tür drücken.'],
   net:['Tür zu','Ein Container braucht kein Netz. Die Tür geht zu und hält die Ladung.']
 };
+const SEGTXT_CON_UN = {
+  build:['Container wird gepackt','Rückwärts gespult. Die Stücke gehen zurück auf den Stapel.'],
+  net:['Tür auf','Rückwärts gespult. Ein Container braucht kein Netz, die Tür hält die Ladung.']
+};
+// Lose Fracht hat keine ULD und keine Riegel, dafür ein Netz
+const SEGTXT_BULK = {
+  weigh:['Lose Fracht wiegen','Die Stücke liegen auf dem Wagen. Auch ihr Gewicht geht an Load Control.'],
+  drive:['Fahrt übers Vorfeld','Der Schlepper bringt den Wagen mit losen Stücken zum Förderband.'],
+  lock:['Netz zu','Das Netz hält die losen Stücke im Bulk. Dann gilt der Raum als beladen.']
+};
+const SEGTXT_BULK_UN = {
+  drive:['Fahrt übers Vorfeld','Rückwärts gespult. Der Wagen mit losen Stücken fährt zurück ins Lager.'],
+  lock:['Netz auf','Erst geht das Netz auf. Dann kommen die losen Stücke auf das Band.']
+};
 function segText(cur){
-  const un = (anim.mode === 'unload') !== (anim.dir < 0), k = cur.k; if (!un && cur.it.con && SEGTXT_CON[k]) return SEGTXT_CON[k];
+  const un = (anim.mode === 'unload') !== (anim.dir < 0), k = cur.k; if (cur.it.bulk){ const b = (un ? SEGTXT_BULK_UN : SEGTXT_BULK)[k]; if (b) return b; } if (cur.it.con){ const b = (un ? SEGTXT_CON_UN : SEGTXT_CON)[k]; if (b) return b; }
   return (un ? SEGTXT_UN : SEGTXT)[k] || ['', ''];
 }
 function startAnim(mode){
@@ -6213,7 +6303,7 @@ function startAnim(mode){
   if (mode === 'chain' && state.selected && entry(state.selected)) items = [BYID[state.selected]];
   const ghost = !items.length; if (ghost) items = POS.slice();
   const F = T.filmPlan(mode, items, ghost), one = items.length === 1;
-  anim = {mode, F, items:F.items, T:F.f.T, t:0, dir:1, playing:true, follow:true, speed:mode === 'chain' ? (one ? 1 : 4) : 2, ghost, key:'', cur:null};
+  anim = {mode, F, items:F.items, T:F.f.T, t:0, dir:1, playing:true, follow:true, speed:mode === 'chain' ? (one ? 1 : 4) : 2, ghost, key:'', cur:null, zieht:null, plan:planSchluessel()};
   T.filmStart(F, 0, () => { state.apron = state.showMain = state.showLower = state.doors = true; state.phase = 'turn'; state.view = ''; if (state.hull === 'paint' || state.hull === 'off') state.hull = 'xray'; save(); renderViews(); renderToolbar(); renderTeamTab(); apply3D(); });
   renderQuick(); animButtons(); renderCaption(); { const L = $('#legend'); L.hidden = true; $('#legendToggle').setAttribute('aria-expanded', 'false'); $('#legendToggle').classList.remove('on'); }
 }
@@ -6225,12 +6315,29 @@ function animTick(dt){
   }
   updateCaption();
 }
-function stopAnim(){ if (!anim) return; anim = null; if (T) T.filmStop(); $('#caption').hidden = true; animButtons(); apply3D(); renderQuick(); }
+// Was der Film vom Plan braucht. Ändert sich das, passt der laufende Film nicht mehr und endet
+const planSchluessel = () => T ? POS.map(p => { const e = entry(p.id); return e ? T.schluessel(p, p.id === 'BULK' ? {uld:e.uld, cat:e.cat, note:e.note, dg:e.dg} : {uld:e.uld, cat:e.cat, build:e.build}) : ''; }).join('|') : '';
+function filmPruefen(){ if (anim && planSchluessel() !== anim.plan) stopAnim(true); }
+function stopAnim(sofort){ if (!anim) return; anim = null; if (T) T.filmStop(sofort); $('#caption').hidden = true; animButtons(); apply3D(); renderQuick(); }
 function animButtons(){
   const a = anim && anim.mode; [['#playBtn','load','Beladung abspielen'],['#unloadBtn','unload','Entladung abspielen'],['#chainBtn','chain','Lager bis Flugzeug']].forEach(([s, m, t]) => { const b = $(s); b.classList.toggle('stop', a === m); b.textContent = a === m ? 'Stopp' : t; });
 }
-function capKey(){ const A = anim, c = A.cur; return [c ? c.i : -1, c ? c.k : '', A.playing, A.dir, A.speed, A.follow, A.t >= A.T, A.t <= 0].join('|'); }
-function updateCaption(){ if (!anim) return; if (capKey() !== anim.key) renderCaption(); else { const r = $('#cap-range'); if (r && document.activeElement !== r) r.value = Math.round(anim.t / anim.T * 1000); } }
+function capBau(c){
+  c.innerHTML = `<div><span class="cap-step"><small></small><span></span></span><p></p></div>
+  <div class="cap-ctrl">
+    <button class="gbtn" data-cap="start" aria-label="An den Anfang">${ico('start')}</button>
+    <button class="gbtn" data-cap="back" aria-label="Rückwärts abspielen">${ico('back')}</button>
+    <button class="gbtn los" data-cap="play"></button>
+    <button class="gbtn" data-cap="fwd" aria-label="Vorwärts abspielen">${ico('fwd')}</button>
+    <button class="gbtn" data-cap="end" aria-label="Ans Ende">${ico('end')}</button>
+    <button class="gbtn" data-cap="speed"></button>
+    <button class="gbtn cam" data-cap="follow" aria-label="Kamera folgt" title="Kamera folgt">${ico('cam')}</button>
+    <button class="gbtn cap-x" data-cap="stop" aria-label="Film schließen">${ico('zu')}</button>
+  </div>
+  <input type="range" class="cap-range" id="cap-range" min="0" max="1000" value="0" aria-label="Zeitleiste">`;
+}
+function capKey(){ const A = anim, c = A.cur; return [c ? c.i : -1, c ? c.k : '', A.playing || !!A.zieht, A.dir, A.speed, A.follow, A.t >= A.T, A.t <= 0].join('|'); }
+function updateCaption(){ if (!anim) return; if (capKey() !== anim.key) renderCaption(); if (anim.zieht == null){ const r = $('#cap-range'), v = Math.round(anim.t / anim.T * 1000); if (r && +r.value !== v) r.value = v; } }
 function renderCaption(){
   const c = $('#caption'), A = anim; if (!A){ c.hidden = true; return; }
   c.hidden = false; const cur = A.cur, tx = cur ? segText(cur) : null, n = A.items.length;
@@ -6240,25 +6347,18 @@ function renderCaption(){
   else if (cur){ const p = BYID[cur.it.id]; head = n > 1 ? `${cur.i + 1} von ${n} · ${esc((p && p.label) || cur.it.id)}` : `Position ${esc((p && p.label) || cur.it.id)}`; txt = `<b>${tx[0]}.</b> ${tx[1]}` + chainExtra(cur); }
   else if (A.t <= 0){ head = 'Bereit'; txt = 'Mit Start geht es los.'; }
   else { head = 'Nächste ULD'; txt = 'Die nächste ULD kommt.'; }
-  c.innerHTML = `<div><span class="cap-step"><small>${title}</small>${head}</span><p>${txt}${A.ghost ? ' Dein Plan ist leer, darum laufen graue Platzhalter.' : ''}</p></div>
-  <div class="cap-ctrl">
-    <button class="gbtn" data-cap="start" aria-label="An den Anfang">${ico('start')}</button>
-    <button class="gbtn${A.playing && A.dir < 0 ? ' on' : ''}" data-cap="back" aria-label="Rückwärts abspielen">${ico('back')}</button>
-    <button class="gbtn los" data-cap="play" aria-label="${A.playing ? 'Pause' : 'Weiter'}">${ico(A.playing ? 'pause' : 'play')}</button>
-    <button class="gbtn${A.playing && A.dir > 0 ? ' on' : ''}" data-cap="fwd" aria-label="Vorwärts abspielen">${ico('fwd')}</button>
-    <button class="gbtn" data-cap="end" aria-label="Ans Ende">${ico('end')}</button>
-    <button class="gbtn" data-cap="speed" aria-label="Tempo ${A.speed}fach">${A.speed}×</button>
-    <button class="gbtn cam${A.follow ? ' on' : ''}" data-cap="follow" aria-pressed="${A.follow}" aria-label="Kamera folgt" title="Kamera folgt">${ico('cam')}</button>
-    <button class="gbtn cap-x" data-cap="stop" aria-label="Film schließen">${ico('zu')}</button>
-  </div>
-  <input type="range" class="cap-range" id="cap-range" min="0" max="1000" value="${Math.round(A.t / A.T * 1000)}" aria-label="Zeitleiste">`;
+  if (!$('#cap-range')) capBau(c); // nur einmal, sonst reißt das Ziehen am Regler ab
+  const m = c.querySelector('.cap-step'), kn = a => c.querySelector(`[data-cap="${a}"]`), los = kn('play'), lauf = A.playing || !!A.zieht;
+  m.firstElementChild.textContent = title; m.lastElementChild.innerHTML = head; c.querySelector('p').innerHTML = txt + (A.ghost ? ' Dein Plan ist leer, darum laufen graue Platzhalter.' : '');
+  kn('back').classList.toggle('on', lauf && A.dir < 0); kn('fwd').classList.toggle('on', lauf && A.dir > 0); los.innerHTML = ico(lauf ? 'pause' : 'play'); los.setAttribute('aria-label', lauf ? 'Pause' : 'Weiter');
+  const te = kn('speed'), ka = kn('follow'); te.textContent = A.speed + '×'; te.setAttribute('aria-label', `Tempo ${A.speed}fach`); ka.classList.toggle('on', A.follow); ka.setAttribute('aria-pressed', A.follow);
   A.key = capKey();
 }
 function chainExtra(cur){
   if (!anim || anim.mode !== 'chain') return ''; const it = cur.it, e = entry(it.id) || {}, k = cur.k, p = BYID[it.id];
-  if (k === 'build'){ const o = T.fracht.get(it.id), n = o && o.C ? o.C.n : 0; return n ? ` ${n} Stücke auf ${esc(e.uld || '')} für Position ${esc((p && p.label) || it.id)}.` : ''; }
+  if (k === 'build'){ const o = T.fracht.get(it.id), n = o && o.C ? o.C.n : 0; return n ? ` ${n} ${n === 1 ? 'Stück' : 'Stücke'} ${it.con ? 'in' : 'auf'} ${esc(e.uld || '')} für Position ${esc((p && p.label) || it.id)}.` : ''; }
   if (k === 'gauge') return it.passt ? ' <b>Grün.</b> Die ULD liegt in der Kontur.' : ' <b>Rot.</b> Die ULD ragt über die Kontur und muss umgebaut werden. So fährt sie im echten Betrieb nicht raus.';
-  if (k === 'weigh') return ` Angezeigt ${e.kg ? kg(e.kg) : 0} kg brutto.`;
+  if (k === 'weigh') return ` Angezeigt ${e.kg ? kg(e.kg) : 0} kg brutto.` + (it.schwer ? ` <b>Zu schwer.</b> Erlaubt sind ${kg(it.grenze)} kg. So darf die ULD nicht mit.` : '');
   return '';
 }
 
@@ -6448,7 +6548,8 @@ function renderTeamTab(){
 
 /* ---------- Simulator Erweiterungen ---------- */
 const stTag = s => { const x = A300F.STATUS[s]; return x ? `<span class="st ${x.cls}">${x.label}</span>` : ''; };
-const WB_ARM = {oew:26.0, fuel:24.5};
+// Hebelarme für die Übung, aus Fahrwerk und Flügel geschätzt. Leeres Flugzeug mit 10 % der Last auf dem Bugrad, Kraftstoff zwischen Flügelkasten und Hauptfahrwerk
+const wbArm = () => { const a = curAC(), g = a.gear, w = a.wingBox; return {oew:g.main - 0.1 * (g.main - g.nose), fuel:((w[0] + w[1]) / 2 + g.main) / 2}; };
 function uldSpecHtml(p, e){
   if (!e || !e.uld) return '';
   if (e.uld === 'BULK') return '<p class="lead" style="font-size:13.5px">Lose Fracht. Keine ULD, kein Eigengewicht.</p>';
@@ -6477,8 +6578,8 @@ function wbHtml(){
   <div id="wb-out">${wbOut()}</div>`;
 }
 function wbOut(){
-  const AC = A300F.AIRCRAFT;
-  const r = A300F.rules.weights(wbItems(), {oew:state.wb.oew, tof:state.wb.tof, trip:state.wb.trip, oewArm:WB_ARM.oew, fuelArm:WB_ARM.fuel});
+  const AC = curAC(), ARM = wbArm(), m1 = v => v.toFixed(1).replace('.', ',');
+  const r = A300F.rules.weights(wbItems(), {oew:state.wb.oew, tof:state.wb.tof, trip:state.wb.trip, oewArm:ARM.oew, fuelArm:ARM.fuel});
   const row = (l, v, lim, st, over) => `<div class="wbrow"><span>${l} ${stTag(st)}</span><span class="num"><b>${kg(v)}</b> kg von ${kg(lim)}</span><div class="bar${over ? ' over' : ''}"><span style="width:${Math.min(100, v / lim * 100)}%"></span></div>${over ? `<span class="wbover">${kg(v - lim)} kg zu viel</span>` : ''}</div>`;
   return `<div class="tablewrap" style="margin-top:12px"><table class="wbtab"><tbody>
     <tr><td>Hauptdeck</td><td class="r num">${kg(r.deck.main)} kg</td></tr>
@@ -6491,7 +6592,7 @@ function wbOut(){
   ${row('Zero Fuel Weight', r.zfw, r.lim.mzfw, AC.mzfw.st, r.over.zfw)}
   ${row('Takeoff Weight', r.tow, r.lim.mtow, AC.mtow.st, r.over.tow)}
   ${row('Landing Weight', r.lw, r.lim.mlw, AC.mlw.st, r.over.lw)}
-  <p class="cg">Schwerpunkt im Training bei <b>${r.cg.toFixed(2).replace('.', ',')} m</b> ab Nase${r.payloadCg ? `, Ladung allein bei ${r.payloadCg.toFixed(2).replace('.', ',')} m` : ''}. Verschiebe eine ULD, dann wandert der Wert mit. Annahmen Hebelarm OEW ${String(WB_ARM.oew).replace('.', ',')} m und Kraftstoff ${String(WB_ARM.fuel).replace('.', ',')} m ${stTag('train')}</p>
+  <p class="cg">Schwerpunkt im Training bei <b>${r.cg.toFixed(2).replace('.', ',')} m</b> ab Nase${r.payloadCg ? `, Ladung allein bei ${r.payloadCg.toFixed(2).replace('.', ',')} m` : ''}. Verschiebe eine ULD, dann wandert der Wert mit. Annahmen für die Übung, Hebelarm OEW ${m1(ARM.oew)} m und Kraftstoff ${m1(ARM.fuel)} m, aus Fahrwerk und Flügel geschätzt ${stTag('train')}</p>
   <dl class="gloss" style="margin-top:10px">
     <dt>OEW</dt><dd>Operating Empty Weight. Flugzeug betriebsbereit mit Crew, ohne Fracht und Kraftstoff.</dd>
     <dt>ZFW</dt><dd>Zero Fuel Weight. OEW plus Zuladung.</dd>
@@ -6515,10 +6616,16 @@ function processHtml(){
     <div class="proc">${PROCESS.map((s, i) => `<div class="proc-step"><span class="proc-n">${i + 1}</span><div><h4>${s.t}</h4><p>${s.what}</p><p class="proc-why"><b>Warum?</b> ${s.why}</p><div style="margin-top:8px"><button class="btn sm" data-proc="${s.id}">${s.btn}</button>${s.btn2 ? ` <button class="btn sm" data-proc="${s.id2}">${s.btn2}</button>` : ''}</div></div></div>`).join('')}</div>
   </div>`;
 }
+// Auf dem Handy liegt die Bühne oft weit über dem Knopf. Dann springt die Seite dorthin
+function zurBuehne(){
+  const ziel = () => { const v = $('.viewer').getBoundingClientRect(), oben = getComputedStyle($('#top')).position === 'sticky' ? $('#top').offsetHeight : 0; return v.top > oben - 40 && v.top + $('#stage').offsetHeight < innerHeight + 40 ? null : Math.max(0, scrollY + v.top - oben); };
+  const z = T ? ziel() : null, y0 = scrollY; if (z == null) return; scrollTo({top:z, behavior:reduced ? 'auto' : 'smooth'});
+  setTimeout(() => { const n = ziel(); if (n != null && Math.abs(scrollY - y0) < 4) scrollTo(0, n); }, 700); // hat das weiche Rollen nicht angefangen, springt die Seite
+}
 function runProc(a){
   if (anim) stopAnim();
-  if (a === 'arr' || a === 'dep'){ if (!state.apron){ state.apron = true; } setPhase(a); goView('apron'); return; }
-  if (a === 'unload' || a === 'load' || a === 'chain'){ if (!state.apron){ state.apron = true; renderToolbar(); apply3D(); } startAnim(a); return; }
+  if (a === 'arr' || a === 'dep'){ if (!state.apron){ state.apron = true; } setPhase(a); goView('apron'); zurBuehne(); return; }
+  if (a === 'unload' || a === 'load' || a === 'chain'){ if (!state.apron){ state.apron = true; renderToolbar(); apply3D(); } startAnim(a); zurBuehne(); return; }
   if (a === 'build'){ setTab('build'); return; }
   if (a === 'plan'){ setTab('plan'); const w = $('#wb-box'); if (w) w.scrollIntoView({block:'start', behavior:reduced ? 'auto' : 'smooth'}); }
 }
@@ -6538,8 +6645,8 @@ function renderSpec(){
   const U = A300F.ULD;
   const urows = A300F.ULD_ORDER.map(k => { const u = U[k]; return `<tr><td><b class="mono">${k}</b></td><td>${esc(u.info)}<div class="src">Eigengewicht ${kg(u.tare.v)} kg ${stTag(u.tare.st)} ${esc(u.tare.note || '')}</div><div class="src">Höchstgewicht Hauptdeck ${kg(u.mgw.main.v)} kg ${stTag(u.mgw.main.st)} ${esc(u.mgw.main.note || '')}</div><div class="src">Höchstgewicht Unterdeck ${kg(u.mgw.lower.v)} kg ${stTag(u.mgw.lower.st)} ${esc(u.mgw.lower.note || '')}</div><div class="src">Quelle ${src([...new Set([...(u.tare.src || []), ...(u.mgw.main.src || [])])])}</div></td></tr>`; }).join('');
   $('#info-spec').innerHTML = `<div class="tablewrap"><table class="spec2"><thead><tr><th>Wert</th><th>Angabe</th><th>Status</th></tr></thead><tbody>${rows.map(r => tr(...r)).join('')}</tbody></table></div>
-    <h4>Die vier ULD Typen</h4><div class="tablewrap"><table class="spec2"><thead><tr><th>Typ</th><th>Daten</th></tr></thead><tbody>${urows}</tbody></table></div>
-    <p class="src">Status ${Object.values(A300F.STATUS).map(s => `<span class="st ${s.cls}">${s.label}</span>`).join(' ')}. Bei Widerspruch gilt im Training der vorsichtigere Wert. Die Airbus Dokumente selbst konnten aus dieser Umgebung nicht geöffnet werden. Die Werte wurden über die Websuche mit Airbus und weiteren Quellen abgeglichen.</p>`;
+    <h4>Die acht ULD Typen</h4><div class="tablewrap"><table class="spec2"><thead><tr><th>Typ</th><th>Daten</th></tr></thead><tbody>${urows}</tbody></table></div>
+    <p class="src">Status ${Object.values(A300F.STATUS).map(s => `<span class="st ${s.cls}">${s.label}</span>`).join(' ')}. Bei Widerspruch gilt im Training der vorsichtigere Wert. Die Werte wurden über die Websuche mit Airbus und weiteren Quellen abgeglichen. Die Airbus Dokumente selbst wurden dabei nicht geöffnet. Prüf wichtige Werte im Handbuch.</p>`;
   $('#info-spec').insertAdjacentHTML('beforeend', fleetSpecHtml());
   $('#info-src').innerHTML = Object.values(S).filter(s => s.url).map(s => `<li><a href="${s.url}" target="_blank" rel="noopener">${esc(s.name)}</a></li>`).join('');
 }
@@ -6616,7 +6723,7 @@ function exampleFleetPlan(){
 }
 function changeAircraft(id){
   if (!A300F.FLEET[id] || id === state.ac) return;
-  if (anim) stopAnim();
+  if (anim) stopAnim(true);
   state.planByAc = state.planByAc || {};
   state.planByAc[state.ac] = {plan:state.plan, isExample:state.isExample, mainCfg:state.mainCfg, lowerCfg:state.lowerCfg};
   state.ac = id; applyAircraftGlobals();
@@ -6654,7 +6761,7 @@ function select(id, fromScene){
 }
 function changed(opts){
   opts = opts || {};
-  state.isExample = false; save(); apply3D(); renderTop(); renderQuick(); renderPlanTab(); renderTabCount();
+  state.isExample = false; save(); filmPruefen(); apply3D(); renderTop(); renderQuick(); renderPlanTab(); renderTabCount();
   if (!opts.keepPos) renderPosTab(); else renderPosWarns();
 }
 function setCat(id, cat){
@@ -6669,7 +6776,10 @@ function renderTop(){
   const st = stats();
   $('#topStats').innerHTML = `<span><b>${st.used}</b> von ${POS.length} Positionen</span><span><b>${kg(st.total)}</b> kg</span>${state.isExample ? '<span class="pill example">Beispieldaten</span>' : ''}`;
 }
-function renderViews(){ $$('#views .gbtn').forEach(b => b.classList.toggle('on', b.dataset.view === state.view)); }
+function renderViews(){
+  const box = $('#views'); let an = null; $$('.gbtn', box).forEach(b => { const j = b.dataset.view === state.view; b.classList.toggle('on', j); b.setAttribute('aria-pressed', j); if (j) an = b; });
+  if (an && box.scrollWidth > box.clientWidth){ const l = an.offsetLeft - 8, r = an.offsetLeft + an.offsetWidth + 34; if (l < box.scrollLeft) box.scrollLeft = l; else if (r > box.scrollLeft + box.clientWidth) box.scrollLeft = r - box.clientWidth; }
+}
 function renderToolbar(){
   $$('#toolbar .seg').forEach(s => { const k = s.dataset.key; $$('button', s).forEach(b => { const on = state[k] === b.dataset.val; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); });
   $$('#toolbar .tog').forEach(b => b.setAttribute('aria-pressed', !!state[b.dataset.tog]));
@@ -6723,7 +6833,10 @@ function posWarnsHtml(id){
   if (!W.length){ const e = entry(id); return e ? `<ul class="warns"><li class="w w-ok"><span class="w-pos">OK</span><span>Keine Hinweise für diese Position.</span></li></ul>` : ''; }
   return `<ul class="warns">${W.map(w => `<li class="w w-${w.lvl}"><span class="w-pos">${w.lvl === 'bad' ? 'Stopp' : w.lvl === 'warn' ? 'Achtung' : 'Tipp'}</span><span>${esc(w.t)}</span></li>`).join('')}</ul>`;
 }
-function renderPosWarns(){ const el = $('#pos-warns'); if (el && state.selected) el.innerHTML = posWarnsHtml(state.selected); }
+function renderPosWarns(){
+  const el = $('#pos-warns'), u = $('#tab-pos .uldspec'), p = BYID[state.selected], e = p && entry(p.id); if (el && state.selected) el.innerHTML = posWarnsHtml(state.selected);
+  if (u && e) u.outerHTML = uldSpecHtml(p, e);
+}
 function renderPosTab(){
   const box = $('#tab-pos'); const p = state.selected && BYID[state.selected];
   if (!p){ box.innerHTML = intro(); return; }
@@ -6777,9 +6890,9 @@ function svgDeck(deck){
   s += `<path d="M ${nl * S} ${yR} L ${ts * S} ${yR} Q ${(LL - 2) * S} ${cy - 10} ${LL * S} ${cy - 3} L ${LL * S} ${cy + 3} Q ${(LL - 2) * S} ${cy + 10} ${ts * S} ${yL} L ${nl * S} ${yL} Q 4 ${yL} 3 ${cy} Q 4 ${yR} ${nl * S} ${yR} Z" fill="none" stroke="var(--line-strong)" stroke-width="1.2"/>`;
   if (deck === 'main'){
     if (!AC.cargoMain) s += `<text x="${LL * S / 2}" y="${cy + 3}" font-size="10" text-anchor="middle" fill="var(--muted)" font-family="Atkinson Hyperlegible,sans-serif">Hauptdeck nur Passagiere, keine Fracht</text>`;
-    else s += `<rect x="${D.main.x0 * S}" y="${yL - 1}" width="${D.main.w * S}" height="5" fill="#E23B3B"/><text x="${(D.main.x0 + D.main.w / 2) * S}" y="${Hh - 1}" font-size="7" text-anchor="middle" fill="var(--muted)" font-family="IBM Plex Mono,monospace">Tür</text><line x1="${AC.barrier * S}" y1="${yR + 3}" x2="${AC.barrier * S}" y2="${yL - 3}" stroke="var(--hazard)" stroke-width="2" stroke-dasharray="3 2"/>`;
+    else s += `<rect x="${D.main.x0 * S}" y="${yL - 1}" width="${D.main.w * S}" height="5" fill="#D93232"/><text x="${(D.main.x0 + D.main.w / 2) * S}" y="${Hh - 1}" font-size="7" text-anchor="middle" fill="var(--muted)" font-family="IBM Plex Mono,monospace">Tür</text><line x1="${AC.barrier * S}" y1="${yR + 3}" x2="${AC.barrier * S}" y2="${yL - 3}" stroke="var(--hazard)" stroke-width="2" stroke-dasharray="3 2"/>`;
   } else {
-    ['lfwd','laft','bulk'].forEach(k => { const d = D[k]; if (d) s += `<rect x="${d.x0 * S}" y="${yR - 4}" width="${d.w * S}" height="5" fill="#E23B3B"/>`; });
+    ['lfwd','laft','bulk'].forEach(k => { const d = D[k]; if (d) s += `<rect x="${d.x0 * S}" y="${yR - 4}" width="${d.w * S}" height="5" fill="#D93232"/>`; });
     const wb = AC.wingBox; s += `<rect x="${wb[0] * S}" y="${cy - 16}" width="${(wb[1] - wb[0]) * S}" height="32" fill="var(--surface-2)" stroke="var(--line)" stroke-dasharray="3 3"/><text x="${(wb[0] + wb[1]) / 2 * S}" y="${cy + 3}" font-size="8.5" text-anchor="middle" fill="var(--muted)" font-family="Atkinson Hyperlegible,sans-serif">Flügelkasten</text>`;
   }
   for (const p of list){
@@ -6795,9 +6908,10 @@ function svgDeck(deck){
   return s;
 }
 function renderPlanTab(){
+  if (scharf){ clearTimeout(scharf.t); scharf = null; }
   const box = $('#tab-plan'); const st = stats(); const W = computeWarnings();
-  const pct = Math.min(100, st.total / PAYLOAD * 100);
-  const cgTxt = st.cg == null ? 'Trag Gewichte ein, dann zeigt das Modell den groben Schwerpunkt der Ladung.' : `Schwerpunkt der Ladung grob bei ${st.cg.toFixed(1).replace('.', ',')} m ab Nase, ${st.cg < 19.5 ? 'vor dem Flügel' : st.cg > 25.5 ? 'hinter dem Flügel' : 'über dem Flügel'}. Nur zur Orientierung, kein Weight and Balance.`;
+  const pct = Math.min(100, st.total / PAYLOAD * 100), versteckt = state.isExample ? 0 : Object.keys(state.plan).filter(id => entry(id) && !BYID[id]).length;
+  const cgTxt = st.cg == null ? 'Trag Gewichte ein, dann zeigt das Modell den groben Schwerpunkt der Ladung.' : `Schwerpunkt der Ladung grob bei ${st.cg.toFixed(1).replace('.', ',')} m ab Nase, ${st.cg < curAC().wingBox[0] ? 'vor dem Flügel' : st.cg > curAC().wingBox[1] ? 'hinter dem Flügel' : 'über dem Flügel'}. Nur zur Orientierung, kein Weight and Balance.`;
   const rows = []; let lastDeck = '';
   const sorted = POS.slice().sort((a,b) => (a.deck === 'main' ? 0 : 1) - (b.deck === 'main' ? 0 : 1) || a.x0 - b.x0 || (a.side === 'R' ? -1 : 1));
   for (const p of sorted){
@@ -6811,7 +6925,8 @@ function renderPlanTab(){
     <div class="bar${st.total > PAYLOAD ? ' over' : ''}" role="img" aria-label="${Math.round(pct)} Prozent der Nutzlast"><span style="width:${pct}%"></span></div>
     <div class="sum-chips"><span class="schip"><b>${st.used}</b> von ${POS.length} belegt</span>${CAT_ORDER.filter(k => st.cnt[k]).map(k => `<span class="schip" style="--c:${CATS[k].color}"><i></i>${CATS[k].code} <b>${st.cnt[k]}</b></span>`).join('')}</div>
     <p class="cg">${cgTxt}</p>
-    ${state.isExample ? '<p class="cg" style="color:var(--ink)"><b>Beispieldaten.</b> Im Beispiel steckt absichtlich ein Fehler bei Gefahrgut. Findest du ihn?</p>' : ''}
+    ${state.isExample ? '<p class="cg" style="color:var(--ink)"><b>Beispieldaten.</b>' + (W.some(w => /getrennt werden/.test(w.t)) ? ' Im Beispiel steckt absichtlich ein Fehler bei Gefahrgut. Findest du ihn?' : ' Ändere, was du willst.') + '</p>' : ''}
+    ${versteckt ? `<p class="cg" style="color:var(--ink)">${versteckt === 1 ? 'Eine Eintragung gehört' : versteckt + ' Eintragungen gehören'} zu einer anderen Einteilung vom Deck. Schaltest du zurück, sind sie wieder da.</p>` : ''}
   </div>
   ${st.dg.length ? `<div class="notoc"><h4>Gefahrgut an Bord</h4>${st.dg.map(p => { const e = entry(p.id); return `<div><b class="mono">${esc(p.label || p.id)}</b> Klasse ${esc((e.dg || []).join(', ') || 'fehlt')}${e.un ? ', ' + esc(e.un) : ''}${e.cao ? ', CAO' : ''}</div>`; }).join('')}<div style="margin-top:6px">NOTOC an den Kapitän. ULDs mit dem rot schraffierten Anhänger kennzeichnen.</div></div>` : ''}
   <div class="card" id="wb-box">${wbHtml()}</div>
@@ -6832,7 +6947,7 @@ function renderTabCount(){
   $('#t-plan').innerHTML = 'Ladeplan' + (n ? `<span class="cnt" aria-label="${n} Stopp Hinweise">${n}</span>` : '');
 }
 function planText(){
-  const st = stats(); const lines = ['A300-600F Ladeplan', ''];
+  const st = stats(); const lines = [curAC().name + ' Ladeplan', ''];
   ['main','lower'].forEach(d => {
     lines.push(d === 'main' ? 'HAUPTDECK' : 'UNTERDECK UND BULK');
     POS.filter(p => d === 'main' ? p.deck === 'main' : p.deck !== 'main').sort((a,b) => a.x0 - b.x0 || (a.side === 'R' ? -1 : 1)).forEach(p => {
@@ -6854,7 +6969,7 @@ function planText(){
 const QUIZ = [
   {q:'Wo ist die große Tür vom Hauptdeck?', a:['Links vorne','Rechts vorne','Links hinten'], c:0, why:'Die Haupttür sitzt links vorne. Sie ist 3,58 m breit und 2,57 m hoch.'},
   {q:'Auf welcher Seite sind die Türen vom Unterdeck?', a:['Links','Rechts','Unten am Bauch'], c:1, why:'Unterdeck vorne, Unterdeck hinten und Bulk haben ihre Türen rechts.'},
-  {q:'Wie hoch darf Ladung im Unterdeck ungefähr sein?', a:['120 cm','162 cm','245 cm'], c:1, why:'Das Unterdeck ist etwa 162 cm (64 in) hoch. Darum passen LD3 Container mit 163 cm genau rein.'},
+  {q:'Wie hoch darf Ladung im Unterdeck ungefähr sein?', a:['120 cm','162 cm','245 cm'], c:1, why:'Das Unterdeck ist 162,6 cm (64 in) hoch. LD3 Container sind genau für diese Höhe gebaut.'},
   {q:'Wo fängst du auf dem Hauptdeck an zu laden?', a:['Direkt an der Tür','Ganz hinten im Heck','In der Mitte über dem Flügel'], c:1, why:'Erst ganz hinten (13, 12, 11), dann Reihe für Reihe nach vorne. Die Positionen an der Tür kommen zum Schluss.'},
   {q:'Wohin gehört Express (XPS)?', a:['Ganz hinten, weit weg von der Tür','Nah an die Tür','Egal'], c:1, why:'Express wird zuletzt geladen und zuerst entladen. Darum nah an die Tür.'},
   {q:'Darf Klasse 3 (entzündbare Flüssigkeit) direkt neben Klasse 5.1 (oxidierend)?', a:['Ja','Nein, trennen'], c:1, why:'Laut IATA DGR Tabelle 9.3.A müssen 3 und 5.1 getrennt werden. Oxidierende Stoffe machen einen Brand viel stärker.'},
@@ -6883,7 +6998,7 @@ function renderQuiz(){
 
 function renderInfoStatic(){
   $('#info-colors').innerHTML = colorList();
-  $('#info-ulds').innerHTML = Object.entries(ULDS).map(([k,u]) => `<li><span class="tchip" style="--c:${u.color};--ci:${inkFor(u.color)}">${k}</span><span><b>${esc(u.name)}.</b> ${esc(u.size)}.</span></li>`).join('');
+  $('#info-ulds').innerHTML = Object.entries(ULDS).map(([k,u]) => `<li><span class="tchip" style="--c:${u.color};--ci:${inkFor(u.color)}">${k}</span><span><b>${esc(u.name)}.</b> ${esc(u.size).replace(/\.?$/, '.')}</span></li>`).join('');
   const cls = ['1','2','3','4.2','4.3','5.1','5.2','8'];
   const rep = c => c === '2' ? '2.1' : c;
   let h = '<thead><tr><th></th>' + cls.map(c => `<th>${c}</th>`).join('') + '</tr></thead><tbody>';
@@ -6902,7 +7017,8 @@ function setTab(t){
 function rebuild(){
   POS = buildPositions(); BYID = Object.fromEntries(POS.map(p => [p.id, p]));
   if (state.selected && !BYID[state.selected]) state.selected = null;
-  if (anim) stopAnim();
+  if (state.isExample) loadExample();
+  if (anim) stopAnim(true);
   build3DPositions();
   renderAll();
 }
@@ -6941,7 +7057,10 @@ $('#caption').addEventListener('click', e => {
   if (a === 'follow') A.follow = !A.follow;
   renderCaption(); if (T) T.dirty = true;
 });
-$('#caption').addEventListener('input', e => { if (e.target.id !== 'cap-range' || !anim) return; anim.t = e.target.value / 1000 * anim.T; anim.playing = false; if (T) T.dirty = true; });
+// Beim Ziehen steht der Film. Nach dem Loslassen läuft er weiter, wenn er vorher lief
+$('#caption').addEventListener('input', e => { if (e.target.id !== 'cap-range' || !anim) return; const A = anim; if (A.zieht == null) A.zieht = A.playing; A.playing = false; A.t = e.target.value / 1000 * A.T; if (T) T.dirty = true; });
+{ const zugEnde = e => { const A = anim; if (e.target.id !== 'cap-range' || !A || A.zieht == null) return; A.playing = A.zieht && (A.dir > 0 ? A.t < A.T : A.t > 0); A.zieht = null; renderCaption(); if (T) T.dirty = true; };
+  ['change','pointerup','pointercancel','touchend','touchcancel','focusout'].forEach(n => $('#caption').addEventListener(n, zugEnde)); }
 $('#quick').addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (!b) return; const a = b.dataset.q; if (a === 'close'){ select(null); return; }
   if (a === 'team'){ setTab('team'); const c = $(`[data-w="${state.selWorker}"]`); if (c) c.scrollIntoView({block:'nearest', behavior:reduced ? 'auto' : 'smooth'}); return; }
   setCat(state.selected, a); });
@@ -6974,16 +7093,21 @@ posBox.addEventListener('input', e => {
   changed({keepPos:true});
 });
 
-let clearArmed = null;
+// Knöpfe, die etwas leeren, fragen einmal nach. scharf merkt sich, welcher wartet
+let scharf = null;
+function nachfragen(b, frage){
+  if (scharf && scharf.b === b){ clearTimeout(scharf.t); scharf = null; return true; }
+  if (scharf) scharf.zu(); const alt = b.textContent, zu = () => { clearTimeout(scharf.t); scharf = null; b.classList.remove('armed'); b.textContent = alt; };
+  b.classList.add('armed'); b.textContent = frage; scharf = {b, zu, t:setTimeout(zu, 3500)}; return false;
+}
 $('#tab-plan').addEventListener('click', e => {
   const g = e.target.closest('[data-goto]'); if (g){ select(g.dataset.goto); setTab('pos'); return; }
   const tr = e.target.closest('tr[data-id]'); if (tr){ select(tr.dataset.id); return; }
   const pl = e.target.closest('.pl'); if (pl){ select(pl.dataset.id); return; }
   const b = e.target.closest('[data-plan]'); if (!b) return; const a = b.dataset.plan;
-  if (a === 'example'){ loadExample(); save(); renderAll(); return; }
+  if (a === 'example'){ if (!state.isExample && stats().used && !nachfragen(b, 'Eigenen Plan ersetzen?')) return; loadExample(); save(); filmPruefen(); renderAll(); return; }
   if (a === 'clear'){
-    if (clearArmed){ clearTimeout(clearArmed); clearArmed = null; state.plan = {}; state.isExample = false; save(); renderAll(); return; }
-    b.classList.add('armed'); b.textContent = 'Wirklich alles leeren?'; clearArmed = setTimeout(() => { clearArmed = null; b.classList.remove('armed'); b.textContent = 'Alles leeren'; }, 3500); return;
+    if (!nachfragen(b, 'Wirklich alles leeren?')) return; state.plan = {}; state.isExample = false; save(); filmPruefen(); renderAll(); return;
   }
   if (a === 'copy'){
     const txt = planText();
@@ -7003,11 +7127,11 @@ const teamBox = $('#tab-team');
 teamBox.addEventListener('click', e => {
   const pr = e.target.closest('[data-proc]'); if (pr){ runProc(pr.dataset.proc); return; }
   const sh = e.target.closest('[data-wshow]');
-  if (sh){ e.preventDefault(); if (!state.apron){ state.apron = true; state.doors = state.phase === 'turn'; renderToolbar(); } selectWorker(sh.dataset.wshow, true); return; }
-  const sb = e.target.closest('.seg button'); if (sb){ if (anim) stopAnim(); setPhase(sb.dataset.val); return; }
+  if (sh){ e.preventDefault(); if (!state.apron){ state.apron = true; state.doors = state.phase === 'turn'; renderToolbar(); } selectWorker(sh.dataset.wshow, true); zurBuehne(); return; }
+  const sb = e.target.closest('.seg button'); if (sb){ if (anim) stopAnim(); setPhase(sb.dataset.val); zurBuehne(); return; }
   const tl = e.target.closest('[data-tl]');
-  if (tl){ const r = TIMELINE[+tl.dataset.tl]; if (anim) stopAnim(); if (!state.apron){ state.apron = true; } setPhase(r[3]); selectWorker(r[4], true); return; }
-  if (e.target.closest('[data-team="show"]')){ state.apron = true; state.doors = state.phase === 'turn'; save(); renderToolbar(); apply3D(); renderTeamTab(); goView('apron'); }
+  if (tl){ const r = TIMELINE[+tl.dataset.tl]; if (anim) stopAnim(); if (!state.apron){ state.apron = true; } setPhase(r[3]); selectWorker(r[4], true); zurBuehne(); return; }
+  if (e.target.closest('[data-team="show"]')){ state.apron = true; state.doors = state.phase === 'turn'; save(); renderToolbar(); apply3D(); renderTeamTab(); goView('apron'); zurBuehne(); }
 });
 teamBox.addEventListener('keydown', e => { const tl = e.target.closest && e.target.closest('[data-tl]'); if (tl && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); tl.click(); } });
 teamBox.addEventListener('input', e => {
@@ -7027,7 +7151,7 @@ POS = buildPositions(); BYID = Object.fromEntries(POS.map(p => [p.id, p]));
 if (state.selected && !BYID[state.selected]) state.selected = null;
 if (state.selWorker && !TEAM_BY[state.selWorker]) state.selWorker = null;
 if (state.apron) state.doors = state.phase === 'turn';
-if (!init3D()) { $('#nogl').hidden = false; $('#hint').hidden = true; $('#views').hidden = true; $('#filmrow').hidden = true; }
+if (!init3D()) { noglText(typeof THREE === 'undefined' || !THREE.OrbitControls ? 'netz' : 'browser'); $('#legend').hidden = true; $('#legendToggle').setAttribute('aria-expanded', 'false'); $('#legendToggle').classList.remove('on'); $('#hint').hidden = true; $('#views').hidden = true; $('#filmrow').hidden = true; }
 renderInfoStatic();
 renderSpec();
 A300F.Builder.mount($('#tab-build'), builderCtx());

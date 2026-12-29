@@ -22,7 +22,7 @@ window.A300F = window.A300F || {};
   A.SRC = {
     airbus:{name:'Airbus, A300-600 Seite', url:'https://www.airbus.com/en/who-we-are/our-history/commercial-aircraft-history/previous-generation-aircraft/a300-600'},
     airbusF:{name:'Airbus, A300-600F Seite', url:'https://airbus.com/en/who-we-are/company-history/commercial-aircraft-history/previous-generation-aircraft/a300-600/a300-600f'},
-    ac:{name:'Airbus Airplane Characteristics A300F4-600, Dez. 2009 (aus dieser Umgebung nicht abrufbar)', url:'https://aircraft.airbus.com/sites/g/files/jlcbta126/files/2023-02/Airbus-Commercial-Aircraft-AC-A300F4-600-Dec-2009.pdf'},
+    ac:{name:'Airbus Airplane Characteristics A300F4-600, Dez. 2009 (nicht selbst geöffnet)', url:'https://aircraft.airbus.com/sites/g/files/jlcbta126/files/2023-02/Airbus-Commercial-Aircraft-AC-A300F4-600-Dec-2009.pdf'},
     ahk:{name:'air Hongkong Datenblatt A300-600F (dein Bild 4)'},
     img1:{name:'Ladeplan A300-600F mit Positionen 1 bis 32 (dein Bild 1)'},
     img3:{name:'Ladeplan mit 1 bis 13 und P1 bis P7 (dein Bild 3)'},
@@ -58,15 +58,15 @@ window.A300F = window.A300F || {};
     },
     mtow:{v:170500, u:'kg', st:'ok', src:['ahk','gcc']},
     mlw:{v:140000, u:'kg', st:'doc', src:['ahk']},
-    mzfw:{v:130000, u:'kg', st:'ok', src:['airbusF'], note:'Airbus: 286,6 × 1000 lb.'},
+    mzfw:{v:130000, u:'kg', st:'ok', src:['airbusF'], note:'Airbus nennt 286,6 × 1000 lb.'},
     oew:{v:78335, u:'kg', st:'train', src:['gcc'], note:'Das Leergewicht (OEW) ist für jedes Flugzeug anders. Echter Wert steht im Weight and Balance Handbuch.'},
     payload:{v:53000, u:'kg', st:'doc', src:['ahk'], note:'Brutto Nutzlast laut air Hongkong. Rechnerisch begrenzt MZFW minus OEW die Nutzlast.'},
     volMain:{v:306.7, u:'m³', st:'doc', src:['ahk']},
     volFwd:{v:53.69, u:'m³', st:'doc', src:['ahk']},
     volAft:{v:44.74, u:'m³', st:'doc', src:['ahk']},
     volBulk:{v:11.27, u:'m³', st:'conflict', src:['ahk','img1'], note:'Dein Bild 1 nennt 17 m³ für Y und Z.'},
-    mdConfig:{st:'ok', src:['airbusF'], note:'Airbus: bis zu 21 Paletten 88 × 125 in nebeneinander oder 15 Paletten 96 × 125 in in einer Reihe, jeweils bis 96 in hoch.'},
-    ldConfig:{st:'conflict', src:['airbusF','wiki','ahk'], note:'Airbus: 7 Paletten oder 23 LD3. Wikipedia und dein Bild 4 zeigen 22 LD3. Wo die 23. LD3 steht, ist nicht belegt. Darum zeigt das Modell 22.'},
+    mdConfig:{st:'ok', src:['airbusF'], note:'Airbus nennt bis zu 21 Paletten 88 × 125 in nebeneinander oder 15 Paletten 96 × 125 in in einer Reihe, jeweils bis 96 in hoch.'},
+    ldConfig:{st:'conflict', src:['airbusF','wiki','ahk'], note:'Airbus nennt 7 Paletten oder 23 LD3. Wikipedia und dein Bild 4 zeigen 22 LD3. Wo die 23. LD3 steht, ist nicht belegt. Darum zeigt das Modell 22.'},
     cg:{st:'unver', note:'Stationsarme, MAC und Schwerpunktgrenzen liegen nicht verifiziert vor. Jede Schwerpunktrechnung ist ein Trainingsbeispiel ohne Freigabe.'}
   };
 

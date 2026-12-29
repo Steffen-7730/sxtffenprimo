@@ -118,10 +118,10 @@
     [[-66, 66], [-70, -48], [70, 96], [66, -96]].forEach(([x, z]) => mast(b, lamp, x, z));
   }
   /* ---------- Verkehr auf der Straße hinter der Halle ---------- */
-  // Ort kommt allein aus der Zeit. Die Enden der Straße liegen hinter Gebäuden
+  // Ort kommt allein aus der Zeit. Die Enden der Straße liegen hinter Gebäuden. Auf einer Spur fahren alle gleich schnell
   function verkehr(rt) {
     const M = A.modelle; if (!M) return () => {}; const Z0 = -146, Z1 = 156, L = Z1 - Z0;
-    const wagen = [['lkw', -77.4, 1, 8.2, 40], ['transporter', -73.4, -1, 9.6, 150], ['lkw', -73.4, -1, 8.2, 330], ['transporter', -77.4, 1, 9.6, 260]].map(q => {
+    const wagen = [['lkw', -77.4, 1, 8.4, 40], ['transporter', -73.4, -1, 9.2, 150], ['lkw', -73.4, -1, 9.2, 330], ['transporter', -77.4, 1, 8.4, 260]].map(q => {
       const g = new THREE.Group(), b = new kit.Batch(), m = M.mass(q[0]); M.setze(b, q[0], 0, 0, 0); [-1, 1].forEach(s => { b.box(0.05, 0.16, 0.26, m[0] - 0.02, 0.92, s * (m[2] - 0.42), 0xfff4dc, {m:'lamp', glow:0.8, b:0}); b.box(0.05, 0.14, 0.2, -m[0] + 0.04, 0.95, s * (m[2] - 0.3), 0xe0202a, {m:'lamp', glow:0.45, b:0}); });
       const w = kit.wheels(M.raeder(q[0])); g.add(b.build(), w.mesh); g.visible = false; g.rotation.y = q[2] > 0 ? -Math.PI / 2 : Math.PI / 2; g.position.x = q[1]; rt.add(g); return {g, w, q}; });
     return t => wagen.forEach(({g, w, q}) => { const s = (t * q[3] + q[4]) % (L + 120), an = s < L; if (g.visible !== an) g.visible = an; if (!an) return; g.position.z = q[2] > 0 ? Z0 + s : Z1 - s; w.set(s, 0); });

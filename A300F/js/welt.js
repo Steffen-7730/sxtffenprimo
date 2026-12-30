@@ -59,7 +59,7 @@
     const flug = new THREE.Group(), vf = new THREE.Group(), ort = A.site.build(L), ladung = new THREE.Group(), platzG = [new THREE.Group(), new THREE.Group()], studio = A.look.boden({r:120, weit:100, raster:10}); studio.position.set(27, BODEN, 0);
     ort.root.position.y = BODEN; scene.add(flug, vf, ort.root, studio); flug.add(ladung, platzG[0], platzG[1]); vf.name = 'vorfeld'; X.ort = ort;
     const G = A.gse3d, fz = X.fz = {mdl:G.mainLoader({nr:'L 04'}), ldlF:G.lowerLoader({nr:'L 07'}), ldlA:G.lowerLoader({nr:'L 09', spiegel:true}), belt:G.beltLoader({nr:'B 03'}), stairs:G.stairs({nr:'S 21'}), gpu:G.gpu({nr:'G 05'}), fuel:G.fuel({nr:'F 08'}), push:G.pushback({nr:'P 02'}), fork:G.forklift({nr:'R 06'})};
-    const KS = {mdl:[9.2, 4.6, -4.5], ldlF:[9.6, 3.9, -4.8], ldlA:[9.6, 3.9, -4.8], belt:[7.3, 1.9, -3.6], stairs:[7.8, 1.6, -4], gpu:[3.1, 1.7, 0], fuel:[7.4, 2.5, 0], push:[5.5, 2.7, 0], fork:[2.8, 1.25, -0.2]};
+    const KS = {mdl:[9.2, 4.6, -4.5], ldlF:[9.6, 3.9, -4.8], ldlA:[9.6, 3.9, -4.8], belt:[7.3, 1.9, -3.6], stairs:[7.8, 1.6, -4], gpu:[3.1, 1.7, 0], fuel:[7.7, 2.5, -0.17], push:[5.5, 2.7, 0], fork:[2.8, 1.25, -0.2]};
     for (const k in fz) { vf.add(fz[k].root); L.blobs.add(fz[k].root, KS[k][0], KS[k][1], {dx:KS[k][2]}); fz[k]._i = k.charCodeAt(0) + k.length; }
     [['L', 'weiss', 'T 12'], ['R', 'gelb', 'T 15'], ['S', 'blau', 'T 18']].forEach(([k, farbe, nr], i) => {
       const z = X.zug[k] = {tug:G.tug({farbe, nr}), dolly:[0, 1, 2].map(j => G.dolly({nr:'D 3' + (1 + (i * 3 + j) % 4)})), wagen:k === 'S' ? [G.wagen({nr:'D 32'})] : [], mz:{}}; z.tug._i = i * 3;

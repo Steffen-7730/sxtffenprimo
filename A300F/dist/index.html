@@ -864,10 +864,10 @@ window.A300F = window.A300F || {};
      Alle Polygone sind konvex. Die Seitenschrägen sind aus der Rumpfform (5,28 m innen) abgeleitet. */
   A.CONTOURS = {
     MD_SBS_L:{name:'Hauptdeck nebeneinander, linke Seite', deck:'main', ulds:['PAG','PAJ'], len:317.5, wid:223.5,
-      poly:[[0,0],[223.5,0],[223.5,155],[140,243.8],[0,243.8]], hMax:243.8, outboard:'rechts im Bild',
+      poly:[[0,0],[223.5,0],[223.5,155],[140,243.8],[0,243.8]], hMax:243.8,
       st:{h:'ok', shape:'unver'}, note:'Höhe 96 in laut Airbus. Die Schräge außen ist aus der Rumpfform abgeleitet und nicht verifiziert.'},
     MD_SBS_R:{name:'Hauptdeck nebeneinander, rechte Seite', deck:'main', ulds:['PAG','PAJ'], len:317.5, wid:223.5,
-      poly:[[0,0],[223.5,0],[223.5,243.8],[83.5,243.8],[0,155]], hMax:243.8, outboard:'links im Bild',
+      poly:[[0,0],[223.5,0],[223.5,243.8],[83.5,243.8],[0,155]], hMax:243.8,
       st:{h:'ok', shape:'unver'}, note:'Höhe 96 in laut Airbus. Die Schräge außen ist aus der Rumpfform abgeleitet und nicht verifiziert.'},
     MD_SR:{name:'Hauptdeck eine Reihe, Mitte', deck:'main', ulds:['PMC'], len:243.8, wid:317.5,
       poly:[[0,0],[317.5,0],[317.5,170],[278.75,208],[38.75,208],[0,170]], hMax:208,
@@ -1083,6 +1083,7 @@ window.A300F = window.A300F || {};
   };
 
   /* Liegt der Querschnitt eines Packstücks in der Kontur? Prüft Unter und Oberkante und alle Knickhöhen dazwischen. */
+  // Quer zählt von der rechten zur linken Seite vom Flugzeug. Klein ist rechts, groß ist links
   R.contourFit = function (poly, z0, z1, y0, y1) {
     const hs = [y0, y1];
     poly.forEach(p => { if (p[1] > y0 && p[1] < y1) hs.push(p[1]); });
@@ -1090,7 +1091,7 @@ window.A300F = window.A300F || {};
     for (const h of hs) {
       const s = R.spanAt(poly, h);
       if (!s) { worst = {side:'oben', over:h - Math.max(...poly.map(p => p[1])), h}; continue; }
-      const left = s[0] - z0, right = z1 - s[1];
+      const right = s[0] - z0, left = z1 - s[1];
       if (left > 0.05 && (!worst || left > worst.over)) worst = {side:'links', over:left, h};
       if (right > 0.05 && (!worst || right > worst.over)) worst = {side:'rechts', over:right, h};
     }
@@ -1279,12 +1280,12 @@ window.A300F = window.A300F || {};
     const deck = {main:0, lfwd:0, laft:0, bulk:0};
     let payload = 0, mom = 0;
     items.forEach(it => { deck[it.zone] += it.kg; payload += it.kg; mom += it.kg * it.arm; });
-    const oew = +inp.oew || 0, tof = +inp.tof || 0, trip = +inp.trip || 0;
+    const oew = +inp.oew || 0, tof = +inp.tof || 0, trip = Math.min(+inp.trip || 0, tof);
     const zfw = oew + payload, tow = zfw + tof, lw = tow - trip;
     const cg = (oew * inp.oewArm + mom + tof * inp.fuelArm) / Math.max(1, oew + payload + tof);
     return {deck, payload, zfw, tow, lw, cg, payloadCg:payload ? mom / payload : null,
       lim:{mzfw:AC.mzfw.v, mtow:AC.mtow.v, mlw:AC.mlw.v},
-      over:{zfw:zfw > AC.mzfw.v, tow:tow > AC.mtow.v, lw:lw > AC.mlw.v},
+      over:{zfw:zfw > AC.mzfw.v, tow:tow > AC.mtow.v, lw:lw > AC.mlw.v, trip:(+inp.trip || 0) > tof},
       maxPayload:AC.mzfw.v - oew};
   };
 
@@ -1975,7 +1976,9 @@ window.A300F = window.A300F || {};
     const fl = new THREE.Mesh(flat(H.x0, H.z0, H.x1, H.z1, 0.006, 9), new THREE.MeshStandardMaterial({color:0xb7bcbf, roughness:0.42, metalness:0, map:tex, emissive:0xffdcae, emissiveMap:tex, emissiveIntensity:0, polygonOffset:true, polygonOffsetFactor:-0.5, polygonOffsetUnits:-1})); fl.receiveShadow = true; rt.add(fl); S.hallFloor = fl;
     // Rollweg hinten
     // Breiter und blasser als echt. So bleiben die Linien aus der Ferne ruhig
-    st.line(162, -700, 162, 700, 1.2, 0xb8994a); [128.8, 195.2].forEach(x => st.line(x, -700, x, 700, 0.9, 0xacaeb0)); st.arc(150, 12, 12, -Math.PI / 2, 0, 0.8, 0xb8994a);
+    // Eigene Fläche, weil der Wald sie verdecken muss. Er wird als erste durchsichtige Fläche gemalt, die Linien also noch davor
+    const rw = new Paint(); rw.line(162, -700, 162, 700, 1.2, 0xb8994a); [128.8, 195.2].forEach(x => rw.line(x, -700, x, 700, 0.9, 0xacaeb0)); st.arc(150, 12, 12, -Math.PI / 2, 0, 0.8, 0xb8994a);
+    const rwm = rw.mesh(pm); rwm.renderOrder = -60; rt.add(rwm);
     const sm1 = st.mesh(pm); rt.add(sm1); S.pm = pm;
     [['LANGSAM', sm + 2.1, 22, Math.PI / 2, 5, '#f2f4f5'], ['STOPP', sm - 2.2, 34, -Math.PI / 2, 4.4, '#f2f4f5'], ['GEFAHRGUT', H.x0 + 3.8, 57.2, 0, 3.6, '#e23b3b'], ['ABHOLUNG', P.dolly + 2.6, 50, Math.PI / 2, 3.6, '#ffcc00']].forEach(q => { const m = groundText(q[0], q[4], q[5], {dreh:q[3]}); m.position.x = q[1]; m.position.z = q[2]; rt.add(m); });
     // Feste Bauten
@@ -2224,9 +2227,9 @@ window.A300F = window.A300F || {};
         for (const q of list) { q.soll = 0; if (!q.get(v)) { q.al = 0; continue; } const d = v.distanceTo(cam.position); v.project(cam); if (v.z > 1 || Math.abs(v.x) > 1.05 || Math.abs(v.y) > 1.05) { q.al = 0; continue; } q.sx = (v.x + 1) * W / 2; q.sy = (1 - v.y) * H / 2; q.pm = f / d; q.d = d; q.sel = !!(q.wahl && q.wahl()); sicht.push(q); }
         sicht.sort((a, b) => (b.sel - a.sel) || (a.rang - b.rang) || (a.d - b.d));
         for (const q of sicht) {
-          const t = q.text(q.pm); q.punkt = null; if (!t) continue; const b = bild(t.a, t.b || '', t.col || '', q.art, q.sel), ox = Math.max(3, Math.min(W - b.w - 3, q.sx - b.w / 2)), oy = q.sy - b.h - 4; let ok = -1;
-          const n = q.art === 'platz' ? 1 : q.art === 'tafel' ? 3 : 5; for (let i = 0; i < n; i++) { const c = (i === 0 ? q.ver : i - 1 < q.ver ? i - 1 : i); if (c >= n) continue; const p = lage(c, b); if (frei(ox + p[0], oy + p[1], b.w, b.h)) { ok = c; break; } }
-          q.b = b; if (ok >= 0) { q.ver = ok; const p = lage(ok, b); q.px = ox + p[0]; q.py = oy + p[1]; q.soll = 1; taken.push(q.px - 1, q.py - 1, b.w + 2, b.h + 2); } else if (q.sel) { q.px = ox; q.py = oy; q.soll = 1; } else q.punkt = t.col;
+          const t = q.text(q.pm); q.punkt = null; if (!t) continue; const b = bild(t.a, t.b || '', t.col || '', q.art, q.sel), ox = q.sx - b.w / 2, oy = q.sy - b.h - 4, da = c => { const p = lage(c, b); return [Math.max(3, Math.min(W - b.w - 3, ox + p[0])), Math.max(3, Math.min(H - b.h - 3, oy + p[1]))]; }; let ok = -1; // immer ganz im Bild
+          const n = q.art === 'platz' ? 1 : q.art === 'tafel' ? 3 : 5; for (let i = 0; i < n; i++) { const c = (i === 0 ? q.ver : i - 1 < q.ver ? i - 1 : i); if (c >= n) continue; const p = da(c); if (frei(p[0], p[1], b.w, b.h)) { ok = c; break; } }
+          q.b = b; if (ok >= 0) { q.ver = ok; [q.px, q.py] = da(ok); q.soll = 1; taken.push(q.px - 1, q.py - 1, b.w + 2, b.h + 2); } else if (q.sel) { [q.px, q.py] = da(0); q.soll = 1; } else q.punkt = t.col;
         }
         let ruhig = true;
         for (let i = sicht.length - 1; i >= 0; i--) { const q = sicht[i]; q.al += (q.soll - q.al) * 0.22; if (Math.abs(q.soll - q.al) < 0.02) q.al = q.soll; else ruhig = false;
@@ -3198,7 +3201,8 @@ float seil(float d, float w, float px) { return clamp((w - d) / px + 0.5, 0.0, 1
   float P = uS / ${T_FOLIE.toFixed(3)} * vL.z, m = floor(P - vF.z), g = 0.30; if (uS <= 0.0 || (uS < ${T_FOLIE.toFixed(3)} && (m < 0.0 || vF.w > g * (m + vF.z) + 0.46))) discard;
   vec2 q = vF.xy; float n0 = texture2D(tDetail, vec2(q.x * 0.10, q.y * 0.75 + q.x * 0.04)).g, n1 = texture2D(tDetail, vec2(q.x * 0.10 + 0.004, q.y * 0.75 + q.x * 0.04)).g, n2 = texture2D(tDetail, vec2(q.x * 0.10, q.y * 0.75 + q.x * 0.04 + 0.012)).g; bm = vec2(n0 - n1, n0 - n2) * 1.5;
   float ba = abs(fract((vF.w - g * vF.z) / g) - 0.5) * g, px = length(vec2(dFdx(vF.w), dFdy(vF.w))) + 1e-5; diffuseColor.a = 0.05 + 0.07 * smoothstep(0.5, 0.75, n0) + 0.13 * seil(ba, 0.004, px); rR = 0.13; rW = 1.0; glanz = 0.8;
- } else if (ar > 8.5) { float v = smoothstep(0.66, 0.76, uS); if (v <= 0.0) discard; diffuseColor.a *= v; }
+ } else if (ar > 8.5) { float v = smoothstep(0.96, 0.995, uS); // Etikett erst, wenn die Gurte straff sind
+  if (v <= 0.0) discard; diffuseColor.a *= v; }
  diffuseColor.a *= min(uN, 1.0); if (diffuseColor.a < 0.004) discard; // uN blendet mit der Entfernung
 `;
   const F_NORMAL2 = `
@@ -5454,6 +5458,8 @@ float seil(float d, float w, float px) { return clamp((w - d) / px + 0.5, 0.0, 1
   const quer = (P, k, raus, v, ab) => { const q = P.fz[k], l = Math.abs(q.zp - q.z); return {k, ab, d:dauer(l, v), lage:(c, o) => { const e = F(c, 0.25), m = raus ? 1 - e : e; o.x = q.x; o.h = q.h; o.z = lerp(q.zp, q.z, m); return m; }}; };
   const strecke = (k, weg, a, b, v, ab, zug) => ({k, ab, weg, zug, d:dauer(b - a, v), a, b, lage:(c, o) => { const s = lerp(a, b, F(c, 0.2)); if (!zug) weg.at(s, o); return s; }});
   const PLATZ1 = 4; // so weit hinter dem Zug an der Halle hält der nächste
+  // Über dem Sitz ist das Dach im kleinen Cockpit niedrig. Der Kapitän richtet sich erst weiter hinten auf
+  const geduckt = (P, o) => { if (!P.AC.cargoMain && o.y > P.pilot.y - 0.05 && Math.abs(o.z) < 1) o.beuge = 0.85 * (1 - W((o.x - P.pilot.x - 0.55) / 0.9)); };
   const ST = 0.9, steigt = (S, id, auf, k) => { const o = S.leute[id]; o.steigt = auf; o.steigK = clamp(k, 0, 1); }; // aus dem Fahrzeug steigen. k 0 auf dem Sitz, 1 am Boden
 
   function ablaufAn(P) {
@@ -5467,7 +5473,7 @@ float seil(float d, float w, float px) { return clamp((w - d) / px + 0.5, 0.0, 1
     // Technik: Klötze am Bugrad, dann Bodenstrom
     let g = G(-3.4, -2.2, 0.3).steh(1.0, 'stehen').geh([[gn - 1.5, -1.0]], 1.8).steh(2.6, 'hocken', -0.4).geh([[gn - 0.9, -1.6]], 1); A1.klotz = g.t - 3.6; A1.kabel = Math.max(g.t + 0.1, Z.gpu.t1) + 0.7; g.steh(Math.max(0.1, Z.gpu.t1 - g.t) + 2.4, 'pruefen', -0.5).geh([[gp.x + 1.7, -2.2], [gp.x + 1.25, gp.z - 0.1]], 1.2); fin(g.t); V.tech = g.steh(L, 'pult', PI).sp;
     // Der Kapitän steht im Cockpit auf und kommt die Treppe herunter
-    const kp = P.pilot; A1.crew = Z.stairs.t1 + 1.9; A1.kap = A1.crew - 3.4; g = G(kp.x + 0.4, 0, PI, kp.y).steh(A1.kap + ST, 'stehen').geh([[c[0] - 0.3, 0.5, kp.y], [c[0], c[2] - 0.8, yS]], 1.3); g.steh(Math.max(0.3, A1.crew + 1.0 - g.t), 'stehen', -H).geh([[c[0], c[2] + 1.3, yS], [c[0], c[2] + 7.95, BODEN], [c[0] - 1.5, c[2] + 8.8, BODEN], [-2.9, 5, BODEN], [-2.4, gross ? 0.9 : 0.4, BODEN]], 2.05); fin(g.t); V.cpt = g.steh(L, 'pruefen', 0).sp;
+    const kp = P.pilot; A1.crew = Z.stairs.t1 + 1.9; A1.kap = A1.crew - 3.4; g = G(kp.x + 0.4, 0, PI, kp.y).steh(A1.kap + ST, 'stehen').geh([[c[0] - 0.3, gross ? 0.5 : 0.2, kp.y], [c[0], gross ? c[2] - 0.8 : 0.55, yS]], 1.3); g.steh(Math.max(0.3, A1.crew + 1.0 - g.t), 'stehen', -H).geh([[c[0], c[2] + 1.3, yS], [c[0], c[2] + 7.95, BODEN], [c[0] - 1.5, c[2] + 8.8, BODEN], [-2.9, 5, BODEN], [-2.4, gross ? 0.9 : 0.4, BODEN]], 2.05); fin(g.t); V.cpt = g.steh(L, 'pruefen', 0).sp;
     // Nina schiebt den Wagen heran
     g = G(P.cart.x + 1.97, P.cart.z, PI).steh(Z.cart.t1 + 0.4, 'stehen').geh([[P.cart.x + 1.9, P.cart.z + 1.3], [b.nina[0], b.nina[1]]], 1.4); fin(g.t); V.bulkOut = g.steh(L, 'warten', 0.5).sp;
     // Ali steigt vom Bandwagen und geht über das Band in den Laderaum
@@ -5492,7 +5498,7 @@ float seil(float d, float w, float px) { return clamp((w - d) / px + 0.5, 0.0, 1
     V.marsh = G(c[0] - 2.2, c[2] + 6.6, -0.6).steh(12, 'warten').geh([[-3.6, 8.2], [-7.4, 5.2]], 1.4).steh(1, 'stehen', -0.3).steh(L, 'winken', -0.3).sp;
     V.wing = G(P.wx, P.hs - 0.9, PI).steh(8, 'warten').geh([[P.wx, P.hs + 1.7]], 1.2).steh(1, 'stehen', H).steh(L, 'fluegel', H).sp;
     V.tech = G(gp.x + 1.25, gp.z - 0.1, PI).steh(7.0, 'pult', PI).geh([[gp.x + 1.7, -2.2], [gn - 0.9, -1.6]], 1.4).steh(1.8, 'pruefen', -0.5).geh([[gn - 1.5, -1.0]], 1).steh(2.4, 'hocken', -0.4).geh([[-1.6, -5.4], [-4.6, -7.4]], 1.7).steh(L, 'headset', 0.4).sp;
-    const kp = P.pilot; g = G(-2.4, gross ? 0.9 : 0.4, 0).geh([[-2.9, 5, BODEN], [c[0] - 1.5, c[2] + 8.8, BODEN], [c[0], c[2] + 7.95, BODEN], [c[0], c[2] + 1.3, yS], [c[0], c[2] - 0.8, yS], [c[0] - 0.3, 0.5, kp.y], [kp.x + 0.4, 0, kp.y]], 2.0).steh(0.5, 'stehen', PI); A1.kap = g.t; V.cpt = g.steh(L, 'stehen').sp;
+    const kp = P.pilot; g = G(-2.4, gross ? 0.9 : 0.4, 0).geh([[-2.9, 5, BODEN], [c[0] - 1.5, c[2] + 8.8, BODEN], [c[0], c[2] + 7.95, BODEN], [c[0], c[2] + 1.3, yS], [c[0], gross ? c[2] - 0.8 : 0.55, yS], [c[0] - 0.3, gross ? 0.5 : 0.2, kp.y], [kp.x + 0.4, 0, kp.y]], 2.0).steh(0.5, 'stehen', PI); A1.kap = g.t; V.cpt = g.steh(L, 'stehen').sp;
     V.bulkOut = G(b.nina[0], b.nina[1], 0.5).steh(0.6, 'warten').geh([[P.cart.x + 1.4, b.nina[1] - 1.6], [P.cart.x + 1.6, -(P.rot + 0.9)]], 1.6).steh(L, 'warten', H).sp;
     return A1;
   }
@@ -5509,7 +5515,7 @@ float seil(float d, float w, float px) { return clamp((w - d) / px + 0.5, 0.0, 1
       fahrzeug(P, S, Z.belt, u); z.belt.tip = lerp(1.3, P.hB + 0.04, wk(u, a.tip[0], a.tip[1])); T.bulk = wk(u, a.bulk[0], a.bulk[1]); fahrzeug(P, S, Z.stairs, u); z.stairs.top = lerp(2.75, z.stairs.top, wk(u, Z.stairs.t1 - 0.6, Z.stairs.t1 + 1.7)); T.crew = wk(u, a.crew, a.crew + 1.5); fahrzeug(P, S, Z.gpu, u); z.gpu.kabel = wk(u, a.kabel, a.kabel + 0.9);
       fahrzeug(P, S, Z.fuel, u); z.fuel.hub = lerp(1.0, 1.6, wk(u, a.buehne, a.buehne + 1.4)); z.fuel.schlauch = wk(u, a.buehne + 1.4, a.buehne + 2.6); S.klein.kloetze = wk(u, a.klotz, a.klotz + 2.2); S.klein.kegel = wk(u, 2, 7);
       const C = S.cart, sc = Z.cart.lage(clamp((u - Z.cart.t0) / Z.cart.d, 0, 1), C); C.weg = sc; C.vis = true; if (gross) zugFahrt(S, Z.L, u); zugFahrt(S, Z.R, u);
-      leuteTurn(P, u - s, S, t); ['sup', 'wing', 'tech', 'cpt', 'bulkOut', 'bulkIn', 'fuel', 'marsh'].forEach(id => spur(P, S, id, Math.max(0, u), V[id])); if (u < a.kap) sitzt(S, 'cpt', 'cockpit'); else if (u < a.kap + ST) steigt(S, 'cpt', 'cockpit', (u - a.kap) / ST); if (u < 0) { L.marsh.act = u < -1.4 ? 'einwinken' : 'stopp'; L.marsh.k = 0; if (u > -1.4 && u < -0.9) { L.marsh.act2 = 'einwinken'; L.marsh.mix = 1 - (u + 1.4) / 0.5; } }
+      leuteTurn(P, u - s, S, t); ['sup', 'wing', 'tech', 'cpt', 'bulkOut', 'bulkIn', 'fuel', 'marsh'].forEach(id => spur(P, S, id, Math.max(0, u), V[id])); geduckt(P, L.cpt); if (u < a.kap) sitzt(S, 'cpt', 'cockpit'); else if (u < a.kap + ST) steigt(S, 'cpt', 'cockpit', (u - a.kap) / ST); if (u < 0) { L.marsh.act = u < -1.4 ? 'einwinken' : 'stopp'; L.marsh.k = 0; if (u > -1.4 && u < -0.9) { L.marsh.act2 = 'einwinken'; L.marsh.mix = 1 - (u + 1.4) / 0.5; } }
       if (u < a.band) sitzt(S, 'bulkIn', 'belt'); else if (u < a.band + ST) steigt(S, 'bulkIn', 'belt', (u - a.band) / ST); if (u < a.tobias) sitzt(S, 'fuel', 'fuel'); else if (u < a.tobias + ST) steigt(S, 'fuel', 'fuel', (u - a.tobias) / ST); else if (u > a.buehne) { L.fuel.y = BODEN + z.fuel.hub; L.fuel.blick = zuPerson(L.fuel, P.tank.punkt[0], AC.cy - AC.R * 0.55, P.tank.punkt[1] + 0.8); L.fuel.blickK = W((u - a.buehne - 1.4) / 1.2); }
       { const e = u - Z.cart.t1 - 0.4, n = lok(C, -1.97, 0), g = clamp(Math.min(u - Z.cart.t0, Z.cart.t1 - u) / 0.5, 0, 1), o = L.bulkOut; if (e < 0) { setz(o, n[0], BODEN, n[1], C.h, 'schieben'); o.act2 = null; o.gehen = W(g); o.weg = sc; o.tempo = 1.75; } else if (e < WX) { wechsel(o, o.act, 'schieben', e); o.griff = 1 - W(e / 0.4); } if (e < 0.4) { o.hl = [0.67, 1.08, -0.3]; o.hr = [0.67, 1.08, 0.3]; } }
       if (gross) { if (u < a.lena) aufLader(P, S, 'inMain', 'mdl', HINTEN, 'warten', 0); else { spur(P, S, 'inMain', u - a.lena, V.inMain); if (u - a.lena < WX) wechsel(L.inMain, L.inMain.act, 'warten', u - a.lena); } } else spur(P, S, 'lm', Math.max(0, u), V.lm);
@@ -5521,7 +5527,7 @@ float seil(float d, float w, float px) { return clamp((w - d) / px + 0.5, 0.0, 1
     z.belt.tip = lerp(P.hB + 0.04, 1.3, wk(u, ta - 1.8, ta + 0.2)); T.bulk = 1 - wk(u, ta - 1.6, ta); fahrzeug(P, S, Z.belt, u); z.gpu.kabel = 1 - wk(u, Z.gpu.t0 - 1.2, Z.gpu.t0 - 0.4); fahrzeug(P, S, Z.gpu, u); T.crew = 1 - wk(u, 11.8, 13.2); z.stairs.top = lerp(z.stairs.top, 2.75, wk(u, 13, 14.6)); fahrzeug(P, S, Z.stairs, u);
     z.fuel.hub = 1.0; z.fuel.schlauch = 0; fahrzeug(P, S, Z.fuel, u); S.cart.vis = false; S.klein.kegel = 1 - wk(u, 9, 15); S.klein.kloetze = 1 - wk(u, los - 5, los - 1.4); fahrzeug(P, S, Z.push, u); if (u >= Z.push.t1) { z.push.h = 0; z.push.z = 0; z.push.lenk = 0; } z.push.x += x; z.push.weg += x; z.push.stange = wk(u, Z.push.t1 - 2.4, Z.push.t1 - 0.6);
     if (gross) zugFahrt(S, Z.L, u); zugFahrt(S, Z.R, u);
-    leuteTurn(P, 0, S, t); ['sup', 'wing', 'tech', 'cpt', 'bulkOut', 'bulkIn', 'marsh'].forEach(id => spur(P, S, id, u, V[id])); if (u > ta + ST) sitzt(S, 'bulkIn', 'belt'); else if (u > ta) steigt(S, 'bulkIn', 'belt', 1 - (u - ta) / ST); sitzt(S, 'fuel', 'fuel'); if (u > a.kap + ST) sitzt(S, 'cpt', 'cockpit'); else if (u > a.kap) steigt(S, 'cpt', 'cockpit', 1 - (u - a.kap) / ST);
+    leuteTurn(P, 0, S, t); ['sup', 'wing', 'tech', 'cpt', 'bulkOut', 'bulkIn', 'marsh'].forEach(id => spur(P, S, id, u, V[id])); if (u > ta + ST) sitzt(S, 'bulkIn', 'belt'); else if (u > ta) steigt(S, 'bulkIn', 'belt', 1 - (u - ta) / ST); sitzt(S, 'fuel', 'fuel'); geduckt(P, S.leute.cpt); if (u > a.kap + ST) sitzt(S, 'cpt', 'cockpit'); else if (u > a.kap) steigt(S, 'cpt', 'cockpit', 1 - (u - a.kap) / ST);
     if (gross) { if (u < a.lena) spur(P, S, 'inMain', u, V.inMain); else aufLader(P, S, 'inMain', 'mdl', HINTEN, 'warten', 0); } else spur(P, S, 'lm', u, V.lm); [['mdlOp', 'mdl'], ['ldlFOp', 'ldlF'], ['ldlAOp', 'ldlA']].forEach(([id, k]) => { if (Z[k]) spanne(L[id], u, -9, Z[k].t1, 'pult', 'warten'); }); if (gross) wechsel(L.lm, 'warten', null, 1);
     return S;
   };
@@ -5687,7 +5693,7 @@ float seil(float d, float w, float px) { return clamp((w - d) / px + 0.5, 0.0, 1
     function schlange(ms) { const a = _t0(); while (wartet.length && (ms == null || _t0() - a < ms)) { const id = wartet.shift(), e = PL[id] && host.entry(id); if (e) setzeFracht(fracht, id, e, host.farbe(PL[id].p)); } if (wartet.length) X.dirty = true; }
     X.fertig = () => schlange(); X.fracht = fracht; X.schluessel = schluessel;
     const stell = (o, x, y, z, ry) => { const r = o.root; r.position.set(x, y, z); r.rotation.y = ry || 0; };
-    function amPlatz(o) { const t = o.pl.t; if (o.B) { if (!o.heim) { o.B.heimwaerts(); o.heim = true; } stell(o, o.raum.x, o.raum.y, o.raum.z, 0); } else { stell(o, t.x, t.y, t.z, 0); if (o.bk !== 1) { o.C.setBuild(1); o.bk = 1; } if (o.sk !== 1) { o.C.setSecure(1); o.sk = 1; } } o.gleich = true; }
+    function amPlatz(o) { const t = o.pl.t; if (o.B) { if (!o.heim) { o.B.heimwaerts(); o.heim = true; } stell(o, o.raum.x, o.raum.y, o.raum.z, 0); } else { stell(o, t.x, t.y, t.z, 0); if (o.bk !== 1) { o.C.setBuild(1); o.bk = 1; o.blob.off = false; } if (o.sk !== 1) { o.C.setSecure(1); o.sk = 1; } } o.gleich = true; }
     const naheTuer = q => { const t = q.t, x = t.tuer === 'main' ? P.xM : t.tuer === 'lfwd' ? P.xF : t.tuer === 'laft' ? P.xA : P.xB; return Math.abs(t.x - x) < (t.main ? 5.2 : 3.6); };
     function zeigeFracht() {
       const lack = hull === 'lack', im = film ? film.idx : null, Z = film && film.geist ? geister : fracht;
@@ -5714,7 +5720,7 @@ float seil(float d, float w, float px) { return clamp((w - d) / px + 0.5, 0.0, 1
       demos.forEach(o => { ladung.remove(o.root); vf.remove(o.root); L.blobs.clear(b => b === o.blob); if (o.C) o.C.dispose(); }); demos = []; const gross = AC.cargoMain, dazu = (wo, j, uld, kon, cat, kg, code) => { const F = form({side:'L'}, uld, kon), C = A.cargo3d.build(Object.assign({key:wo + j, uld, cat, len:F.len, poly:F.poly, code, kg, dg:cat === 'dgr' ? ['3'] : []}, HALLE)), o = {C, F, wo, j, root:C.root, detail:'voll', quer:F.poly.length && basis(F.poly.map(q => [q[0], q[1] * 100]))[1] * 2 > 2.7}; o.blob = L.blobs.add(C.root, F.len, 2.2); vf.add(C.root); demos.push(o); return o; };
       if (gross) { const b7 = AC.id === 'B777F', l = b7 ? 'Q6_L' : 'MD_SBS_L', r = b7 ? 'Q6_R' : 'MD_SBS_R', u = b7 ? 'PMC' : 'PAG', lo = b7 ? 'LD_PMC' : 'LD_PAL'; dazu('L', 0, u, l, 'gen', 2350, u + ' 40718'); dazu('L', 1, u, r, 'xps', 1480, u + ' 40733'); dazu('R', 0, 'AKE', null, 'mal', 540, 'AKE 21906'); dazu('R', 1, u, lo, 'per', 1720, u + ' 40752'); dazu('halle', 0, u, l, 'gen', 2100, u + ' 40760'); dazu('halle', 1, u, r, 'per', 1890, u + ' 40761'); dazu('halle', 2, u, lo, 'xps', 1340, u + ' 40764'); }
       else { dazu('R', 0, 'AKH', null, 'gen', 610, 'AKH 11832'); dazu('R', 1, 'AKH', null, 'xps', 380, 'AKH 11840'); dazu('halle', 0, 'AKH', null, 'gen', 590, 'AKH 11851'); dazu('halle', 1, 'AKH', null, 'mal', 450, 'AKH 11853'); dazu('halle', 2, 'AKH', null, 'xps', 420, 'AKH 11860'); }
-      const pl = ort.plan; bleche = [0, 0, 0, 0, 0, 0]; demos.filter(o => o.wo === 'halle').forEach(o => { bleche[o.j * 2] = bleche[o.j * 2 + 1] = clamp(TI.innen - basis(o.F.poly.map(q => [q[0], q[1] * 100]))[1] - 0.05, 0, 0.6); o.C.setBuild(o.j ? 1 : Math.round(0.55 * o.C.n) / o.C.n).setSecure([0, 0.22, 0.9][o.j]); stell(o, pl.stationen[o.j], BODEN + pl.hoch, pl.z, 0); }); X.demos = demos;
+      const pl = ort.plan; bleche = [0, 0, 0, 0, 0, 0]; demos.filter(o => o.wo === 'halle').forEach(o => { bleche[o.j * 2] = bleche[o.j * 2 + 1] = clamp(TI.innen - basis(o.F.poly.map(q => [q[0], q[1] * 100]))[1] - 0.05, 0, 0.6); o.C.setBuild(o.j ? 1 : Math.round(0.55 * o.C.n) / o.C.n).setSecure([0, 0.22, 1][o.j]); stell(o, pl.stationen[o.j], BODEN + pl.hoch, pl.z, 0); }); X.demos = demos;
     }
     function zeigeDemo() { for (const o of demos) if (o.wo !== 'halle') { const an = !film && !(ph.n === 'dep') && S.zug[o.wo].vis !== false, z = X.zug[o.wo]; o.root.visible = an; if (an && z.jetzt) { const w = z.jetzt.wp[o.j]; stell(o, w.x, BODEN + 0.5, w.z, w.h + (o.quer ? -H : 0)); } } }
 
@@ -5750,7 +5756,7 @@ float seil(float d, float w, float px) { return clamp((w - d) / px + 0.5, 0.0, 1
         if (p.auf) { vf.add(r); p.auf = null; p.blob.off = false; } r.position.set(o.x, o.y, o.z); r.rotation.y = o.h; const d = o.steigt ? null : ding(id, o); if (d !== p.ding) { if (p.ding) Q.prop(p.ding, false); if (d) Q.prop(d, true); p.ding = d; }
         _o.act = o.act; _o.act2 = o.act2; _o.mix = o.mix; _o.k = o.k; _o.k2 = o.k2; _o.t = t; _o.gehen = o.gehen; _o.schwung = o.schwung; _o.weg = o.weg; _o.tempo = o.tempo; _o.hl = o.hl; _o.hr = o.hr; _o.griff = o.griff; _o.blick = o.blick; _o.blickK = o.blickK; _o.beuge = o.beuge; _o.richt = o.richt;
         // Ein und aussteigen: vom Sitz weich an den Boden daneben
-        if (o.steigt) { const g = sitzGeraet(o.steigt), f = o.steigt === 'cockpit' ? P.pilot : S.fz[o.steigt], q = A.people.sitzPose(g, g._l || 0, t), l = R.lok(f, q.pos[0], q.pos[2]), k = M.weich(o.steigK); r.position.set(lerp(l[0], o.x, k), lerp((f === P.pilot ? f.y : BODEN) + q.pos[1], o.y, k), lerp(l[1], o.z, k)); r.rotation.y = M.lerpA(f.h, o.h, k); Object.assign(_o, q.pose); _o.act = o.act; _o.act2 = q.pose.act; _o.mix = 1 - o.steigK; }
+        if (o.steigt) { const g = sitzGeraet(o.steigt), f = o.steigt === 'cockpit' ? P.pilot : S.fz[o.steigt], q = A.people.sitzPose(g, g._l || 0, t), l = R.lok(f, q.pos[0], q.pos[2]), k = M.weich(o.steigK); r.position.set(lerp(l[0], o.x, k), lerp((f === P.pilot ? f.y : BODEN) + q.pos[1], o.y, k), lerp(l[1], o.z, k)); r.rotation.y = M.lerpA(f.h, o.h, k); Object.assign(_o, q.pose); _o.act = o.act; _o.act2 = q.pose.act; _o.mix = 1 - o.steigK; _o.beuge = (o.beuge || 0) * k; }
         Q.pose(_o);
       }
       const w = st.selWorker && X.leute[st.selWorker]; ring.visible = !!(w && w.da && !w.auf); if (ring.visible) { ring.position.copy(w.P.root.position); ring.position.y += 0.025; }
@@ -5853,6 +5859,8 @@ float seil(float d, float w, float px) { return clamp((w - d) / px + 0.5, 0.0, 1
           if (n < min) { min = n; gut = p; } }
         if (min < 9) break; }
       return gut; }
+    // Sitzt oder steht der Kapitän gerade im Flugzeug?
+    X.drinnen = id => { const o = S.leute[id]; return !!o && (o.sitzt === 'cockpit' || o.steigt === 'cockpit' || o.y > P.pilot.y - 0.05 && Math.abs(o.z) < P.crew[2] - 0.2); };
     X.focusWorker = (id, sofort) => { const p = X.leute[id]; if (!p) return; if (blende && blende.fn) { const g = blende.fn; blende.fn = () => { g(); X.focusWorker(id, true); }; return; } schritt(0); if (!p.da) { X.goView(/^(bsup|bld|chk|dgc|fork|shut)/.test(id) ? 'lager' : 'apron', sofort); return; } p.P.root.updateWorldMatrix(true, false); const o = new V3().setFromMatrixPosition(p.P.root.matrixWorld); p.ort.copy(o); const halle = o.x < -27 && o.z > 38, s = halle ? 1 : o.z >= -0.5 ? 1 : -1, d = camera.aspect < 1 ? 9.5 : 8, t = o.clone().add(vA.set(0, 1.05, 0)); fliege(blickAuf(p.P.root, o, s, d), t, 1.1, sofort); folge = {id, alt:o.clone()}; fest = null; };
     X.folgeAus = () => { folge = null; };
     function kamera(dt) {
@@ -6088,6 +6096,8 @@ window.A300F = window.A300F || {};
     V.blob.w = C.len / 100 * 1.12; V.blob.d = C.wid / 100 * 1.12; if (V.mann){ V.mann.root.position.set(-l2 - 0.95, 0, w2 * 0.55); V.mann.root.rotation.y = 0.12; }
     setView(V.view || 'iso', true);
   }
+  // Die Pfeile schieben so, wie man es gerade im Bild sieht. Welche Seite der ULD das ist, hängt vom Blick ab
+  function schub(r){ const k = V && V.controls ? Math.round(V.controls.getAzimuthalAngle() / (Math.PI / 2)) : 0; return [[5, 0], [0, 5], [-5, 0], [0, -5]][((({re:0, zu:1, li:2, we:3})[r] - k) % 4 + 4) % 4]; }
   function setView(name, instant){
     if (!V) return; V.view = name; V.bewegt = false;
     const C = A.CONTOURS[B().contour], s = Math.max(C.len, C.wid) / 100, h = C.hMax / 100;
@@ -6267,7 +6277,7 @@ window.A300F = window.A300F || {};
       return `<tr data-pid="${p.id}" tabindex="0"${sel === p.id ? ' class="sel" aria-current="true"' : ''}><td class="mono"><b>${p.id}</b></td><td class="mono">${esc(p.awb || '')}</td><td class="r num">${f1(p.l)} × ${f1(p.w)} × ${f1(p.h)}</td><td class="r num">${kg(p.kg)}</td><td><span class="tchip" style="--c:${c.color};--ci:${c.ink}">${c.code}${p.dg ? ' ' + esc(p.dg) : ''}</span></td><td>${esc(p.pack)}</td><td>${p.stack ? 'ja' : 'nein'}${p.up ? ', oben' : ''}</td><td><span class="dotst ${bad ? 'bad' : warn ? 'warn' : 'ok'}">${bad ? 'Fehler' : warn ? 'Achtung' : 'OK'}</span></td><td><button class="btn sm" data-del="${p.id}" aria-label="Packstück ${p.id} löschen">✕</button></td></tr>`; }).join('')}</tbody></table>` : '<p class="lead" style="padding:12px">Noch keine Packstücke. Trag oben Maße und Gewicht ein und tipp auf Hinzufügen. Oder starte unten eine Übung im Lernmodus.</p>';
     // Auswahl Werkzeug
     const bs = root.querySelector('#b-sel'); const sp = b.pieces.find(p => p.id === sel);
-    if (sp){ bs.hidden = false; bs.innerHTML = `<span class="bsel-id">#${sp.id}</span><button class="gbtn" data-mv="-x" aria-label="nach vorne">◀</button><button class="gbtn" data-mv="+x" aria-label="nach hinten">▶</button><button class="gbtn" data-mv="-z" aria-label="nach links">▲</button><button class="gbtn" data-mv="+z" aria-label="nach rechts">▼</button><button class="gbtn" data-mv="rot">Drehen</button><button class="gbtn" data-mv="tilt"${sp.up ? ' disabled' : ''}>Kippen</button><button class="gbtn" data-mv="del">Löschen</button>`; }
+    if (sp){ bs.hidden = false; bs.innerHTML = `<span class="bsel-id">#${sp.id}</span><button class="gbtn" data-mv="li" aria-label="im Bild nach links">◀</button><button class="gbtn" data-mv="re" aria-label="im Bild nach rechts">▶</button><button class="gbtn" data-mv="we" aria-label="im Bild nach hinten">▲</button><button class="gbtn" data-mv="zu" aria-label="im Bild nach vorne">▼</button><button class="gbtn" data-mv="rot">Drehen</button><button class="gbtn" data-mv="tilt"${sp.up ? ' disabled' : ''}>Kippen</button><button class="gbtn" data-mv="del">Löschen</button>`; }
     else bs.hidden = true;
     { const d = root.querySelector('#b-dgsel'), an = !!sp && sp.cat === 'dgr'; d.hidden = !an; if (an){ root.querySelector('#b-dgt').textContent = 'Packstück ' + sp.id; const k = root.querySelector('#s-dg'), u = root.querySelector('#s-un'); if (document.activeElement !== k) k.value = sp.dg || ''; if (document.activeElement !== u) u.value = sp.un || ''; } }
     // Positionen
@@ -6336,7 +6346,7 @@ window.A300F = window.A300F || {};
         if (a === 'del'){ b.pieces = b.pieces.filter(q => q !== p); sel = null; changed(true); return; }
         if (a === 'rot') p.rot = p.rot ? 0 : 1;
         else if (a === 'tilt'){ if (p.up) return; const h = p.h; p.h = p.l; p.l = h; }
-        else { const s = a[0] === '-' ? -5 : 5; if (a[1] === 'x') p.x += s; else p.z += s; }
+        else { const s = schub(a); p.x += s[0]; p.z += s[1]; }
         p.y = 9999; p.unplaced = false; changed(true); return;
       }
       const ac = t.closest('[data-bact]'); if (!ac) return; const a = ac.dataset.bact;
@@ -6499,10 +6509,10 @@ const EX_MAIN = {
 EX_MAIN.a21 = (() => { const o = {}, x = EX_MAIN.sbs; for (let r = 2; r <= 10; r++){ if (x[r + 'R']) o[String(r - 1)] = x[r + 'R']; if (x[r + 'L']) o[String(r + 8)] = x[r + 'L']; } ['11','12','13'].forEach((k, i) => { if (x[k]) o[String(19 + i)] = x[k]; }); return o; })();
 const EX_LOWER = {
   pal:{'P1':['xps','PAG',1400],'P2':['gen','PAG',1800],'P3':['per','PAG',1600],'P4':['gen','PAG',1900],'P5':['gen','PAG',1700],'P6':['dgr','PAG',1200,'Lithium Ionen in Geräten',['9'],'UN3481'],'P7':['xps','PAG',1100]},
-  ld3:{'11L':['xps','AKE',600],'11R':['xps','AKE',650],'12L':['gen','AKE',700],'12R':['gen','AKE',680],'13L':['gen','AKE',720],'13R':['per','AKE',900,'Medikamente, 2 bis 8 °C'],
-    '21L':['gen','AKE',740],'21R':['gen','AKE',700],'22L':['mal','AKE',500],'22R':['mal','AKE',450],'23L':['gen','AKE',720],'23R':['gen','AKE',690],
-    '31L':['gen','AKE',640],'31R':['gen','AKE',660],'32L':['gen','AKE',690],'32R':['dgr','AKE',500,'Lithium Ionen in Geräten',['9'],'UN3481'],'33L':['gen','AKE',710],'33R':['gen','AKE',650],
-    '41L':['uld','AKE',82],'41R':['per','AKE',600],'42L':['xps','AKE',520],'42R':['xps','AKE',560]}
+  ld3:{'11L':['xps','AKE',530],'11R':['xps','AKE',580],'12L':['gen','AKE',620],'12R':['gen','AKE',610],'13L':['gen','AKE',640],'13R':['per','AKE',800,'Medikamente, 2 bis 8 °C'],
+    '21L':['gen','AKE',660],'21R':['gen','AKE',620],'22L':['mal','AKE',450],'22R':['mal','AKE',400],'23L':['gen','AKE',640],'23R':['gen','AKE',610],
+    '31L':['gen','AKE',570],'31R':['gen','AKE',590],'32L':['gen','AKE',610],'32R':['dgr','AKE',450,'Lithium Ionen in Geräten',['9'],'UN3481'],'33L':['gen','AKE',630],'33R':['gen','AKE',580],
+    '41L':['uld','AKE',82],'41R':['per','AKE',530],'42L':['xps','AKE',460],'42R':['xps','AKE',500]}
 };
 function exampleEntry(a){ const e = {cat:a[0], uld:a[1], kg:a[2]}; if (a[3]) e.note = a[3]; if (a[4]) e.dg = a[4].slice(); if (a[5]) e.un = a[5]; return e; }
 function loadExample(){
@@ -6517,7 +6527,8 @@ function loadExample(){
 
 /* ---------- Zustand ---------- */
 // Gespeicherte Daten können alt oder beschädigt sein. Was nicht passt, wird weggelassen, der Rest bleibt
-const bauOK = b => !!(b && typeof b === 'object' && A300F.ULD[b.uld] && A300F.CONTOURS[b.contour] && Array.isArray(b.pieces) && b.pieces.every(p => p && CATS[p.cat] && ['l','w','h','x','y','z'].every(k => isFinite(p[k]))));
+const bauOK = b => { const ok = !!(b && typeof b === 'object' && A300F.ULD[b.uld] && A300F.CONTOURS[b.contour] && Array.isArray(b.pieces) && b.pieces.every(p => p && CATS[p.cat] && ['l','w','h','x','y','z'].every(k => isFinite(p[k])))); if (ok) b.pieces.forEach(p => { p.kg = Math.max(0, +p.kg || 0); }); return ok; };
+const EINTEILUNG = {mainCfg:['a21','sbs','single'], lowerCfg:['pal','ld3']};
 function planPruefen(plan){
   const r = {}; if (!plan || typeof plan !== 'object' || Array.isArray(plan)) return r;
   Object.entries(plan).forEach(([id, e]) => {
@@ -6525,6 +6536,7 @@ function planPruefen(plan){
     if (n.uld !== 'BULK' && !A300F.ULD[n.uld]) delete n.uld; n.kg = isFinite(g) && g >= 0 ? g : null;
     if (n.dg !== undefined) n.dg = Array.isArray(n.dg) ? n.dg.filter(c => DG_CLASSES.includes(c)) : [];
     ['note','un','num'].forEach(k => { if (n[k] !== undefined) n[k] = String(n[k] == null ? '' : n[k]).slice(0, 60); });
+    if (n.contour !== undefined && !A300F.CONTOURS[n.contour]) delete n.contour; if (n.loadH !== undefined && !(typeof n.loadH === 'number' && n.loadH >= 0)) delete n.loadH;
     if (n.build !== undefined && !bauOK(n.build)) delete n.build; r[id] = n;
   });
   return r;
@@ -6544,10 +6556,10 @@ if (saved && typeof saved === 'object'){
     if (state.isExample){ state.mainCfg = 'a21'; state.lowerCfg = 'pal'; neuesBeispiel = true; }
   }
   const nur = (k, l) => { if (!l.includes(state[k])) state[k] = l[0]; };
-  nur('mainCfg', ['a21','sbs','single']); nur('lowerCfg', ['pal','ld3']); nur('hull', ['xray','paint','cut','off']); nur('colorMode', ['cat','uld']); nur('tab', ['pos','plan','build','film','team','info','quiz']);
+  nur('mainCfg', EINTEILUNG.mainCfg); nur('lowerCfg', EINTEILUNG.lowerCfg); nur('hull', ['xray','paint','cut','off']); nur('colorMode', ['cat','uld']); nur('tab', ['pos','plan','build','film','team','info','quiz']);
   ['labels','apron','isExample'].forEach(k => { state[k] = !!state[k]; });
   if (!saved.plan || typeof saved.plan !== 'object' || Array.isArray(saved.plan)){ state.plan = {}; neuesBeispiel = true; } else state.plan = planPruefen(state.plan);
-  if (state.isExample && !Object.keys(state.plan).length) neuesBeispiel = true;
+  if (state.isExample) neuesBeispiel = true; // ein Beispiel ist nie geändert, also immer das neueste zeigen
   Object.entries(state.planByAc).forEach(([id, v]) => { if (!A300F.FLEET[id] || !v || typeof v.plan !== 'object') delete state.planByAc[id]; else { v.plan = planPruefen(v.plan); if (v.wb && !['oew','tof','trip'].every(k => isFinite(parseFloat(v.wb[k])))) delete v.wb; } });
   if (!bauOK(state.build)) state.build = null;
   ['oew','tof','trip'].forEach((k, i) => { if (!isFinite(parseFloat(state.wb[k]))) state.wb[k] = [A300F.FLEET[state.ac].oew.v, 22000, 15000][i]; });
@@ -6606,6 +6618,9 @@ function computeWarnings(){
     }
   }
   if (total > PAYLOAD) W.push({id:'Gesamt', lvl:'bad', t:`Gesamtgewicht ${kg(total)} kg ist über der maximalen Nutzlast von ${kg(PAYLOAD)} kg.`});
+  const g = A300F.rules.weights(wbItems(), {oew:state.wb.oew, tof:state.wb.tof, trip:state.wb.trip, oewArm:0, fuelArm:0});
+  [['zfw','mzfw','Zero Fuel Weight'], ['tow','mtow','Takeoff Weight'], ['lw','mlw','Landing Weight']].forEach(([a, b, n]) => { if (g.over[a]) W.push({id:'Gesamt', lvl:'bad', t:`${n} ${kg(g[a])} kg liegt ${kg(g[a] - g.lim[b])} kg über dem Höchstwert von ${kg(g.lim[b])} kg.`}); });
+  if (g.over.trip) W.push({id:'Gesamt', lvl:'bad', t:'Der Tripkraftstoff ist größer als der Startkraftstoff. Mehr als getankt ist, kann das Flugzeug nicht verbrauchen.'});
   const rank = {bad:0, warn:1, info:2};
   W.sort((a,b) => rank[a.lvl] - rank[b.lvl]);
   return W;
@@ -6920,7 +6935,8 @@ function setPhase(ph, instant, quiet){
 function applyApron(){ if (T) T.dirty = true; }
 function focusWorker(id){
   if (!T) return; if (anim && anim.follow){ anim.follow = false; renderCaption(); }
-  if (state.hull === 'paint' && (id === 'inMain' || id === 'bulkIn')){ state.hull = 'xray'; save(); renderToolbar(); apply3D(); }
+  if ((state.hull === 'paint' && (id === 'inMain' || id === 'bulkIn' || id === 'cpt' && T.drinnen(id))) || (state.hull === 'cut' && id === 'bulkIn')){ state.hull = 'xray'; // der Schnitt öffnet nur links, Ali sitzt rechts
+    save(); renderToolbar(); apply3D(); }
   state.view = ''; renderViews(); T.focusWorker(id);
 }
 function selectWorker(id, focus){
@@ -7174,8 +7190,8 @@ function changeAircraft(id){
   state.planByAc[state.ac] = {plan:state.plan, isExample:state.isExample, mainCfg:state.mainCfg, lowerCfg:state.lowerCfg, wb:Object.assign({}, state.wb)};
   state.ac = id; applyAircraftGlobals();
   const pv = state.planByAc[id];
-  if (pv && pv.plan){ state.plan = pv.plan; state.isExample = pv.isExample; if (pv.mainCfg) state.mainCfg = pv.mainCfg; if (pv.lowerCfg) state.lowerCfg = pv.lowerCfg; }
-  else loadExample();
+  if (pv) Object.keys(EINTEILUNG).forEach(k => { if (EINTEILUNG[k].includes(pv[k])) state[k] = pv[k]; });
+  if (pv && pv.plan && !pv.isExample){ state.plan = pv.plan; state.isExample = false; } else loadExample();
   state.wb = pv && pv.wb ? Object.assign({}, pv.wb) : {oew:curAC().oew.v, tof:22000, trip:15000}; state.selected = null; state.selWorker = null;
   POS = buildPositions(); BYID = Object.fromEntries(POS.map(p => [p.id, p]));
   if (T){ T.setAircraft(); T.setPositions(); setPhase(state.phase, true, true); }
@@ -7360,6 +7376,7 @@ function svgDeck(deck){
   s += `<defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3" height="6" fill="rgba(110,10,10,.35)"/></pattern></defs></svg>`;
   return s;
 }
+function hinweise(W){ return W.length ? W.map(w => `<li class="w w-${w.lvl}">${w.id === 'Gesamt' ? `<span class="w-pos">Gesamt</span>` : `<button class="w-pos" data-goto="${w.id}">${esc(w.id)}</button>`}<span>${esc(w.t)}</span></li>`).join('') : '<li class="w w-ok"><span class="w-pos">OK</span><span>Keine Hinweise. Das Modell findet keine Konflikte bei Gefahrgut, Express und Gewicht.</span></li>'; }
 function renderPlanTab(){
   if (scharf){ clearTimeout(scharf.t); scharf = null; }
   const box = $('#tab-plan'); const st = stats(); const W = computeWarnings();
@@ -7384,7 +7401,7 @@ function renderPlanTab(){
   ${st.dg.length ? `<div class="notoc"><h4>Gefahrgut an Bord</h4>${st.dg.map(p => { const e = entry(p.id); return `<div><b class="mono">${esc(p.label || p.id)}</b> Klasse ${esc((e.dg || []).join(', ') || 'fehlt')}${e.un ? ', ' + esc(e.un) : ''}${e.cao ? ', CAO' : ''}</div>`; }).join('')}<div style="margin-top:6px">NOTOC an den Kapitän. ULDs mit dem rot schraffierten Anhänger kennzeichnen.</div></div>` : ''}
   <div class="card" id="wb-box">${wbHtml()}</div>
   <div><div class="sec-title" style="margin-bottom:8px">Hinweise</div>
-    <ul class="warns">${W.length ? W.map(w => `<li class="w w-${w.lvl}">${w.id === 'Gesamt' ? `<span class="w-pos">Gesamt</span>` : `<button class="w-pos" data-goto="${w.id}">${esc(w.id)}</button>`}<span>${esc(w.t)}</span></li>`).join('') : '<li class="w w-ok"><span class="w-pos">OK</span><span>Keine Hinweise. Das Modell findet keine Konflikte bei Gefahrgut, Express und Gewicht.</span></li>'}</ul></div>
+    <ul class="warns" id="hinweise">${hinweise(W)}</ul></div>
   <div><div class="sec-title" style="margin-bottom:8px">Plan von oben</div>
     <div class="deckcap"><span>Hauptdeck, Nase links</span><span>R oben, L unten</span></div>
     <div class="svgwrap">${svgDeck('main')}</div>
@@ -7492,7 +7509,7 @@ function setTab(t){
 function rebuild(){
   POS = buildPositions(); BYID = Object.fromEntries(POS.map(p => [p.id, p]));
   if (state.selected && !BYID[state.selected]) state.selected = null;
-  if (state.isExample) loadExample();
+  if (state.isExample){ loadExample(); save(); }
   if (anim) stopAnim(true);
   build3DPositions();
   renderAll();
@@ -7518,7 +7535,7 @@ stage.addEventListener('pointerup', e => { if (!hinweisWeg && e.target.tagName =
 $('#playBtn').addEventListener('click', () => { if (!T){ setTab('info'); return; } startAnim('load'); });
 $('#unloadBtn').addEventListener('click', () => { if (!T){ setTab('info'); return; } startAnim('unload'); });
 $('#chainBtn').addEventListener('click', () => { if (!T){ setTab('info'); return; } startAnim('chain'); });
-$('#tab-plan').addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.wb; if (!k) return; const v = parseFloat(e.target.value); state.wb[k] = isFinite(v) && v >= 0 ? v : 0; save(); const o = $('#wb-out'); if (o) o.innerHTML = wbOut(); });
+$('#tab-plan').addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.wb; if (!k) return; const v = parseFloat(e.target.value); state.wb[k] = isFinite(v) && v >= 0 ? Math.min(v, 999999) : 0; save(); const o = $('#wb-out'), h = $('#hinweise'); if (o) o.innerHTML = wbOut(); if (h) h.innerHTML = hinweise(computeWarnings()); renderTabCount(); });
 $('#legendToggle').addEventListener('click', () => { const L = $('#legend'); L.hidden = !L.hidden; $('#legendToggle').setAttribute('aria-expanded', !L.hidden); $('#legendToggle').classList.toggle('on', !L.hidden); });
 $('#caption').addEventListener('click', e => {
   const b = e.target.closest('[data-cap]'); if (!b || !anim) return; const a = b.dataset.cap, A = anim;
@@ -7637,7 +7654,7 @@ function setTopH(){ document.documentElement.style.setProperty('--top-h', $('#to
 new ResizeObserver(setTopH).observe($('#top')); setTopH();
 
 /* ---------- Start ---------- */
-if (neuesBeispiel) loadExample();
+if (neuesBeispiel){ const s = state.selected, w = saved && typeof saved === 'object' && saved.plan && typeof saved.plan === 'object' && Object.keys(saved.plan).length; loadExample(); if (w) state.selected = s; }
 if (window.matchMedia('(min-width: 1000px)').matches){ $('#legend').hidden = false; $('#legendToggle').setAttribute('aria-expanded', 'true'); $('#legendToggle').classList.add('on'); }
 applyAircraftGlobals();
 POS = buildPositions(); BYID = Object.fromEntries(POS.map(p => [p.id, p]));

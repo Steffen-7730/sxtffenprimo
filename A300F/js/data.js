@@ -104,10 +104,10 @@ window.A300F = window.A300F || {};
      Alle Polygone sind konvex. Die Seitenschrägen sind aus der Rumpfform (5,28 m innen) abgeleitet. */
   A.CONTOURS = {
     MD_SBS_L:{name:'Hauptdeck nebeneinander, linke Seite', deck:'main', ulds:['PAG','PAJ'], len:317.5, wid:223.5,
-      poly:[[0,0],[223.5,0],[223.5,155],[140,243.8],[0,243.8]], hMax:243.8, outboard:'rechts im Bild',
+      poly:[[0,0],[223.5,0],[223.5,155],[140,243.8],[0,243.8]], hMax:243.8,
       st:{h:'ok', shape:'unver'}, note:'Höhe 96 in laut Airbus. Die Schräge außen ist aus der Rumpfform abgeleitet und nicht verifiziert.'},
     MD_SBS_R:{name:'Hauptdeck nebeneinander, rechte Seite', deck:'main', ulds:['PAG','PAJ'], len:317.5, wid:223.5,
-      poly:[[0,0],[223.5,0],[223.5,243.8],[83.5,243.8],[0,155]], hMax:243.8, outboard:'links im Bild',
+      poly:[[0,0],[223.5,0],[223.5,243.8],[83.5,243.8],[0,155]], hMax:243.8,
       st:{h:'ok', shape:'unver'}, note:'Höhe 96 in laut Airbus. Die Schräge außen ist aus der Rumpfform abgeleitet und nicht verifiziert.'},
     MD_SR:{name:'Hauptdeck eine Reihe, Mitte', deck:'main', ulds:['PMC'], len:243.8, wid:317.5,
       poly:[[0,0],[317.5,0],[317.5,170],[278.75,208],[38.75,208],[0,170]], hMax:208,

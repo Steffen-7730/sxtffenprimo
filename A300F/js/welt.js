@@ -156,7 +156,7 @@
     function schlange(ms) { const a = _t0(); while (wartet.length && (ms == null || _t0() - a < ms)) { const id = wartet.shift(), e = PL[id] && host.entry(id); if (e) setzeFracht(fracht, id, e, host.farbe(PL[id].p)); } if (wartet.length) X.dirty = true; }
     X.fertig = () => schlange(); X.fracht = fracht; X.schluessel = schluessel;
     const stell = (o, x, y, z, ry) => { const r = o.root; r.position.set(x, y, z); r.rotation.y = ry || 0; };
-    function amPlatz(o) { const t = o.pl.t; if (o.B) { if (!o.heim) { o.B.heimwaerts(); o.heim = true; } stell(o, o.raum.x, o.raum.y, o.raum.z, 0); } else { stell(o, t.x, t.y, t.z, 0); if (o.bk !== 1) { o.C.setBuild(1); o.bk = 1; } if (o.sk !== 1) { o.C.setSecure(1); o.sk = 1; } } o.gleich = true; }
+    function amPlatz(o) { const t = o.pl.t; if (o.B) { if (!o.heim) { o.B.heimwaerts(); o.heim = true; } stell(o, o.raum.x, o.raum.y, o.raum.z, 0); } else { stell(o, t.x, t.y, t.z, 0); if (o.bk !== 1) { o.C.setBuild(1); o.bk = 1; o.blob.off = false; } if (o.sk !== 1) { o.C.setSecure(1); o.sk = 1; } } o.gleich = true; }
     const naheTuer = q => { const t = q.t, x = t.tuer === 'main' ? P.xM : t.tuer === 'lfwd' ? P.xF : t.tuer === 'laft' ? P.xA : P.xB; return Math.abs(t.x - x) < (t.main ? 5.2 : 3.6); };
     function zeigeFracht() {
       const lack = hull === 'lack', im = film ? film.idx : null, Z = film && film.geist ? geister : fracht;
@@ -183,7 +183,7 @@
       demos.forEach(o => { ladung.remove(o.root); vf.remove(o.root); L.blobs.clear(b => b === o.blob); if (o.C) o.C.dispose(); }); demos = []; const gross = AC.cargoMain, dazu = (wo, j, uld, kon, cat, kg, code) => { const F = form({side:'L'}, uld, kon), C = A.cargo3d.build(Object.assign({key:wo + j, uld, cat, len:F.len, poly:F.poly, code, kg, dg:cat === 'dgr' ? ['3'] : []}, HALLE)), o = {C, F, wo, j, root:C.root, detail:'voll', quer:F.poly.length && basis(F.poly.map(q => [q[0], q[1] * 100]))[1] * 2 > 2.7}; o.blob = L.blobs.add(C.root, F.len, 2.2); vf.add(C.root); demos.push(o); return o; };
       if (gross) { const b7 = AC.id === 'B777F', l = b7 ? 'Q6_L' : 'MD_SBS_L', r = b7 ? 'Q6_R' : 'MD_SBS_R', u = b7 ? 'PMC' : 'PAG', lo = b7 ? 'LD_PMC' : 'LD_PAL'; dazu('L', 0, u, l, 'gen', 2350, u + ' 40718'); dazu('L', 1, u, r, 'xps', 1480, u + ' 40733'); dazu('R', 0, 'AKE', null, 'mal', 540, 'AKE 21906'); dazu('R', 1, u, lo, 'per', 1720, u + ' 40752'); dazu('halle', 0, u, l, 'gen', 2100, u + ' 40760'); dazu('halle', 1, u, r, 'per', 1890, u + ' 40761'); dazu('halle', 2, u, lo, 'xps', 1340, u + ' 40764'); }
       else { dazu('R', 0, 'AKH', null, 'gen', 610, 'AKH 11832'); dazu('R', 1, 'AKH', null, 'xps', 380, 'AKH 11840'); dazu('halle', 0, 'AKH', null, 'gen', 590, 'AKH 11851'); dazu('halle', 1, 'AKH', null, 'mal', 450, 'AKH 11853'); dazu('halle', 2, 'AKH', null, 'xps', 420, 'AKH 11860'); }
-      const pl = ort.plan; bleche = [0, 0, 0, 0, 0, 0]; demos.filter(o => o.wo === 'halle').forEach(o => { bleche[o.j * 2] = bleche[o.j * 2 + 1] = clamp(TI.innen - basis(o.F.poly.map(q => [q[0], q[1] * 100]))[1] - 0.05, 0, 0.6); o.C.setBuild(o.j ? 1 : Math.round(0.55 * o.C.n) / o.C.n).setSecure([0, 0.22, 0.9][o.j]); stell(o, pl.stationen[o.j], BODEN + pl.hoch, pl.z, 0); }); X.demos = demos;
+      const pl = ort.plan; bleche = [0, 0, 0, 0, 0, 0]; demos.filter(o => o.wo === 'halle').forEach(o => { bleche[o.j * 2] = bleche[o.j * 2 + 1] = clamp(TI.innen - basis(o.F.poly.map(q => [q[0], q[1] * 100]))[1] - 0.05, 0, 0.6); o.C.setBuild(o.j ? 1 : Math.round(0.55 * o.C.n) / o.C.n).setSecure([0, 0.22, 1][o.j]); stell(o, pl.stationen[o.j], BODEN + pl.hoch, pl.z, 0); }); X.demos = demos;
     }
     function zeigeDemo() { for (const o of demos) if (o.wo !== 'halle') { const an = !film && !(ph.n === 'dep') && S.zug[o.wo].vis !== false, z = X.zug[o.wo]; o.root.visible = an; if (an && z.jetzt) { const w = z.jetzt.wp[o.j]; stell(o, w.x, BODEN + 0.5, w.z, w.h + (o.quer ? -H : 0)); } } }
 
@@ -219,7 +219,7 @@
         if (p.auf) { vf.add(r); p.auf = null; p.blob.off = false; } r.position.set(o.x, o.y, o.z); r.rotation.y = o.h; const d = o.steigt ? null : ding(id, o); if (d !== p.ding) { if (p.ding) Q.prop(p.ding, false); if (d) Q.prop(d, true); p.ding = d; }
         _o.act = o.act; _o.act2 = o.act2; _o.mix = o.mix; _o.k = o.k; _o.k2 = o.k2; _o.t = t; _o.gehen = o.gehen; _o.schwung = o.schwung; _o.weg = o.weg; _o.tempo = o.tempo; _o.hl = o.hl; _o.hr = o.hr; _o.griff = o.griff; _o.blick = o.blick; _o.blickK = o.blickK; _o.beuge = o.beuge; _o.richt = o.richt;
         // Ein und aussteigen: vom Sitz weich an den Boden daneben
-        if (o.steigt) { const g = sitzGeraet(o.steigt), f = o.steigt === 'cockpit' ? P.pilot : S.fz[o.steigt], q = A.people.sitzPose(g, g._l || 0, t), l = R.lok(f, q.pos[0], q.pos[2]), k = M.weich(o.steigK); r.position.set(lerp(l[0], o.x, k), lerp((f === P.pilot ? f.y : BODEN) + q.pos[1], o.y, k), lerp(l[1], o.z, k)); r.rotation.y = M.lerpA(f.h, o.h, k); Object.assign(_o, q.pose); _o.act = o.act; _o.act2 = q.pose.act; _o.mix = 1 - o.steigK; }
+        if (o.steigt) { const g = sitzGeraet(o.steigt), f = o.steigt === 'cockpit' ? P.pilot : S.fz[o.steigt], q = A.people.sitzPose(g, g._l || 0, t), l = R.lok(f, q.pos[0], q.pos[2]), k = M.weich(o.steigK); r.position.set(lerp(l[0], o.x, k), lerp((f === P.pilot ? f.y : BODEN) + q.pos[1], o.y, k), lerp(l[1], o.z, k)); r.rotation.y = M.lerpA(f.h, o.h, k); Object.assign(_o, q.pose); _o.act = o.act; _o.act2 = q.pose.act; _o.mix = 1 - o.steigK; _o.beuge = (o.beuge || 0) * k; }
         Q.pose(_o);
       }
       const w = st.selWorker && X.leute[st.selWorker]; ring.visible = !!(w && w.da && !w.auf); if (ring.visible) { ring.position.copy(w.P.root.position); ring.position.y += 0.025; }
@@ -322,6 +322,8 @@
           if (n < min) { min = n; gut = p; } }
         if (min < 9) break; }
       return gut; }
+    // Sitzt oder steht der Kapitän gerade im Flugzeug?
+    X.drinnen = id => { const o = S.leute[id]; return !!o && (o.sitzt === 'cockpit' || o.steigt === 'cockpit' || o.y > P.pilot.y - 0.05 && Math.abs(o.z) < P.crew[2] - 0.2); };
     X.focusWorker = (id, sofort) => { const p = X.leute[id]; if (!p) return; if (blende && blende.fn) { const g = blende.fn; blende.fn = () => { g(); X.focusWorker(id, true); }; return; } schritt(0); if (!p.da) { X.goView(/^(bsup|bld|chk|dgc|fork|shut)/.test(id) ? 'lager' : 'apron', sofort); return; } p.P.root.updateWorldMatrix(true, false); const o = new V3().setFromMatrixPosition(p.P.root.matrixWorld); p.ort.copy(o); const halle = o.x < -27 && o.z > 38, s = halle ? 1 : o.z >= -0.5 ? 1 : -1, d = camera.aspect < 1 ? 9.5 : 8, t = o.clone().add(vA.set(0, 1.05, 0)); fliege(blickAuf(p.P.root, o, s, d), t, 1.1, sofort); folge = {id, alt:o.clone()}; fest = null; };
     X.folgeAus = () => { folge = null; };
     function kamera(dt) {

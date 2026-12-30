@@ -31,6 +31,7 @@ window.A300F = window.A300F || {};
   };
 
   /* Liegt der Querschnitt eines Packstücks in der Kontur? Prüft Unter und Oberkante und alle Knickhöhen dazwischen. */
+  // Quer zählt von der rechten zur linken Seite vom Flugzeug. Klein ist rechts, groß ist links
   R.contourFit = function (poly, z0, z1, y0, y1) {
     const hs = [y0, y1];
     poly.forEach(p => { if (p[1] > y0 && p[1] < y1) hs.push(p[1]); });
@@ -38,7 +39,7 @@ window.A300F = window.A300F || {};
     for (const h of hs) {
       const s = R.spanAt(poly, h);
       if (!s) { worst = {side:'oben', over:h - Math.max(...poly.map(p => p[1])), h}; continue; }
-      const left = s[0] - z0, right = z1 - s[1];
+      const right = s[0] - z0, left = z1 - s[1];
       if (left > 0.05 && (!worst || left > worst.over)) worst = {side:'links', over:left, h};
       if (right > 0.05 && (!worst || right > worst.over)) worst = {side:'rechts', over:right, h};
     }
@@ -227,12 +228,12 @@ window.A300F = window.A300F || {};
     const deck = {main:0, lfwd:0, laft:0, bulk:0};
     let payload = 0, mom = 0;
     items.forEach(it => { deck[it.zone] += it.kg; payload += it.kg; mom += it.kg * it.arm; });
-    const oew = +inp.oew || 0, tof = +inp.tof || 0, trip = +inp.trip || 0;
+    const oew = +inp.oew || 0, tof = +inp.tof || 0, trip = Math.min(+inp.trip || 0, tof);
     const zfw = oew + payload, tow = zfw + tof, lw = tow - trip;
     const cg = (oew * inp.oewArm + mom + tof * inp.fuelArm) / Math.max(1, oew + payload + tof);
     return {deck, payload, zfw, tow, lw, cg, payloadCg:payload ? mom / payload : null,
       lim:{mzfw:AC.mzfw.v, mtow:AC.mtow.v, mlw:AC.mlw.v},
-      over:{zfw:zfw > AC.mzfw.v, tow:tow > AC.mtow.v, lw:lw > AC.mlw.v},
+      over:{zfw:zfw > AC.mzfw.v, tow:tow > AC.mtow.v, lw:lw > AC.mlw.v, trip:(+inp.trip || 0) > tof},
       maxPayload:AC.mzfw.v - oew};
   };
 

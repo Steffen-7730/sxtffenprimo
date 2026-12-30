@@ -147,7 +147,8 @@ float seil(float d, float w, float px) { return clamp((w - d) / px + 0.5, 0.0, 1
   float P = uS / ${T_FOLIE.toFixed(3)} * vL.z, m = floor(P - vF.z), g = 0.30; if (uS <= 0.0 || (uS < ${T_FOLIE.toFixed(3)} && (m < 0.0 || vF.w > g * (m + vF.z) + 0.46))) discard;
   vec2 q = vF.xy; float n0 = texture2D(tDetail, vec2(q.x * 0.10, q.y * 0.75 + q.x * 0.04)).g, n1 = texture2D(tDetail, vec2(q.x * 0.10 + 0.004, q.y * 0.75 + q.x * 0.04)).g, n2 = texture2D(tDetail, vec2(q.x * 0.10, q.y * 0.75 + q.x * 0.04 + 0.012)).g; bm = vec2(n0 - n1, n0 - n2) * 1.5;
   float ba = abs(fract((vF.w - g * vF.z) / g) - 0.5) * g, px = length(vec2(dFdx(vF.w), dFdy(vF.w))) + 1e-5; diffuseColor.a = 0.05 + 0.07 * smoothstep(0.5, 0.75, n0) + 0.13 * seil(ba, 0.004, px); rR = 0.13; rW = 1.0; glanz = 0.8;
- } else if (ar > 8.5) { float v = smoothstep(0.66, 0.76, uS); if (v <= 0.0) discard; diffuseColor.a *= v; }
+ } else if (ar > 8.5) { float v = smoothstep(0.96, 0.995, uS); // Etikett erst, wenn die Gurte straff sind
+  if (v <= 0.0) discard; diffuseColor.a *= v; }
  diffuseColor.a *= min(uN, 1.0); if (diffuseColor.a < 0.004) discard; // uN blendet mit der Entfernung
 `;
   const F_NORMAL2 = `

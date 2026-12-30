@@ -33,9 +33,9 @@
         for (const q of list) { q.soll = 0; if (!q.get(v)) { q.al = 0; continue; } const d = v.distanceTo(cam.position); v.project(cam); if (v.z > 1 || Math.abs(v.x) > 1.05 || Math.abs(v.y) > 1.05) { q.al = 0; continue; } q.sx = (v.x + 1) * W / 2; q.sy = (1 - v.y) * H / 2; q.pm = f / d; q.d = d; q.sel = !!(q.wahl && q.wahl()); sicht.push(q); }
         sicht.sort((a, b) => (b.sel - a.sel) || (a.rang - b.rang) || (a.d - b.d));
         for (const q of sicht) {
-          const t = q.text(q.pm); q.punkt = null; if (!t) continue; const b = bild(t.a, t.b || '', t.col || '', q.art, q.sel), ox = Math.max(3, Math.min(W - b.w - 3, q.sx - b.w / 2)), oy = q.sy - b.h - 4; let ok = -1;
-          const n = q.art === 'platz' ? 1 : q.art === 'tafel' ? 3 : 5; for (let i = 0; i < n; i++) { const c = (i === 0 ? q.ver : i - 1 < q.ver ? i - 1 : i); if (c >= n) continue; const p = lage(c, b); if (frei(ox + p[0], oy + p[1], b.w, b.h)) { ok = c; break; } }
-          q.b = b; if (ok >= 0) { q.ver = ok; const p = lage(ok, b); q.px = ox + p[0]; q.py = oy + p[1]; q.soll = 1; taken.push(q.px - 1, q.py - 1, b.w + 2, b.h + 2); } else if (q.sel) { q.px = ox; q.py = oy; q.soll = 1; } else q.punkt = t.col;
+          const t = q.text(q.pm); q.punkt = null; if (!t) continue; const b = bild(t.a, t.b || '', t.col || '', q.art, q.sel), ox = q.sx - b.w / 2, oy = q.sy - b.h - 4, da = c => { const p = lage(c, b); return [Math.max(3, Math.min(W - b.w - 3, ox + p[0])), Math.max(3, Math.min(H - b.h - 3, oy + p[1]))]; }; let ok = -1; // immer ganz im Bild
+          const n = q.art === 'platz' ? 1 : q.art === 'tafel' ? 3 : 5; for (let i = 0; i < n; i++) { const c = (i === 0 ? q.ver : i - 1 < q.ver ? i - 1 : i); if (c >= n) continue; const p = da(c); if (frei(p[0], p[1], b.w, b.h)) { ok = c; break; } }
+          q.b = b; if (ok >= 0) { q.ver = ok; [q.px, q.py] = da(ok); q.soll = 1; taken.push(q.px - 1, q.py - 1, b.w + 2, b.h + 2); } else if (q.sel) { [q.px, q.py] = da(0); q.soll = 1; } else q.punkt = t.col;
         }
         let ruhig = true;
         for (let i = sicht.length - 1; i >= 0; i--) { const q = sicht[i]; q.al += (q.soll - q.al) * 0.22; if (Math.abs(q.soll - q.al) < 0.02) q.al = q.soll; else ruhig = false;

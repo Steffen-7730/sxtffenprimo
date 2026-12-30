@@ -13,12 +13,12 @@ Nur für Schulung. Er ersetzt keine freigegebenen Ladeverfahren, keine LIR, kein
 ## Was drin ist
 
 * Vier Flugzeuge. A300 600F, 777F, A320 und A319.
-* Drei Filme. Beladen, Entladen und der ganze Weg vom Lager bis ins Flugzeug. Sie laufen vorwärts und rückwärts. An der Zeitleiste kann man ziehen.
+* Drei Filme. Beladen, Entladen und der ganze Weg vom Lager bis ins Flugzeug. Sie laufen vorwärts und rückwärts. An der Zeitleiste kann man ziehen. Ist eine Position gewählt, zeigt der Film vom Lager nur diese eine. Was später durch dieselbe Tür kommt, fehlt dann noch.
 * Ankunft und Abflug mit allen Geräten. Mit Vorfeld folgen die Türen der Phase. Bei Ankunft und Abflug sind sie zu, in der Abfertigung offen. Ohne Vorfeld gibt es dafür einen eigenen Schalter.
-* Ein Team aus 23 Personen mit Name und Rolle. Die Namen kann man ändern.
+* Ein Team aus 23 Personen mit Name und Rolle. Die Namen kann man ändern. Der Knopf Zeigen fliegt zur Person und sucht dabei freie Sicht.
 * ULD Aufbau mit Packstücken, Kontur, Netz, Gurten und Prüfung.
 * Reiter Animation. Er zeigt den Film A300F Beladung und das Modell zum Selberdrücken. Beide sind eigene Seiten auf claude.ai. Lokal geöffnet steht dort nur der Link.
-* Vier Stimmungen (Tag, Abend, Nacht, Regen) und zwei Qualitäten (Hoch, Sparsam für das Handy). Ohne Vorfeld gibt es ein dunkles Studio.
+* Vier Stimmungen (Tag, Abend, Nacht, Regen) und zwei Qualitäten (Hoch, Sparsam für das Handy). In Hoch leuchten die Lampen mit Schein, und die Luft flimmert hinter laufenden Triebwerken. Ohne Vorfeld gibt es ein dunkles Studio.
 
 ## Aufbau
 
@@ -28,9 +28,9 @@ Nur für Schulung. Er ersetzt keine freigegebenen Ladeverfahren, keine LIR, kein
 | `js/data.js` | Alle technischen Werte. Flugzeuge, Türen, Gewichte, ULD Typen, Konturen. Jeder Wert hat Status und Quelle |
 | `js/rules.js` | Prüfregeln ohne 3D. Kontur, Überstand, Auflage, Flächenlast, Gewicht, Tür, Position, Schwerpunkt, AWB Prüfziffer |
 | `js/kit.js` | Bausteine für die 3D Formen. Kanten, Material mit Schmutz, Räder |
-| `js/look.js` | Licht, Himmel, Schatten, Farbton, Stimmungen, Qualität |
+| `js/look.js` | Licht, Himmel, Schatten, Farbton, Stimmungen, Qualität, warme Luft |
 | `js/modelle.js` | Lkw, Lieferwagen, Hallen, Büros und Bäume für den Hintergrund |
-| `js/site.js` | Vorfeld, Straßen, Halle, Rollenbahn, Lehre, Waage, Umgebung, Verkehr |
+| `js/site.js` | Vorfeld, Straßen, Wiese und Wald, Halle, Rollenbahn, Lehre, Waage, Verkehr |
 | `js/motion.js` | Wege, Züge mit Dollys, weiche Bewegungen |
 | `js/labels.js` | Schilder, die sich nicht verdecken |
 | `js/people.js` | Figuren mit Gelenken und Haltungen |

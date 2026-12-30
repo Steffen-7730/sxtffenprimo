@@ -884,10 +884,10 @@ const EX_MAIN = {
 EX_MAIN.a21 = (() => { const o = {}, x = EX_MAIN.sbs; for (let r = 2; r <= 10; r++){ if (x[r + 'R']) o[String(r - 1)] = x[r + 'R']; if (x[r + 'L']) o[String(r + 8)] = x[r + 'L']; } ['11','12','13'].forEach((k, i) => { if (x[k]) o[String(19 + i)] = x[k]; }); return o; })();
 const EX_LOWER = {
   pal:{'P1':['xps','PAG',1400],'P2':['gen','PAG',1800],'P3':['per','PAG',1600],'P4':['gen','PAG',1900],'P5':['gen','PAG',1700],'P6':['dgr','PAG',1200,'Lithium Ionen in Geräten',['9'],'UN3481'],'P7':['xps','PAG',1100]},
-  ld3:{'11L':['xps','AKE',600],'11R':['xps','AKE',650],'12L':['gen','AKE',700],'12R':['gen','AKE',680],'13L':['gen','AKE',720],'13R':['per','AKE',900,'Medikamente, 2 bis 8 °C'],
-    '21L':['gen','AKE',740],'21R':['gen','AKE',700],'22L':['mal','AKE',500],'22R':['mal','AKE',450],'23L':['gen','AKE',720],'23R':['gen','AKE',690],
-    '31L':['gen','AKE',640],'31R':['gen','AKE',660],'32L':['gen','AKE',690],'32R':['dgr','AKE',500,'Lithium Ionen in Geräten',['9'],'UN3481'],'33L':['gen','AKE',710],'33R':['gen','AKE',650],
-    '41L':['uld','AKE',82],'41R':['per','AKE',600],'42L':['xps','AKE',520],'42R':['xps','AKE',560]}
+  ld3:{'11L':['xps','AKE',530],'11R':['xps','AKE',580],'12L':['gen','AKE',620],'12R':['gen','AKE',610],'13L':['gen','AKE',640],'13R':['per','AKE',800,'Medikamente, 2 bis 8 °C'],
+    '21L':['gen','AKE',660],'21R':['gen','AKE',620],'22L':['mal','AKE',450],'22R':['mal','AKE',400],'23L':['gen','AKE',640],'23R':['gen','AKE',610],
+    '31L':['gen','AKE',570],'31R':['gen','AKE',590],'32L':['gen','AKE',610],'32R':['dgr','AKE',450,'Lithium Ionen in Geräten',['9'],'UN3481'],'33L':['gen','AKE',630],'33R':['gen','AKE',580],
+    '41L':['uld','AKE',82],'41R':['per','AKE',530],'42L':['xps','AKE',460],'42R':['xps','AKE',500]}
 };
 function exampleEntry(a){ const e = {cat:a[0], uld:a[1], kg:a[2]}; if (a[3]) e.note = a[3]; if (a[4]) e.dg = a[4].slice(); if (a[5]) e.un = a[5]; return e; }
 function loadExample(){
@@ -902,7 +902,8 @@ function loadExample(){
 
 /* ---------- Zustand ---------- */
 // Gespeicherte Daten können alt oder beschädigt sein. Was nicht passt, wird weggelassen, der Rest bleibt
-const bauOK = b => !!(b && typeof b === 'object' && A300F.ULD[b.uld] && A300F.CONTOURS[b.contour] && Array.isArray(b.pieces) && b.pieces.every(p => p && CATS[p.cat] && ['l','w','h','x','y','z'].every(k => isFinite(p[k]))));
+const bauOK = b => { const ok = !!(b && typeof b === 'object' && A300F.ULD[b.uld] && A300F.CONTOURS[b.contour] && Array.isArray(b.pieces) && b.pieces.every(p => p && CATS[p.cat] && ['l','w','h','x','y','z'].every(k => isFinite(p[k])))); if (ok) b.pieces.forEach(p => { p.kg = Math.max(0, +p.kg || 0); }); return ok; };
+const EINTEILUNG = {mainCfg:['a21','sbs','single'], lowerCfg:['pal','ld3']};
 function planPruefen(plan){
   const r = {}; if (!plan || typeof plan !== 'object' || Array.isArray(plan)) return r;
   Object.entries(plan).forEach(([id, e]) => {
@@ -910,6 +911,7 @@ function planPruefen(plan){
     if (n.uld !== 'BULK' && !A300F.ULD[n.uld]) delete n.uld; n.kg = isFinite(g) && g >= 0 ? g : null;
     if (n.dg !== undefined) n.dg = Array.isArray(n.dg) ? n.dg.filter(c => DG_CLASSES.includes(c)) : [];
     ['note','un','num'].forEach(k => { if (n[k] !== undefined) n[k] = String(n[k] == null ? '' : n[k]).slice(0, 60); });
+    if (n.contour !== undefined && !A300F.CONTOURS[n.contour]) delete n.contour; if (n.loadH !== undefined && !(typeof n.loadH === 'number' && n.loadH >= 0)) delete n.loadH;
     if (n.build !== undefined && !bauOK(n.build)) delete n.build; r[id] = n;
   });
   return r;
@@ -929,10 +931,10 @@ if (saved && typeof saved === 'object'){
     if (state.isExample){ state.mainCfg = 'a21'; state.lowerCfg = 'pal'; neuesBeispiel = true; }
   }
   const nur = (k, l) => { if (!l.includes(state[k])) state[k] = l[0]; };
-  nur('mainCfg', ['a21','sbs','single']); nur('lowerCfg', ['pal','ld3']); nur('hull', ['xray','paint','cut','off']); nur('colorMode', ['cat','uld']); nur('tab', ['pos','plan','build','film','team','info','quiz']);
+  nur('mainCfg', EINTEILUNG.mainCfg); nur('lowerCfg', EINTEILUNG.lowerCfg); nur('hull', ['xray','paint','cut','off']); nur('colorMode', ['cat','uld']); nur('tab', ['pos','plan','build','film','team','info','quiz']);
   ['labels','apron','isExample'].forEach(k => { state[k] = !!state[k]; });
   if (!saved.plan || typeof saved.plan !== 'object' || Array.isArray(saved.plan)){ state.plan = {}; neuesBeispiel = true; } else state.plan = planPruefen(state.plan);
-  if (state.isExample && !Object.keys(state.plan).length) neuesBeispiel = true;
+  if (state.isExample) neuesBeispiel = true; // ein Beispiel ist nie geändert, also immer das neueste zeigen
   Object.entries(state.planByAc).forEach(([id, v]) => { if (!A300F.FLEET[id] || !v || typeof v.plan !== 'object') delete state.planByAc[id]; else { v.plan = planPruefen(v.plan); if (v.wb && !['oew','tof','trip'].every(k => isFinite(parseFloat(v.wb[k])))) delete v.wb; } });
   if (!bauOK(state.build)) state.build = null;
   ['oew','tof','trip'].forEach((k, i) => { if (!isFinite(parseFloat(state.wb[k]))) state.wb[k] = [A300F.FLEET[state.ac].oew.v, 22000, 15000][i]; });
@@ -991,6 +993,9 @@ function computeWarnings(){
     }
   }
   if (total > PAYLOAD) W.push({id:'Gesamt', lvl:'bad', t:`Gesamtgewicht ${kg(total)} kg ist über der maximalen Nutzlast von ${kg(PAYLOAD)} kg.`});
+  const g = A300F.rules.weights(wbItems(), {oew:state.wb.oew, tof:state.wb.tof, trip:state.wb.trip, oewArm:0, fuelArm:0});
+  [['zfw','mzfw','Zero Fuel Weight'], ['tow','mtow','Takeoff Weight'], ['lw','mlw','Landing Weight']].forEach(([a, b, n]) => { if (g.over[a]) W.push({id:'Gesamt', lvl:'bad', t:`${n} ${kg(g[a])} kg liegt ${kg(g[a] - g.lim[b])} kg über dem Höchstwert von ${kg(g.lim[b])} kg.`}); });
+  if (g.over.trip) W.push({id:'Gesamt', lvl:'bad', t:'Der Tripkraftstoff ist größer als der Startkraftstoff. Mehr als getankt ist, kann das Flugzeug nicht verbrauchen.'});
   const rank = {bad:0, warn:1, info:2};
   W.sort((a,b) => rank[a.lvl] - rank[b.lvl]);
   return W;
@@ -1305,7 +1310,8 @@ function setPhase(ph, instant, quiet){
 function applyApron(){ if (T) T.dirty = true; }
 function focusWorker(id){
   if (!T) return; if (anim && anim.follow){ anim.follow = false; renderCaption(); }
-  if (state.hull === 'paint' && (id === 'inMain' || id === 'bulkIn')){ state.hull = 'xray'; save(); renderToolbar(); apply3D(); }
+  if ((state.hull === 'paint' && (id === 'inMain' || id === 'bulkIn' || id === 'cpt' && T.drinnen(id))) || (state.hull === 'cut' && id === 'bulkIn')){ state.hull = 'xray'; // der Schnitt öffnet nur links, Ali sitzt rechts
+    save(); renderToolbar(); apply3D(); }
   state.view = ''; renderViews(); T.focusWorker(id);
 }
 function selectWorker(id, focus){
@@ -1559,8 +1565,8 @@ function changeAircraft(id){
   state.planByAc[state.ac] = {plan:state.plan, isExample:state.isExample, mainCfg:state.mainCfg, lowerCfg:state.lowerCfg, wb:Object.assign({}, state.wb)};
   state.ac = id; applyAircraftGlobals();
   const pv = state.planByAc[id];
-  if (pv && pv.plan){ state.plan = pv.plan; state.isExample = pv.isExample; if (pv.mainCfg) state.mainCfg = pv.mainCfg; if (pv.lowerCfg) state.lowerCfg = pv.lowerCfg; }
-  else loadExample();
+  if (pv) Object.keys(EINTEILUNG).forEach(k => { if (EINTEILUNG[k].includes(pv[k])) state[k] = pv[k]; });
+  if (pv && pv.plan && !pv.isExample){ state.plan = pv.plan; state.isExample = false; } else loadExample();
   state.wb = pv && pv.wb ? Object.assign({}, pv.wb) : {oew:curAC().oew.v, tof:22000, trip:15000}; state.selected = null; state.selWorker = null;
   POS = buildPositions(); BYID = Object.fromEntries(POS.map(p => [p.id, p]));
   if (T){ T.setAircraft(); T.setPositions(); setPhase(state.phase, true, true); }
@@ -1745,6 +1751,7 @@ function svgDeck(deck){
   s += `<defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3" height="6" fill="rgba(110,10,10,.35)"/></pattern></defs></svg>`;
   return s;
 }
+function hinweise(W){ return W.length ? W.map(w => `<li class="w w-${w.lvl}">${w.id === 'Gesamt' ? `<span class="w-pos">Gesamt</span>` : `<button class="w-pos" data-goto="${w.id}">${esc(w.id)}</button>`}<span>${esc(w.t)}</span></li>`).join('') : '<li class="w w-ok"><span class="w-pos">OK</span><span>Keine Hinweise. Das Modell findet keine Konflikte bei Gefahrgut, Express und Gewicht.</span></li>'; }
 function renderPlanTab(){
   if (scharf){ clearTimeout(scharf.t); scharf = null; }
   const box = $('#tab-plan'); const st = stats(); const W = computeWarnings();
@@ -1769,7 +1776,7 @@ function renderPlanTab(){
   ${st.dg.length ? `<div class="notoc"><h4>Gefahrgut an Bord</h4>${st.dg.map(p => { const e = entry(p.id); return `<div><b class="mono">${esc(p.label || p.id)}</b> Klasse ${esc((e.dg || []).join(', ') || 'fehlt')}${e.un ? ', ' + esc(e.un) : ''}${e.cao ? ', CAO' : ''}</div>`; }).join('')}<div style="margin-top:6px">NOTOC an den Kapitän. ULDs mit dem rot schraffierten Anhänger kennzeichnen.</div></div>` : ''}
   <div class="card" id="wb-box">${wbHtml()}</div>
   <div><div class="sec-title" style="margin-bottom:8px">Hinweise</div>
-    <ul class="warns">${W.length ? W.map(w => `<li class="w w-${w.lvl}">${w.id === 'Gesamt' ? `<span class="w-pos">Gesamt</span>` : `<button class="w-pos" data-goto="${w.id}">${esc(w.id)}</button>`}<span>${esc(w.t)}</span></li>`).join('') : '<li class="w w-ok"><span class="w-pos">OK</span><span>Keine Hinweise. Das Modell findet keine Konflikte bei Gefahrgut, Express und Gewicht.</span></li>'}</ul></div>
+    <ul class="warns" id="hinweise">${hinweise(W)}</ul></div>
   <div><div class="sec-title" style="margin-bottom:8px">Plan von oben</div>
     <div class="deckcap"><span>Hauptdeck, Nase links</span><span>R oben, L unten</span></div>
     <div class="svgwrap">${svgDeck('main')}</div>
@@ -1877,7 +1884,7 @@ function setTab(t){
 function rebuild(){
   POS = buildPositions(); BYID = Object.fromEntries(POS.map(p => [p.id, p]));
   if (state.selected && !BYID[state.selected]) state.selected = null;
-  if (state.isExample) loadExample();
+  if (state.isExample){ loadExample(); save(); }
   if (anim) stopAnim(true);
   build3DPositions();
   renderAll();
@@ -1903,7 +1910,7 @@ stage.addEventListener('pointerup', e => { if (!hinweisWeg && e.target.tagName =
 $('#playBtn').addEventListener('click', () => { if (!T){ setTab('info'); return; } startAnim('load'); });
 $('#unloadBtn').addEventListener('click', () => { if (!T){ setTab('info'); return; } startAnim('unload'); });
 $('#chainBtn').addEventListener('click', () => { if (!T){ setTab('info'); return; } startAnim('chain'); });
-$('#tab-plan').addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.wb; if (!k) return; const v = parseFloat(e.target.value); state.wb[k] = isFinite(v) && v >= 0 ? v : 0; save(); const o = $('#wb-out'); if (o) o.innerHTML = wbOut(); });
+$('#tab-plan').addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.wb; if (!k) return; const v = parseFloat(e.target.value); state.wb[k] = isFinite(v) && v >= 0 ? Math.min(v, 999999) : 0; save(); const o = $('#wb-out'), h = $('#hinweise'); if (o) o.innerHTML = wbOut(); if (h) h.innerHTML = hinweise(computeWarnings()); renderTabCount(); });
 $('#legendToggle').addEventListener('click', () => { const L = $('#legend'); L.hidden = !L.hidden; $('#legendToggle').setAttribute('aria-expanded', !L.hidden); $('#legendToggle').classList.toggle('on', !L.hidden); });
 $('#caption').addEventListener('click', e => {
   const b = e.target.closest('[data-cap]'); if (!b || !anim) return; const a = b.dataset.cap, A = anim;
@@ -2022,7 +2029,7 @@ function setTopH(){ document.documentElement.style.setProperty('--top-h', $('#to
 new ResizeObserver(setTopH).observe($('#top')); setTopH();
 
 /* ---------- Start ---------- */
-if (neuesBeispiel) loadExample();
+if (neuesBeispiel){ const s = state.selected, w = saved && typeof saved === 'object' && saved.plan && typeof saved.plan === 'object' && Object.keys(saved.plan).length; loadExample(); if (w) state.selected = s; }
 if (window.matchMedia('(min-width: 1000px)').matches){ $('#legend').hidden = false; $('#legendToggle').setAttribute('aria-expanded', 'true'); $('#legendToggle').classList.add('on'); }
 applyAircraftGlobals();
 POS = buildPositions(); BYID = Object.fromEntries(POS.map(p => [p.id, p]));

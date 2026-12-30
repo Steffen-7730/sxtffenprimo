@@ -160,6 +160,8 @@ window.A300F = window.A300F || {};
     V.blob.w = C.len / 100 * 1.12; V.blob.d = C.wid / 100 * 1.12; if (V.mann){ V.mann.root.position.set(-l2 - 0.95, 0, w2 * 0.55); V.mann.root.rotation.y = 0.12; }
     setView(V.view || 'iso', true);
   }
+  // Die Pfeile schieben so, wie man es gerade im Bild sieht. Welche Seite der ULD das ist, hängt vom Blick ab
+  function schub(r){ const k = V && V.controls ? Math.round(V.controls.getAzimuthalAngle() / (Math.PI / 2)) : 0; return [[5, 0], [0, 5], [-5, 0], [0, -5]][((({re:0, zu:1, li:2, we:3})[r] - k) % 4 + 4) % 4]; }
   function setView(name, instant){
     if (!V) return; V.view = name; V.bewegt = false;
     const C = A.CONTOURS[B().contour], s = Math.max(C.len, C.wid) / 100, h = C.hMax / 100;
@@ -339,7 +341,7 @@ window.A300F = window.A300F || {};
       return `<tr data-pid="${p.id}" tabindex="0"${sel === p.id ? ' class="sel" aria-current="true"' : ''}><td class="mono"><b>${p.id}</b></td><td class="mono">${esc(p.awb || '')}</td><td class="r num">${f1(p.l)} × ${f1(p.w)} × ${f1(p.h)}</td><td class="r num">${kg(p.kg)}</td><td><span class="tchip" style="--c:${c.color};--ci:${c.ink}">${c.code}${p.dg ? ' ' + esc(p.dg) : ''}</span></td><td>${esc(p.pack)}</td><td>${p.stack ? 'ja' : 'nein'}${p.up ? ', oben' : ''}</td><td><span class="dotst ${bad ? 'bad' : warn ? 'warn' : 'ok'}">${bad ? 'Fehler' : warn ? 'Achtung' : 'OK'}</span></td><td><button class="btn sm" data-del="${p.id}" aria-label="Packstück ${p.id} löschen">✕</button></td></tr>`; }).join('')}</tbody></table>` : '<p class="lead" style="padding:12px">Noch keine Packstücke. Trag oben Maße und Gewicht ein und tipp auf Hinzufügen. Oder starte unten eine Übung im Lernmodus.</p>';
     // Auswahl Werkzeug
     const bs = root.querySelector('#b-sel'); const sp = b.pieces.find(p => p.id === sel);
-    if (sp){ bs.hidden = false; bs.innerHTML = `<span class="bsel-id">#${sp.id}</span><button class="gbtn" data-mv="-x" aria-label="nach vorne">◀</button><button class="gbtn" data-mv="+x" aria-label="nach hinten">▶</button><button class="gbtn" data-mv="-z" aria-label="nach links">▲</button><button class="gbtn" data-mv="+z" aria-label="nach rechts">▼</button><button class="gbtn" data-mv="rot">Drehen</button><button class="gbtn" data-mv="tilt"${sp.up ? ' disabled' : ''}>Kippen</button><button class="gbtn" data-mv="del">Löschen</button>`; }
+    if (sp){ bs.hidden = false; bs.innerHTML = `<span class="bsel-id">#${sp.id}</span><button class="gbtn" data-mv="li" aria-label="im Bild nach links">◀</button><button class="gbtn" data-mv="re" aria-label="im Bild nach rechts">▶</button><button class="gbtn" data-mv="we" aria-label="im Bild nach hinten">▲</button><button class="gbtn" data-mv="zu" aria-label="im Bild nach vorne">▼</button><button class="gbtn" data-mv="rot">Drehen</button><button class="gbtn" data-mv="tilt"${sp.up ? ' disabled' : ''}>Kippen</button><button class="gbtn" data-mv="del">Löschen</button>`; }
     else bs.hidden = true;
     { const d = root.querySelector('#b-dgsel'), an = !!sp && sp.cat === 'dgr'; d.hidden = !an; if (an){ root.querySelector('#b-dgt').textContent = 'Packstück ' + sp.id; const k = root.querySelector('#s-dg'), u = root.querySelector('#s-un'); if (document.activeElement !== k) k.value = sp.dg || ''; if (document.activeElement !== u) u.value = sp.un || ''; } }
     // Positionen
@@ -408,7 +410,7 @@ window.A300F = window.A300F || {};
         if (a === 'del'){ b.pieces = b.pieces.filter(q => q !== p); sel = null; changed(true); return; }
         if (a === 'rot') p.rot = p.rot ? 0 : 1;
         else if (a === 'tilt'){ if (p.up) return; const h = p.h; p.h = p.l; p.l = h; }
-        else { const s = a[0] === '-' ? -5 : 5; if (a[1] === 'x') p.x += s; else p.z += s; }
+        else { const s = schub(a); p.x += s[0]; p.z += s[1]; }
         p.y = 9999; p.unplaced = false; changed(true); return;
       }
       const ac = t.closest('[data-bact]'); if (!ac) return; const a = ac.dataset.bact;

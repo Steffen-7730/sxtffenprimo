@@ -196,7 +196,9 @@
     const fl = new THREE.Mesh(flat(H.x0, H.z0, H.x1, H.z1, 0.006, 9), new THREE.MeshStandardMaterial({color:0xb7bcbf, roughness:0.42, metalness:0, map:tex, emissive:0xffdcae, emissiveMap:tex, emissiveIntensity:0, polygonOffset:true, polygonOffsetFactor:-0.5, polygonOffsetUnits:-1})); fl.receiveShadow = true; rt.add(fl); S.hallFloor = fl;
     // Rollweg hinten
     // Breiter und blasser als echt. So bleiben die Linien aus der Ferne ruhig
-    st.line(162, -700, 162, 700, 1.2, 0xb8994a); [128.8, 195.2].forEach(x => st.line(x, -700, x, 700, 0.9, 0xacaeb0)); st.arc(150, 12, 12, -Math.PI / 2, 0, 0.8, 0xb8994a);
+    // Eigene Fläche, weil der Wald sie verdecken muss. Er wird als erste durchsichtige Fläche gemalt, die Linien also noch davor
+    const rw = new Paint(); rw.line(162, -700, 162, 700, 1.2, 0xb8994a); [128.8, 195.2].forEach(x => rw.line(x, -700, x, 700, 0.9, 0xacaeb0)); st.arc(150, 12, 12, -Math.PI / 2, 0, 0.8, 0xb8994a);
+    const rwm = rw.mesh(pm); rwm.renderOrder = -60; rt.add(rwm);
     const sm1 = st.mesh(pm); rt.add(sm1); S.pm = pm;
     [['LANGSAM', sm + 2.1, 22, Math.PI / 2, 5, '#f2f4f5'], ['STOPP', sm - 2.2, 34, -Math.PI / 2, 4.4, '#f2f4f5'], ['GEFAHRGUT', H.x0 + 3.8, 57.2, 0, 3.6, '#e23b3b'], ['ABHOLUNG', P.dolly + 2.6, 50, Math.PI / 2, 3.6, '#ffcc00']].forEach(q => { const m = groundText(q[0], q[4], q[5], {dreh:q[3]}); m.position.x = q[1]; m.position.z = q[2]; rt.add(m); });
     // Feste Bauten

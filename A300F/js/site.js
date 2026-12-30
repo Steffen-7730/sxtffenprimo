@@ -6,8 +6,9 @@
   const kit = A.kit, Y = 0xffcc00, R = 0xc8102e, W = 0xf2f4f5, DK = 0x2b3238, ST = 0x9aa3aa;
   // Feste Punkte. line: Rollenbahn im Lager, alle Plätze liegen auf z = 50
   const P = A.sitePlan = {z:50, hoch:0.55, stationen:[-50, -44, -38], lehre:-32.2, waage:-27.6, ende:-24.05, dolly:-22.6, halle:{x0:-62, x1:-28, z0:39, z1:61}, strasse:[-26.4, -17.4],
-    // Arbeitsbühne links und rechts der Rollenbahn. innen und aussen: Abstand der Kanten von der Mitte der Bahn, y: Höhe, tisch: Mitte und Höhe vom Tischwagen, ab Mitte der Station
-    buehne:{x0:-53.2, x1:-35.4, innen:1.70, aussen:2.84, y:0.60, tisch:{x:-2.0, z:2.43, y:0.46}}};
+    // Arbeitsbühne links und rechts der Rollenbahn. innen und aussen: Abstand der Kanten von der Mitte der Bahn, y: Höhe
+    // wagen: Mitte der Rollwagen ab Mitte der Station und Höhe der Ladefläche. Vorne stehen zwei, hinten rechts einer für Container. steg: von dort bis dort liegen Trittbleche zwischen den Rollen
+    buehne:{x0:-53.2, x1:-35.0, innen:1.70, aussen:2.84, y:0.60, wagen:{x:2.3, z:2.43, y:0.22}, steg:[0.85, 3.0]}};
 
   /* ---------- Beton ---------- */
   function slabTex() {
@@ -117,7 +118,9 @@
     b.box(x1 - x0, 0.1, 0.08, (x0 + x1) / 2, h - 0.17, z, 0x4c5761, {m:'paint'});
     for (let x = x0 + 0.4; x <= x1; x += 2.35) { [-w, 0, w].forEach(d => { b.box(0.1, h - 0.2, 0.1, x, (h - 0.2) / 2, z + d, 0x59646e, {m:'steel'}); b.box(0.22, 0.02, 0.22, x, 0.012, z + d, DK, {m:'steel', b:0}); }); b.box(0.07, 0.08, 2 * w, x, h - 0.24, z, 0x59646e, {m:'steel'}); }
     [x0 - 0.08, x1 + 0.05].forEach((x, i) => { if (!i) { b.box(0.12, 0.5, 2 * w + 0.2, x, h + 0.1, z, R, {m:'paint'}); b.box(0.06, 0.12, 2 * w, x + 0.09, h + 0.16, z, 0x1b1e20, {m:'rubber'}); } });
-    P.stationen.forEach(x => { const q = z + P.buehne.aussen - 0.09; b.box(0.08, 1.08, 0.08, x + 2.3, 1.14, q, 0x59646e, {m:'steel'}); b.box(0.34, 0.26, 0.12, x + 2.3, 1.72, q, W, {m:'clean', rx:-0.35}); b.cyl(0.03, 0.03, x + 2.23, 1.76, q + 0.08, 0x2bb673, {axis:'z', m:'lamp', glow:0.4}); b.cyl(0.03, 0.03, x + 2.37, 1.76, q + 0.08, 0xe23b3b, {axis:'z', m:'lamp', glow:0.4}); });
+    P.stationen.forEach(x => { const q = z + P.buehne.aussen - 0.09; b.box(0.08, 1.08, 0.08, x - 2.96, 1.14, q, 0x59646e, {m:'steel'}); b.box(0.34, 0.26, 0.12, x - 2.96, 1.72, q, W, {m:'clean', rx:-0.35}); b.cyl(0.03, 0.03, x - 3.03, 1.76, q + 0.08, 0x2bb673, {axis:'z', m:'lamp', glow:0.4}); b.cyl(0.03, 0.03, x - 2.89, 1.76, q + 0.08, 0xe23b3b, {axis:'z', m:'lamp', glow:0.4});
+      // Trittbleche zwischen den Rollen, knapp unter ihrer Oberkante. So kommt man über die Bahn und vor die offene Seite der Container
+      for (let k = 0; k < 90; k++) { const m = -53.2 + (k + 0.5) * 0.3; if (m > x + P.buehne.steg[0] && m < x + P.buehne.steg[1]) b.box(0.165, 0.02, 3.42, m, h - 0.02, z, 0x7d878e, {m:'steel', dirt:0.8, b:0}); } });
   }
   // Arbeitsbühne: oben auf Höhe der Rollen, damit die Palettenbauer direkt an der ULD stehen. Die Bühne deckt die Seitenschiene ab
   function buehne(b) {
@@ -128,10 +131,10 @@
       for (let k = 0; k <= n; k++) { const x = B.x0 + Math.min(L - 0.05, Math.max(0.05, k * t)); [za - s * 0.05, zi].forEach(z => { b.box(0.07, B.y - 0.05, 0.07, x, (B.y - 0.05) / 2, z, BG, {m:'steel'}); b.box(0.16, 0.018, 0.16, x, 0.012, z, DK, {m:'steel', b:0}); }); b.box(0.05, 0.06, Math.abs(za - zi) - 0.1, x, B.y - 0.07, (za + zi) / 2, BG, {m:'steel'}); }
       // Tritte an beiden Enden
       [[B.x0, -1], [B.x1, 1]].forEach(([x, d]) => [0.4, 0.2].forEach((y, i) => { const xs = x + d * (0.17 + i * 0.3), z = zm + s * 0.1; b.box(0.3, 0.03, 0.8, xs, y - 0.015, z, BL, {m:'steel', dirt:0.8}); b.box(0.025, 0.05, 0.8, xs + d * 0.15, y - 0.025, z, Y, {m:'paint'}); [-0.37, 0.37].forEach(q => b.box(0.05, y - 0.03, 0.05, xs + d * 0.1, (y - 0.03) / 2, z + q, BG, {m:'steel'})); })); });
-    // Tischwagen für Stücke, die von Hand auf die ULD kommen
-    P.stationen.forEach(x0 => { const x = x0 + B.tisch.x, z = P.z + B.tisch.z, y = B.y + B.tisch.y; b.box(0.76, 0.03, 0.62, x, y - 0.015, z, 0xb4bcc2, {m:'steel', dirt:0.5}); b.box(0.68, 0.02, 0.54, x, B.y + 0.14, z, 0xb4bcc2, {m:'steel', dirt:0.6});
-      [-1, 1].forEach(p => [-1, 1].forEach(q => { b.box(0.035, B.tisch.y - 0.11, 0.035, x + p * 0.35, B.y + 0.09 + (B.tisch.y - 0.12) / 2, z + q * 0.28, 0x2e6fb0, {m:'paint'}); b.cyl(0.042, 0.03, x + p * 0.35, B.y + 0.042, z + q * 0.28, 0x1c2024, {axis:'z', m:'rubber', seg:12, b:0}); }));
-      b.bar([x - 0.37, y, z - 0.28], [x - 0.42, y + 0.42, z - 0.28], 0.014, 0x2e6fb0, {rad:6}).bar([x - 0.37, y, z + 0.28], [x - 0.42, y + 0.42, z + 0.28], 0.014, 0x2e6fb0, {rad:6}).bar([x - 0.42, y + 0.42, z - 0.29], [x - 0.42, y + 0.42, z + 0.29], 0.016, 0x1c2024, {rad:6}); });
+    // Rollwagen für Stücke, die von Hand auf die ULD kommen. Der Griff zeigt weg von der ULD
+    const G = B.wagen; P.stationen.forEach(x0 => [[-1, 1], [1, 1], [1, -1]].forEach(([s, t]) => { const x = x0 + s * G.x, z = P.z + t * G.z, y = B.y + G.y, g = x + s * 0.4; b.box(0.78, 0.035, 0.64, x, y - 0.0175, z, 0xb4bcc2, {m:'steel', dirt:0.5}); b.box(0.80, 0.03, 0.66, x, y - 0.045, z, 0x2e6fb0, {m:'paint'});
+      [-1, 1].forEach(p => [-1, 1].forEach(q => { b.box(0.05, G.y - 0.13, 0.05, x + p * 0.31, B.y + 0.10 + (G.y - 0.16) / 2, z + q * 0.24, 0x59646e, {m:'steel', b:0}); b.cyl(0.055, 0.035, x + p * 0.31, B.y + 0.055, z + q * 0.24, 0x1c2024, {axis:'z', m:'rubber', seg:12, b:0}); }));
+      [-1, 1].forEach(q => b.bar([g - s * 0.02, y - 0.03, z + q * 0.27], [g + s * 0.03, y + 0.74, z + q * 0.27], 0.016, 0x2e6fb0, {rad:6})); b.bar([g + s * 0.03, y + 0.74, z - 0.28], [g + s * 0.03, y + 0.74, z + 0.28], 0.018, 0x1c2024, {rad:6}); }));
   }
   function rollerGeo() { const b = new kit.Batch(); b.cyl(0.055, 3.44, 0, 0, 0, 0xc3cacf, {axis:'z', seg:10, m:'metal', b:0.01, dirt:0.7}); [-1.0, -0.3, 0.4, 1.1].forEach(z => b.box(0.03, 0.113, 0.1, 0, 0, z, 0x8f989f, {m:'steel', b:0})); return b.geometry(); }
 

@@ -549,6 +549,8 @@
     tragen(Z, D, o, t) { grund(Z, D); ruhe(Z, D, t, 0.4); Z[PN] -= 0.03; Z[BN] -= 0.07; schau(Z, D, t, 0.25, -0.08); halten(Z, D, 1, LAST[0], LAST[1]); },
     // Wie tragen, aber für ein echtes Stück. Wo die Hände sind, sagen hl und hr
     fassen(Z, D, o, t) { AKT.tragen(Z, D, o, t); },
+    // Ein Stück mit flachen Händen an der Vorderseite schieben. Liegt es tief, zeigen die Finger nach außen statt nach oben
+    druecken(Z, D, o, t) { AKT.tragen(Z, D, o, t); const y = o.hl && o.hr ? (o.hl[1] + o.hr[1]) / 2 / D.s : 1.1, a = 1.15 * (1 - smooth(0.45, 0.95, y)), c = cos(a), n = sin(a); for (let i = 0; i < 2; i++) hand(Z, D, i, 0, 0.5, 1.1, 0.19, 0.30 * c, 0.95 * c, 0.95 * n, 0.05, n, -c, 0.06, 0.04, 0, -0.4, -0.6, 0.7); },
     heben(Z, D, o) {
       const k = D.k, s = D.s, d = k < 0.45 ? auf(0, 0.42, k) : 1 - auf(0.50, 0.92, k), h = auf(0.50, 0.94, k), bx = 0.45, by = 0.165 / s; grund(Z, D); buecken(Z, D, d); Z[PN] -= 0.03 * h; Z[BN] -= 0.07 * h; blickW(Z, 0, mix(-0.04, -0.75, max(d, 1 - h) * smooth(0, 0.25, k)));
       const x = mix(bx, LAST[0], h) + 0.03 * sin(PI * h), y = mix(by, LAST[1], h); halten(Z, D, 0, x, y); if (k < 0.42) { greif(Z, D, auf(0.04, 0.42, k)); }
@@ -590,7 +592,7 @@
     },
     daumen(Z, D, o, t) { grund(Z, D); ruhe(Z, D, t, 0.7); blickW(Z, 0, 0); hand(Z, D, 1, 1, 0.40, 1.27 + 0.008 * sin(t * 3), 0.15, 0.74, 0.06, -0.62, -0.05, 1, 0.02, 1, 1, -1, -0.5, -0.8, 0.5); }
   };
-  Object.assign(ANTEIL, {fahren:[0, 0], mitfahren:[0, 0], stapler:[0, 0], knien:[0, 0], krabbeln:[0, 0], stehen:[1, 1], warten:[1, 1], tablet:[0, 1], klemmbrett:[0, 1], reden:[1, 0], headset:[0, 0], einwinken:[0, 0], stopp:[0, 0], fluegel:[1, 0], pult:[1, 1], schieben:[0, 0], tragen:[0, 0], fassen:[0, 0], hocken:[0, 0], heben:[0, 0], ablegen:[0, 0], riegel:[1, 1], gurt:[1, 1], gurttief:[0, 0], netz:[1, 1], tanken:[1, 1], pruefen:[1, 0], winken:[1, 0], zeigen:[1, 0], daumen:[1, 0]});
+  Object.assign(ANTEIL, {fahren:[0, 0], mitfahren:[0, 0], stapler:[0, 0], knien:[0, 0], krabbeln:[0, 0], stehen:[1, 1], warten:[1, 1], tablet:[0, 1], klemmbrett:[0, 1], reden:[1, 0], headset:[0, 0], einwinken:[0, 0], stopp:[0, 0], fluegel:[1, 0], pult:[1, 1], schieben:[0, 0], tragen:[0, 0], fassen:[0, 0], druecken:[0, 0], hocken:[0, 0], heben:[0, 0], ablegen:[0, 0], riegel:[1, 1], gurt:[1, 1], gurttief:[0, 0], netz:[1, 1], tanken:[1, 1], pruefen:[1, 0], winken:[1, 0], zeigen:[1, 0], daumen:[1, 0]});
   const SITZT = {fahren:1, mitfahren:1, stapler:1, knien:1, krabbeln:1}, KNIET = {knien:1, krabbeln:1};
 
   // Weg der Hände vom Hängen zum Ziel (a = 1)

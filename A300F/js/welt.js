@@ -139,7 +139,7 @@
 
     /* ---------- Fracht ---------- */
     const fracht = new Map(), geister = new Map(); let wartet = [];
-    const HALLE = {stapelSeite:'-z', stapelAbstand:2.95, bodenY:-0.55}, TI = A.sitePlan.buehne, HAND = {x:TI.tisch.x, y:TI.y + TI.tisch.y - A.sitePlan.hoch + 0.002, z:TI.tisch.z, ry:H, zeit:[[0.32, 0.385], [0.68, 0.745]]}; // Tischwagen im Raum der ULD
+    const HALLE = {stapelSeite:'-z', stapelAbstand:2.95, bodenY:-0.55}, TI = A.sitePlan.buehne, WG = TI.wagen, HAND = {y:TI.y + WG.y - A.sitePlan.hoch + 0.002, pal:[{x:-WG.x, z:WG.z, ry:H}, {x:WG.x, z:WG.z, ry:-H}], con:[{x:WG.x, z:WG.z, ry:H}, {x:WG.x, z:-WG.z, ry:-H}]}; // Rollwagen im Raum der ULD, erst der von Erik, dann der von Fatma
     function baue(p, e, farbe) {
       const t = PL[p.id].t; if (p.id === 'BULK') { const rm = R.bulkRaum(P, p, t), B = A.cargo3d.bulk({cat:e.cat, key:p.id + (e.note || '') + e.cat, len:rm.len, wid:rm.wid, hoch:Math.min(1.15, p.hMax * 0.8), dg:e.dg}); return {B, root:B.root, raum:rm, hoch:p.hMax * 0.7, heim:true}; }
       const uld = e.uld || p.uld[0], b = e.build, F = form(p, uld, b && b.contour && A.CONTOURS[b.contour] ? b.contour : null) || form(p, uld); if (!F) return null; const C = A.cargo3d.build(Object.assign({key:p.id, uld, cat:e.cat, len:F.len, poly:F.poly, code:e.num || uld, kg:+e.kg || 0, note:e.note || '', dg:e.dg || [], un:e.un || '', color:farbe, pieces:stuecke(e, F), film:true, hand:HAND}, HALLE));
@@ -204,7 +204,7 @@
         if (an && (mz._s !== v.s || mz._p !== v.path)) { if (mz._s != null && Math.abs(mz._s - v.s) > 1e-5) z.tug._zt = uhr; mz.set(v.path, v.s, BODEN, true); mz._s = v.s; mz._p = v.path; } if (an) lampe(z.tug); }
       fahre(cart, S.cart, S.cart.vis !== false);
       // Palette am Stapler
-      const f = q.fork, u = P.U || {}; pal.visible = !!(f.last || f.auf); if (f.last) { const l = R.lok(f, 1.62, 0); pal.position.set(l[0], BODEN + Math.max(0.045, f.gabel), l[1]); pal.rotation.y = f.h; } else if (f.auf && u.forkZiel) { pal.position.set(u.forkZiel[0], BODEN, u.forkZiel[1]); pal.rotation.y = -H; }
+      const f = q.fork, l = f.last ? R.lok(f, 1.62, 0) : f.ziel; pal.visible = !!l; if (l) { pal.position.set(l[0], BODEN + (f.last ? Math.max(0, f.gabel - 0.1) : 0), l[1]); pal.rotation.y = f.last ? f.h : l[2]; } // Die Gabel greift 10 cm hoch unter das Deck
     }
     const AUS = {x:[[0, 1], [0, 1], [0, 1]], cockpit:[[0.45, 0.55], [0, 1], [0.1, 0.6]], fuel:[[0, 0.5], [0.34, 0.66], [0.16, 0.84], 0.95, 0.5]}; // Aussteigen, je Achse Beginn und Dauer, dann wie tief er sich duckt und wann er sich fertig gedreht hat
     const sitzGeraet = s => s === 'cockpit' ? plane.pilot : s === 'L' || s === 'R' || s === 'S' ? X.zug[s].tug : fz[s], innen = (id, p) => id === 'inMain' || id === 'bulkIn' || p.auf === plane.pilot;
@@ -276,7 +276,7 @@
     X.filmPlan = (mode, liste, geist) => {
       plaeneNr++;
       const items = liste.map(p => { const t = R.teil(p, host.prof(p.prof)); let e = host.entry(p.id), o; if (geist) { e = {cat:'gen', uld:p.uld[0], kg:0}; o = geister.get(p.id); if (!o || o.key !== schluessel(p, e)) o = setzeFracht(geister, p.id, e, GEIST); } else { o = fracht.get(p.id); if (!o || o.key !== schluessel(p, e)) { o = setzeFracht(fracht, p.id, e, host.farbe(p)); wartet = wartet.filter(i => i !== p.id); } }
-        t.kg = +e.kg || 0; t.con = !!(o && o.F && o.F.con); { const bad = e.build ? A.rules.checkBuild(e.build).list.filter(m => m.lvl === 'bad') : []; t.passt = !bad.some(m => m.art === 'kontur'); const U = A.ULD[e.uld], g = U && U.mgw[p.deck === 'main' ? 'main' : 'lower']; t.grenze = g ? g.v : 0; t.schwer = !!(g && t.kg > g.v); } if (o && o.B) { t.n = o.B.n; t.teile = o.B.heim; t.raum = o.raum; } if (o && o.C) { const C = o.C; t.hand = C.hand; t.vorn = C.vorn; t.hinten = C.hinten; t.kalt = C.spec.kalt; t.hochBau = C.hoch; t.leer = C.spec.cat === 'uld' && !C.spec.pieces; } t.cat = geist ? '' : e.cat; return t; });
+        t.kg = +e.kg || 0; t.con = !!(o && o.F && o.F.con); { const bad = e.build ? A.rules.checkBuild(e.build).list.filter(m => m.lvl === 'bad') : []; t.passt = !bad.some(m => m.art === 'kontur'); const U = A.ULD[e.uld], g = U && U.mgw[p.deck === 'main' ? 'main' : 'lower']; t.grenze = g ? g.v : 0; t.schwer = !!(g && t.kg > g.v); } if (o && o.B) { t.n = o.B.n; t.teile = o.B.heim; t.raum = o.raum; } if (o && o.C) { const C = o.C; t.hand = C.hand; t.bauzeit = C.bauzeit; t.tueren = C.tueren; t.vorn = C.vorn; t.hinten = C.hinten; t.kalt = C.spec.kalt; t.hochBau = C.hoch; t.leer = C.spec.cat === 'uld' && !C.spec.pieces; } t.cat = geist ? '' : e.cat; return t; });
       // Was nach der gewählten Position durch dieselbe Tür kommt, steht im Film noch nicht drin. Sonst führe die ULD durch andere hindurch
       const drin = {}, spaeter = {}; liste.forEach(p => { drin[p.id] = true; }); const fest = POS.filter(p => !drin[p.id] && host.entry(p.id)).map(p => R.teil(p, host.prof(p.prof))).filter(b => !(items.some(it => it.tuer === b.tuer && b.order > it.order) && (spaeter[b.id] = true))), f = R.film(P, mode, items, geist ? [] : fest); return {f, items:f.items, geist:!!geist, spaeter, idx:Object.fromEntries(f.items.map((it, i) => [it.id, i]))};
     };

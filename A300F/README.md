@@ -14,6 +14,7 @@ Nur für Schulung. Er ersetzt keine freigegebenen Ladeverfahren, keine LIR, kein
 
 * Vier Flugzeuge. A300 600F, 777F, A320 und A319.
 * Drei Filme. Beladen, Entladen und der ganze Weg vom Lager bis ins Flugzeug. Sie laufen vorwärts und rückwärts. An der Zeitleiste kann man ziehen. Ist eine Position gewählt, zeigt der Film vom Lager nur diese eine. Was später durch dieselbe Tür kommt, fehlt dann noch.
+* Aufbau im Lager. Lukas bringt Ware mit dem Stapler. Erik und Fatma tragen je zwei oder drei Stücke vom Rollwagen zur ULD. Der Rest kommt im Zeitraffer. Danach ziehen beide das Netz, spannen die Gurte oder schließen die Türen.
 * Ankunft und Abflug mit allen Geräten. Mit Vorfeld folgen die Türen der Phase. Bei Ankunft und Abflug sind sie zu, in der Abfertigung offen. Ohne Vorfeld gibt es dafür einen eigenen Schalter.
 * Ein Team aus 23 Personen mit Name und Rolle. Die Namen kann man ändern. Der Knopf Zeigen fliegt zur Person und sucht dabei freie Sicht.
 * ULD Aufbau mit Packstücken, Kontur, Netz, Gurten und Prüfung.
@@ -34,6 +35,7 @@ Nur für Schulung. Er ersetzt keine freigegebenen Ladeverfahren, keine LIR, kein
 | `js/motion.js` | Wege, Züge mit Dollys, weiche Bewegungen |
 | `js/labels.js` | Schilder, die sich nicht verdecken |
 | `js/people.js` | Figuren mit Gelenken und Haltungen |
+| `js/hand.js` | Tragen von Hand. Greifen, gehen, absetzen und hineinschieben, für Erik, Fatma, Nina und Ali |
 | `js/cargo3d.js` | Beladene Paletten, Container, Netze, lose Fracht |
 | `js/gse3d.js` | Schlepper, Dollys, Lader, Förderband, Stapler, Treppe, Tankwagen |
 | `js/plane3d.js` | Flugzeuge in vier Ansichten. Röntgen, Lack, Schnitt, aus |

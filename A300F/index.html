@@ -1125,10 +1125,13 @@ const SEGTXT_LEERCON_UN = {
   build:['Leerer Container','Rückwärts gespult. Innen ist keine Fracht.'],
   net:['Tür auf','Rückwärts gespult. Der Container ist leer.']
 };
+// Beim Aufbau legen Erik und Fatma nur einen Teil selbst auf
+const HANDTXT = ['Erik und Fatma legen Stücke von Hand auf, der Rest kommt im Zeitraffer. Schweres liegt unten.', 'Erik und Fatma packen von Hand, der Rest kommt im Zeitraffer. Nichts darf gegen die Tür drücken.'];
 // Tiere bekommen keine Folie, Verderbliches eine Haube
 const NETZTXT = {avi:['Netz und Gurte','Ohne Folie, damit die Tiere Luft bekommen. Netz und Gurte halten die Boxen.'], per:['Haube, Netz und Gurte','Die Haube schützt die Ware vor Wärme. Das Netz hält die Ladung, die Gurte werden festgezogen.']};
 function segText(cur){
   const un = (anim.mode === 'unload') !== (anim.dir < 0), k = cur.k; if (cur.it.leer){ const b = (cur.it.con ? un ? SEGTXT_LEERCON_UN : SEGTXT_LEERCON : un ? SEGTXT_LEER_UN : SEGTXT_LEER)[k]; if (b) return b; }
+  if (k === 'build' && !un && cur.it.hand && cur.it.hand.length) return [SEGTXT[k][0], HANDTXT[0]].map((t, i) => cur.it.con ? i ? HANDTXT[1] : SEGTXT_CON[k][0] : t);
   if (k === 'net' && !cur.it.con && NETZTXT[cur.it.cat]) return un ? [NETZTXT[cur.it.cat][0], 'Rückwärts gespult.'] : NETZTXT[cur.it.cat];
   if (cur.it.bulk){ const b = (un ? SEGTXT_BULK_UN : SEGTXT_BULK)[k]; if (b) return b; } if (cur.it.con){ const b = (un ? SEGTXT_CON_UN : SEGTXT_CON)[k]; if (b) return b; }
   return (un ? SEGTXT_UN : SEGTXT)[k] || ['', ''];
@@ -1279,10 +1282,10 @@ const TEAM = [
    where:'Im Lager', tasks:['Plant, welche ULD wann gebaut wird','Achtet auf die Cut Off Zeiten','Gibt fertige ULDs für das Vorfeld frei'],
    talks:'Load Control, Vorfeld Aufsicht', safety:'Wege für Stapler und Fußgänger trennen.'},
   {id:'bld1', name:'Erik', short:'Palettenbau', role:'Palettenbauer', en:'Build Up Agent', vest:VEST.yellow,
-   where:'Im Lager vorn auf der Bühne an den Baustationen', tasks:['Baut ULDs nach Plan auf','Stellt schwere Stücke nach unten und leichte nach oben','Legt kleine Stücke von Hand auf und weist große ein','Legt Netz und Gurte an'],
+   where:'Im Lager vorn auf der Bühne an den Baustationen', tasks:['Baut ULDs nach Plan auf','Stellt schwere Stücke nach unten und leichte nach oben','Legt kleine Stücke von Hand auf und weist große ein','Legt mit Fatma Netz und Gurte an'],
    talks:'Lagerleitung, Kontrolle', safety:'Richtig heben. Nie unter eine angehobene Last.'},
   {id:'bld2', name:'Fatma', short:'Palettenbau', role:'Palettenbauerin', en:'Build Up Agent', vest:VEST.yellow,
-   where:'Im Lager hinten auf der Bühne an den Baustationen', tasks:['Baut ULDs nach Plan auf','Füllt AKE, AKH und Kühlcontainer','Legt mit Erik Netz und Gurte an','Prüft Etiketten und Stückzahl'],
+   where:'Im Lager auf der Bühne an den Baustationen. Zum Netz geht sie nach hinten.', tasks:['Baut mit Erik Paletten nach Plan auf','Füllt AKE, AKH und Kühlcontainer und schließt die Tür','Legt mit Erik Netz und Gurte an','Prüft Etiketten und Stückzahl'],
    talks:'Lagerleitung, Kontrolle', safety:'Richtig heben. Nie unter eine angehobene Last.'},
   {id:'chk', name:'Jana', short:'Kontrolle', role:'Kontrolle Waage und Kontur', en:'Build Up Check', vest:VEST.green,
    where:'An Konturlehre und Waage', tasks:['Prüft jede ULD in der Konturlehre','Wiegt die ULD und meldet das Gewicht an Load Control','Schickt zu hohe ULDs zurück zum Umbau'],
@@ -1291,7 +1294,7 @@ const TEAM = [
    where:'Im Lager am Gefahrgut Bereich', tasks:['Prüft Gefahrgut Papiere und Etiketten','Kontrolliert die Trennung auf der ULD','Liefert die Angaben für die NOTOC'],
    talks:'Lagerleitung, Vorfeld Aufsicht', safety:'Beschädigtes Gefahrgut sofort absperren und melden.'},
   {id:'fork', name:'Lukas', short:'Stapler', role:'Staplerfahrer', en:'Forklift Driver', vest:VEST.yellow,
-   where:'Im Lager mit dem Stapler', tasks:['Holt Stücke aus dem Regal','Bringt sie an die Baustation'],
+   where:'Im Lager mit dem Stapler', tasks:['Bringt Paletten mit Stücken an die Baustation','Holt sie wieder ab, wenn die ULD fertig ist'],
    talks:'Palettenbauer', safety:'Langsam fahren, Blick in Fahrtrichtung, an Ecken hupen.'},
   {id:'shut', name:'Yusuf', short:'Schlepper Lager', role:'Schlepperfahrer Lager', en:'Tug Driver Warehouse', vest:VEST.yellow,
    where:'Zwischen Lager und Flugzeug', tasks:['Holt fertige ULDs an der Waage ab','Fährt sie übers Vorfeld zum Loader'],

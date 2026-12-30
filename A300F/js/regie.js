@@ -22,7 +22,7 @@
 
   /* ---------- Feste Orte und Wege ---------- */
   R.plan = (AC, GE) => {
-    const g = GE || R.GER, D = AC.doors, hs = AC.span / 2, cx = k => D[k] ? D[k].x0 + D[k].w / 2 : null, haut = o => Math.sqrt(AC.R * AC.R - o * o), site = A.site ? A.site.plan : {z:50, stationen:[-50, -44, -38], lehre:-32.2, waage:-27.6, ende:-24.05, dolly:SU, hoch:0.55, buehne:{x0:-53.2, x1:-35.4, innen:1.70, aussen:2.84, y:0.60, tisch:{x:-2.0, z:2.43, y:0.46}}};
+    const g = GE || R.GER, D = AC.doors, hs = AC.span / 2, cx = k => D[k] ? D[k].x0 + D[k].w / 2 : null, haut = o => Math.sqrt(AC.R * AC.R - o * o), site = A.site ? A.site.plan : {z:50, stationen:[-50, -44, -38], lehre:-32.2, waage:-27.6, ende:-24.05, dolly:SU, hoch:0.55, buehne:{x0:-53.2, x1:-35.0, innen:1.70, aussen:2.84, y:0.60, wagen:{x:2.3, z:2.43, y:0.22}, steg:[0.85, 3.0]}};
     const P = {AC, g, hs, site, rot:hs + 3.4, xM:cx('main'), xF:cx('lfwd'), xA:cx('laft'), xB:cx('bulk'), yM:AC.cy + AC.mainOff, yU:AC.cy + AC.lowOff, haut};
     const bulkOff = AC.id === 'A300F' ? -1.9 : AC.lowOff + 0.15; P.yB = AC.cy + bulkOff; P.hM = P.yM - BODEN; P.hU = P.yU - BODEN; P.hB = P.yB - BODEN;
     P.zM = haut(AC.mainOff) + 0.05; P.zU = haut(AC.lowOff) + 0.06; P.zB = haut(bulkOff) - 0.2;
@@ -74,23 +74,36 @@
   const _w = {}, aufWeg = (o, f, path, s, len) => { const c = Math.cos(o.richt), k = W((Math.abs(c) - 0.35) / 0.4), y = o.y; aufGrund(o, f); if (k <= 0) return; const quer = o.boden; o.boden = d => { let a = s + d / c, r = 0; if (a < 0) { r = a; a = 0; } else if (a > len) { r = a - len; a = len; } path.at(a, _w); const b = f(_w.x + Math.cos(_w.h) * r, _w.z - Math.sin(_w.h) * r) - y; return k < 1 ? lerp(quer(d), b, k) : b; }; };
   Gang.prototype = {
     // pts: [[x, z, y?], ...] ab jetzigem Ort. v in m je Sekunde. Beim Krabbeln liegt der ganze Körper am Hang: Knie am Ort, Hände 0.55 m weiter vorne
-    // Grund: mit auf(f) kennen die Füße den Boden, bis auf() ihn wieder flach macht. e.rueck: rückwärts, die Füße zuerst. e.links: dreht sich am Anfang links herum. e.takt: Länge von zwei Schritten in m, e.ab schiebt sie auf die Stufen
-    auf:function (f) { this.grund = f || null; return this; },
+    // Grund: mit auf(f) kennen die Füße den Boden, bis auf() ihn wieder flach macht. g(x, z) ist dazu die weiche Höhe vom Körper. e.rueck: rückwärts, die Füße zuerst. e.links: dreht sich am Anfang links herum. e.takt: Länge von zwei Schritten in m, e.ab schiebt sie auf die Stufen
+    auf:function (f, g) { this.grund = f || null; this.hoch = g || null; return this; },
     geh:function (pts, v, act, e) {
       const all = [[this.x, this.z, this.y]].concat(pts.map(p => [p[0], p[1], p[2] == null ? null : p[2], p[3]])); let yy = this.y; all.forEach(p => { if (p[2] == null) p[2] = yy; yy = p[2]; });
-      const path = new M.Path(all.map(p => [p[0], p[1], p[3] || 0.45])), len = Math.max(0.01, path.len); v = v || 1.35; path.at(0, _q); const rk = e && e.rueck ? PI : 0, kn = act === 'krabbeln', gr = kn ? null : this.grund, dq = M.wrap(_q.h + rk - this.h), dh = e && e.links && dq < 0 ? dq + 2 * PI : dq, dt = Math.max(0.45, Math.abs(dh) / 3.4) * (kn ? 1.7 : 1), d = len / v + 0.35, t0 = this.t, h0 = this.h, hu = _q.hu, a = Math.min(0.4, 0.45 / d), q = {}, cum = [0]; for (let i = 1; i < all.length; i++) cum.push(cum[i - 1] + Math.hypot(all[i][0] - all[i - 1][0], all[i][1] - all[i - 1][1])); const lc = cum[cum.length - 1] || 1;
+      const path = new M.Path(all.map(p => [p[0], p[1], p[3] || 0.45])), len = Math.max(0.01, path.len); v = v || 1.35; path.at(0, _q); const rk = e && e.rueck ? PI : 0, kn = act === 'krabbeln', gr = kn ? null : this.grund, gh = kn ? null : this.hoch, dq = M.wrap(_q.h + rk - this.h), dh = e && e.links && dq < 0 ? dq + 2 * PI : dq, dt = Math.max(0.45, Math.abs(dh) / 3.4) * (kn ? 1.7 : 1), d = len / v + 0.35, t0 = this.t, h0 = this.h, hu = _q.hu, a = Math.min(0.4, 0.45 / d), q = {}, cum = [0]; for (let i = 1; i < all.length; i++) cum.push(cum[i - 1] + Math.hypot(all[i][0] - all[i - 1][0], all[i][1] - all[i - 1][1])); const lc = cum[cum.length - 1] || 1;
       this.sp.add(t0, t0 + d, (k, o) => { const s = F(k, a) * len; path.at(s, q); let i = 1; const sc = s / len * lc; while (i < cum.length - 1 && cum[i] < sc) i++; const f = clamp((sc - cum[i - 1]) / Math.max(1e-6, cum[i] - cum[i - 1]), 0, 1);
-        setz(o, q.x, lerp(all[i - 1][2], all[i][2], f), q.z, h0 + dh * W(k * d / dt) + path.richtung(s, 0.26 * v) - hu, act || 'stehen'); o.richt = M.wrap(q.h - o.h); if (act === 'krabbeln') { const hoch = c => { let j = 1; while (j < cum.length - 1 && cum[j] < c) j++; const u = (c - cum[j - 1]) / Math.max(1e-6, cum[j] - cum[j - 1]); return lerp(all[j - 1][2], all[j][2], c < 0 || j < cum.length - 1 ? u : Math.min(u, 1)); }, mt = c => (hoch(c - 0.12) + hoch(c) + hoch(c + 0.12)) / 3, a0 = mt(sc), a1 = mt(sc + (rk ? -0.55 : 0.55)); o.y = a0; o.neig = Math.atan2(a1 - a0, 0.55); } o.gehen = W(Math.min(k, 1 - k) * d / 0.4); o.schwung = W(Math.min(k, 1 - k) * d / 0.6); o.weg = rk ? -s : s; o.tempo = v; if (e && e.takt) { o.takt = e.takt; o.weg = s + (e.ab || 0); } if (gr) aufWeg(o, gr, path, s, len); });
+        setz(o, q.x, lerp(all[i - 1][2], all[i][2], f), q.z, h0 + dh * W(k * d / dt) + path.richtung(s, 0.26 * v) - hu, act || 'stehen'); o.richt = M.wrap(q.h - o.h); if (act === 'krabbeln') { const hoch = c => { let j = 1; while (j < cum.length - 1 && cum[j] < c) j++; const u = (c - cum[j - 1]) / Math.max(1e-6, cum[j] - cum[j - 1]); return lerp(all[j - 1][2], all[j][2], c < 0 || j < cum.length - 1 ? u : Math.min(u, 1)); }, mt = c => (hoch(c - 0.12) + hoch(c) + hoch(c + 0.12)) / 3, a0 = mt(sc), a1 = mt(sc + (rk ? -0.55 : 0.55)); o.y = a0; o.neig = Math.atan2(a1 - a0, 0.55); } o.gehen = W(Math.min(k, 1 - k) * d / 0.4); o.schwung = W(Math.min(k, 1 - k) * d / 0.6); o.weg = rk ? -s : s; o.tempo = v; if (e && e.takt) { o.takt = e.takt; o.weg = s + (e.ab || 0); } if (gh) o.y = gh(o.x, o.z); if (gr) aufWeg(o, gr, path, s, len); });
       path.at(len, q); this.x = q.x; this.z = q.z; this.h = h0 + dh * W(d / dt) + q.hu - hu; this.y = all[all.length - 1][2]; this.t += d; this.act = act || 'stehen'; return this; },
-    steh:function (d, act, h, extra) { const x = this.x, y = this.y, z = this.z, h0 = this.h, h1 = h == null ? h0 : h, dt = wende(h0, h1) * (act === 'knien' ? 1.7 : 1), gr = this.grund; this.sp.add(this.t, this.t + d, (k, o) => { setz(o, x, y, z, M.lerpA(h0, h1, W(k * d / dt)), act); o.k = k; if (extra) Object.assign(o, extra); if (gr) aufGrund(o, gr); }); this.h = M.lerpA(h0, h1, W(d / dt)); this.t += d; this.act = act; return this; }, // reicht die Zeit nicht für die ganze Drehung, geht es im nächsten Abschnitt weiter
+    steh:function (d, act, h, extra) { const x = this.x, y = this.y, z = this.z, h0 = this.h, h1 = h == null ? h0 : h, dt = wende(h0, h1) * (act === 'knien' ? 1.7 : 1), gr = this.grund, gh = this.hoch; this.sp.add(this.t, this.t + d, (k, o) => { setz(o, x, gh ? gh(x, z) : y, z, M.lerpA(h0, h1, W(k * d / dt)), act); o.k = k; if (extra) Object.assign(o, extra); if (gr) aufGrund(o, gr); }); this.h = M.lerpA(h0, h1, W(d / dt)); this.t += d; this.act = act; return this; }, // reicht die Zeit nicht für die ganze Drehung, geht es im nächsten Abschnitt weiter
     // Wenige Schritte in jede Richtung, auch zur Seite, rückwärts oder nur eine Drehung. Die Füße gehen mit
-    schritt:function (x, z, h, act, v, d, fn) { const a = {x:this.x, z:this.z, h:this.h}, y = this.y, h1 = h + 2 * PI * Math.round((this.h - h) / (2 * PI)), T = A.hand, t0 = this.t; d = Math.max(d || 0, T.dauer(a, {x, z, h:h1}, v || 1.35)); const L = new T.Lauf(a.x, a.z, a.h).zu(0, d, x, z, h1), gr = this.grund; this.sp.add(t0, t0 + d, (k, o) => { setz(o, 0, y, 0, 0, act || 'stehen'); L.at(k * d, o); if (gr) aufGrund(o, gr); if (fn) fn(t0 + k * d, o); }); this.x = x; this.z = z; this.h = h1; this.t += d; this.act = act || 'stehen'; return this; },
+    schritt:function (x, z, h, act, v, d, fn) { const a = {x:this.x, z:this.z, h:this.h}, y = this.y, h1 = h + 2 * PI * Math.round((this.h - h) / (2 * PI)), T = A.hand, t0 = this.t; d = Math.max(d || 0, T.dauer(a, {x, z, h:h1}, v || 1.35)); const L = new T.Lauf(a.x, a.z, a.h).zu(0, d, x, z, h1), gr = this.grund, gh = this.hoch; this.sp.add(t0, t0 + d, (k, o) => { setz(o, 0, y, 0, 0, act || 'stehen'); L.at(k * d, o); if (gh) o.y = gh(o.x, o.z); if (gr) aufGrund(o, gr); if (fn) fn(t0 + k * d, o); }); this.x = x; this.z = z; this.h = h1; this.t += d; this.act = act || 'stehen'; return this; },
     // Bis zur Zeit t stehen bleiben. k läuft von 0 bis 1, fn(Zeit, o) ergänzt zum Beispiel den Blick. Für einen Augenblick wechselt die Haltung nicht
-    bis:function (t, act, fn) { const d = t - this.t, x = this.x, y = this.y, z = this.z, h = this.h, t0 = this.t; if (d <= 1e-3) return this; if (d < 0.25 && this.act) act = this.act; this.act = act; this.sp.add(t0, t, (k, o) => { setz(o, x, y, z, h, act); o.k = k; if (fn) fn(t0 + k * d, o); }); this.t = t; return this; },
+    bis:function (t, act, fn) { const d = t - this.t, x = this.x, y = this.y, z = this.z, h = this.h, t0 = this.t; if (d <= 1e-3) return this; if (d < 0.25 && this.act) act = this.act; this.act = act; const gr = this.grund, gh = this.hoch; this.sp.add(t0, t, (k, o) => { setz(o, x, gh ? gh(x, z) : y, z, h, act); o.k = k; if (gr) aufGrund(o, gr); if (fn) fn(t0 + k * d, o); }); this.t = t; return this; },
+    // Eigene Bewegung von t0 bis t1. fn(t, o) setzt Ort, Schritte und Hände
+    schiebe:function (t0, t1, fn) { const gr = this.grund, e = {}; this.sp.add(t0, t1, (k, o) => { setz(o, 0, 0, 0, 0, 'stehen'); fn(t0 + k * (t1 - t0), o); if (gr) aufGrund(o, gr); }); setz(e, 0, 0, 0, 0, 'stehen'); fn(t1, e); this.x = e.x; this.z = e.z; this.h = e.h; this.t = t1; this.act = 'stehen'; return this; },
     // Spur eines Trägers einsetzen. ab: Zeit null der Spur
-    trage:function (S, ab) { const y = this.y, a = ab + S.t0, b = ab + S.t1, e = {}; this.sp.add(a, b, (k, o) => { setz(o, 0, y, 0, 0, 'stehen'); S.person(Math.min(S.t0 + k * (S.t1 - S.t0), S.t1 - 1e-4), o); }); S.lauf.at(S.t1, e); this.x = e.x; this.z = e.z; this.h = e.h; this.t = b; this.act = 'stehen'; return this; },
+    trage:function (S, ab) { const y = this.y, a = ab + S.t0, b = ab + S.t1, e = {}, gr = this.grund; this.sp.add(a, b, (k, o) => { setz(o, 0, y, 0, 0, 'stehen'); S.person(Math.min(S.t0 + k * (S.t1 - S.t0), S.t1 - 1e-4), o); if (gr) aufGrund(o, gr); }); S.lauf.at(S.t1, e); this.x = e.x; this.z = e.z; this.h = e.h; this.t = b; this.act = 'stehen'; return this; },
     // rundherum ohne Ende. Der Gang muss am Anfangsort enden. Die erste Runde beginnt mit der Richtung vom Anfang, so passt sie an die Ankunft
     ring:function () { const T = this.t, sp = this.sp, hE = this.h; let dt = null, hz = 0; sp.ring = true; return (t, o) => { let u = t % T; if (u < 0) u += T; const erste = t >= 0 && t < T; person(sp, u, o, erste); const p0 = sp.p[0]; if (u < p0.t1 && !erste) { if (dt == null) { p0.f(1, _r, p0.t1); hz = _r.h; dt = wende(hE, hz); } o.h = M.lerpA(hE, hz, W(u / dt)); } return o; }; }
+  };
+
+  /* ---------- Stapler im Lager ----------
+     Er steht vorne in der Gasse mit einer Palette auf der Gabel. bringen fährt sie an die Stelle x und setzt sie vor der Bühne ab, holen nimmt sie wieder mit. Beide geben die Zeit zurück, zu der er wieder vorne steht.
+     Der Weg gilt für die Vorderachse, sie lenkt nicht. v ist das mittlere Tempo in m je Sekunde */
+  const GA = 0.7, GL = 1.42; // Vorderachse vor der Mitte, Radstand
+  const Stapler = R.Stapler = function (x, v) { this.p = new M.Path([[-57.8, 42.7], [x, 42.7, 1.9], [x, 45.0]]); this.d = 1.4 + this.p.len / v; this.s = new M.Zahl(0); this.g = new M.Zahl(0.06); this.los = 1e9; this.weg = 1e9; const e = this.p.at(this.p.len, {}); this.ziel = lok({x:e.x - GA * Math.cos(e.h), z:e.z + GA * Math.sin(e.h), h:e.h}, 1.62, 0).concat(e.h); };
+  Stapler.prototype = {
+    bringen:function (t) { const a = t + 1.1, b = a + this.d; this.g.zu(t, t + 1.4, 0.3).zu(b + 0.1, b + 1.5, 0.06); this.los = b + 1.45; this.s.zu(a, b, this.p.len, 'fahr').zu(b + 1.9, b + 1.9 + this.d, 0, 'fahr'); return b + 1.9 + this.d; },
+    holen:function (t) { const b = t + this.d; this.s.zu(t, b, this.p.len, 'fahr').zu(b + 1.9, b + 1.9 + this.d, 0, 'fahr'); this.weg = b + 0.2; this.g.zu(b + 0.3, b + 1.7, 0.3).zu(b + 2.1 + this.d, b + 3.4 + this.d, 0.06); return b + 3.4 + this.d; },
+    at:function (t, o) { const s = this.s.at(t), p = this.p; p.at(s, o); o.x -= GA * Math.cos(o.h); o.z += GA * Math.sin(o.h); o.weg = s; o.gabel = this.g.at(t); o.last = t < this.los || t >= this.weg; o.auf = !o.last; o.ziel = this.ziel; o.lenk = Math.atan(GL * p.kurve(s, 0.9)); return o; }
   };
 
   /* ---------- Ruhige Runden der Leute, die nicht direkt laden ---------- */
@@ -113,12 +126,11 @@
     g = new Gang(S.halle ? S.halle.x0 + 5.0 : -57, 57.4, H); g.steh(9, 'klemmbrett', PI).geh([[S.halle ? S.halle.x0 + 3.9 : -58, 57.3]]).steh(5, 'pruefen', PI + 0.6).geh([[S.halle ? S.halle.x0 + 5.0 : -57, 57.4]]); U.dgc = g.ring();
     // Erik vorne, Fatma hinten auf der Arbeitsbühne. Der Abstand passt zu den ULDs, die in Ruhe dort stehen
     const yD = BODEN + S.buehne.y, zE = S.z + (gross ? 2.47 : 1.72), zF = S.z - (gross ? 1.80 : 1.76);
-    g = new Gang(x0[2] - 0.5, zE, H, yD); g.steh(6, gross ? 'gurt' : 'pruefen', H).geh([[x0[2] + 1.6, S.z + 2.3]]).steh(6, 'warten', H + 0.5).geh([[x0[2] - 0.5, zE]]); U.bld1 = g.ring();
-    g = new Gang(x0[1] - 0.4, zF, -H, yD); g.steh(5, 'pruefen', -H).geh([[x0[1] - 1.6, S.z - 2.35], [x0[0] + 1.4, S.z - 2.25]]).steh(7, 'klemmbrett', -H - 0.4).geh([[x0[1] - 1.6, S.z - 2.35], [x0[1] - 0.4, zF]]); U.bld2 = g.ring();
+    g = new Gang(x0[2] - 0.5, zE, H, yD); g.steh(6, gross ? 'gurt' : 'pruefen', H).geh([[x0[2] + 1.35, S.z + 2.2]]).steh(6, 'warten', H + 0.5).geh([[x0[2] - 0.5, zE]]); U.bld1 = g.ring();
+    g = new Gang(x0[1] - 0.4, zF, -H, yD); g.steh(5, 'pruefen', -H).geh([[x0[1] - 1.5, S.z - 1.84], [x0[0] + 1.35, S.z - 1.9]]).steh(7, 'klemmbrett', -H - 0.4).geh([[x0[1] - 1.5, S.z - 1.84], [x0[1] - 0.4, zF]]); U.bld2 = g.ring();
     g = new Gang(S.waage - 1.2, 52.9, H); g.steh(8, 'klemmbrett', H).geh([[S.lehre + 1.3, 52.9]]).steh(5, 'pruefen', H + 0.5).geh([[S.waage - 1.2, 52.9]]); U.chk = g.ring();
-    // Stapler: holt eine Palette aus dem Gang und stellt sie auf das blaue Feld
-    const sw = new M.Path([[-58.5, 42.7], [x0[1], 42.7, 1.9], [x0[1], 44.3]]), T = 34, z = new M.Zahl(0); z.zu(4, 10.5, sw.len, 'fahr').zu(13, 20, 0, 'fahr'); const hz = new M.Zahl(0.06); hz.zu(1.6, 3.2, 0.32).zu(10.7, 12.2, 0.06).zu(24, 26, 1.4).zu(28, 30, 0.06);
-    U.fork = (t, o) => { const u = ((t % T) + T) % T, s = z.at(u); sw.at(s, o); o.weg = s; o.gabel = hz.at(u); o.last = u < 12.4; o.auf = u >= 12.4; o.lenk = clamp((sw.at(s + 0.4, _q).h - o.h) * 1.2, -0.8, 0.8); return o; }; U.forkZiel = [x0[1], 45.9];
+    // Stapler: bringt eine Palette auf das blaue Feld und holt sie später wieder ab
+    const st = new Stapler(x0[1], 2.4), T = st.holen(st.bringen(3) + 8) + 6; U.fork = (t, o) => st.at(((t % T) + T) % T, o);
     return U;
   };
 
@@ -315,7 +327,7 @@
         if (i === 0) shut.start(sD); else { dA = shut.fahre(items[i - 1].gabe + 0.25, sD); if (it.bulk) { const sN = G.rund.a - 16; shut.tausch = shut.wann(sN, items[i - 1].gabe, dA); } }
         const st = site.stationen[2 - i % 3], wa = site.waage, y0 = BODEN + site.hoch; it.st = st; let q;
         if (!it.bulk) {
-          const hd = it.handplan = R.handplan(P, it, einzeln), nz = it.netz = it.con ? {vor:1.3, d:2.0, nach:0.6} : it.leer ? {vor:0.6, d:3.0, nach:0.3} : {vor:1.0, d:einzeln ? 4.4 : 3.4, nach:0.3}, nd = nz.vor + nz.d + nz.nach;
+          const hd = it.handplan = R.handplan(P, it, einzeln), nz = it.netz = hd.netz, nd = nz.vor + nz.d + nz.nach;
           q = seg(it, 'build', t, hd.T, null, (kk, o) => { o.x = st; o.y = y0; o.z = site.z; o.ry = 0; o.bau = kk; o.sich = 0; o.hand = hd.lage(kk * hd.T); }); q = seg(it, 'net', q.t1, nd, null, (kk, o) => { o.x = st; o.y = y0; o.z = site.z; o.ry = 0; o.sich = clamp((kk * nd - nz.vor) / nz.d, 0, 1); });
           q = seg(it, 'gauge', q.t1, (wa - st) / 2.2 + 1.2, null, (kk, o) => { o.x = lerp(st, wa, M.fahr(kk, 0.2)); o.y = y0; o.z = site.z; o.ry = 0; }); it.lehre = [q.t0, q.t1];
           const a = q.t1, dw = 1.7, dt = it.quer ? 0 : 1.6, dr = 2.4, ro = Math.max(a + dw + dt, dA + 0.3), ges = ro + dr - a; q = seg(it, 'weigh', a, ges, null, (kk, o) => { const u = kk * ges, e = W((u - (ro - a)) / dr); o.x = lerp(wa, SU, e); o.y = BODEN + lerp(site.hoch, hub, e); o.z = site.z; o.ry = it.quer ? 0 : H * W((u - dw) / 1.6); }); it.waage = [a, a + dw]; it.rollDock = [ro, ro + dr]; it.auf0 = it.wiegEnde = q.t1;
@@ -350,7 +362,7 @@
       lena.steh(1e4, 'warten'); lenaAuf = lena.sp;
     }
 
-    // 4b. Palettenbauer im Lager. Erik steht vorne und legt einige Stücke von Hand auf, Fatma schreibt hinten mit. Netz und Gurte machen beide
+    // 4b. Palettenbauer im Lager. Erik und Fatma legen einige Stücke von Hand auf, der Rest kommt im Zeitraffer. Netz, Gurte und Türen machen beide
     const bau = kette ? R.palettenbauer(P, items) : null, jana = kette ? R.pruefer(P, items) : null;
 
     // 5. Zeitpunkt auswerten
@@ -358,7 +370,7 @@
     const segAt = u => { let a = 0, b = alleSegs.length - 1; if (b < 0 || u < alleSegs[0].t0) return null; while (a < b) { const m = (a + b + 1) >> 1; if (alleSegs[m].t0 <= u) a = m; else b = m - 1; } return alleSegs[a]; };
     film.segAt = segAt;
     film.at = (u, S) => {
-      R.turn(P, u, S); u = clamp(u, 0, film.T); const z = S.fz; if (kette) { P.U.fork(21, z.fork); z.fork.auf = false; } if (AC.cargoMain) { z.mdl.hm = hz.main.at(u); z.mdl.roll = roll.main.at(u); } z.ldlF.hm = hz.lfwd.at(u); z.ldlF.roll = roll.lfwd.at(u); z.ldlA.hm = hz.laft.at(u); z.ldlA.roll = roll.laft.at(u); z.belt.run = bandZ.at(u); if (kette) S.cart.vis = false;
+      R.turn(P, u, S); u = clamp(u, 0, film.T); const z = S.fz; if (kette) stapler(u, z.fork); if (AC.cargoMain) { z.mdl.hm = hz.main.at(u); z.mdl.roll = roll.main.at(u); } z.ldlF.hm = hz.lfwd.at(u); z.ldlF.roll = roll.lfwd.at(u); z.ldlA.hm = hz.laft.at(u); z.ldlA.roll = roll.laft.at(u); z.belt.run = bandZ.at(u); if (kette) S.cart.vis = false;
       // Züge
       ['L', 'R', 'S'].forEach(k => { const f = ZG[k], q = S.zug[k]; if (!f) { if (k !== 'S') zugStand(P, S, k, k === 'L' ? 'w1' : 'w2', P.stand[k === 'L' ? 'w1' : 'w2']); return; } const nach = f.tausch != null && u >= f.tausch, zg = f.jetzt = nach ? f.zugB : f.zug; q.path = f.path; q.s = f.z.at(u); q.n = f.n; q.art = nach ? 'wagen' : f.art; zg.set(f.path, q.s, 0, false); });
       // Ladung
@@ -385,6 +397,9 @@
       if (bulkIt) R.bandLeute(P, bulkIt, u, S);
       if (kette) halle(u, S, sg, it, o);
     }
+    // Lukas bringt zu jeder ULD eine Palette an die Station. Wenn die ULD gewogen ist, holt er sie wieder ab
+    const gabel = []; if (kette) items.forEach(it => { if (it.bulk) return; const B = it.segs[0], G = it.segs.find(q => q.k === 'gauge'), f = new R.Stapler(it.st + 3, 2.7); f.holen(Math.max(f.bringen(B.t0 - 0.5) + 1, G.t1)); gabel.push({ab:gabel.length ? B.t0 - 0.6 : -1e9, f}); });
+    const stapler = (u, o) => { let f = null; for (const g of gabel) if (u >= g.ab) f = g.f; (f || vorne).at(f ? u : 0, o); }, vorne = new R.Stapler(site.stationen[2], 2.7);
     const wegB = (q, w) => W((q - w) / 0.8); // Schiebebleche fahren in 0.8 s aus und ein
     function halle(u, S, sg, it, o) {
       const c = hole(S, 'chk'), g = it && it.lehre, sx = it && it.st; S.halle.roll = 0; S.halle.lehre = 'aus'; S.halle.waage = null;
@@ -407,50 +422,75 @@
     g.bis(1e6, 'klemmbrett'); return g.sp;
   };
 
-  /* ---------- Aufbau im Lager: Stücke von Hand, Netz, Gurte ---------- */
-  // it.hand kommt aus cargo3d: von und nach im Raum der ULD, w h d, zeit [absetzen, liegt] als Anteil der Bauzeit, vorn: was in Augenhöhe am weitesten vorsteht
+  /* ---------- Aufbau im Lager: Stücke von Hand, Netz, Gurte, Türen ----------
+     Erik (0) und Fatma (1) haben je einen Rollwagen auf der Bühne. An der Palette stehen beide Wagen vorne, am Container einer vorne und einer hinten an der offenen Seite.
+     GASSE ist der freie Weg auf der Bühne neben der ULD, ab Mitte der Bahn. Bei x = Station + UEBER geht es über die Trittbleche auf die andere Seite */
+  const GASSE = 1.82, UEBER = 2.2, STEH = 0.42, BLATT = 0.5; // so weit stehen sie vor der Vorderseite vom Stück und vor dem Türblatt
+  // Boden in der Halle. Bühne und Schiebebleche liegen auf einer Höhe, die Trittbleche 6 cm tiefer. [für die Füße, weich für den Körper]
+  R.hallenboden = (s, st, blech) => { const B = s.buehne, yB = BODEN + B.y, yT = BODEN + s.hoch; return [(x, z) => Math.abs(z - s.z) >= B.innen - (Math.abs(x - st) < 1.85 ? blech : 0) ? yB : yT, (x, z) => lerp(yT, yB, W((Math.abs(z - s.z) - B.innen + blech * (1 - W((Math.abs(x - st) - 1.6) / 0.5)) + 0.3) / 0.6))]; };
+  /* it.hand kommt aus cargo3d: von und nach im Raum der ULD, w h d, wer, zeit [absetzen, liegt] als Anteil der Bauzeit, vorn: was in Augenhöhe am weitesten vorsteht.
+     Gibt {T Bauzeit, S [Erik, Fatma] Spur mit Stücken oder null, um [Weg danach], netz Zeiten vom Sichern, lage(t)} */
   R.handplan = (P, it, einzeln) => {
-    const s = P.site, T = A.hand, st = it.st, y0 = BODEN + s.hoch, yD = BODEN + s.buehne.y, b1 = it.wz / 2, vorn = Math.max(b1, it.vorn || 0), hinten = Math.max(b1, it.hinten || 0), hl = it.len / 2, zM = s.z;
-    it.blech = clamp(s.buehne.innen - b1 - 0.05, 0, 0.6); const O = it.orte = {yD, zurueck:clamp(Math.max(1.92, vorn + 0.55), 0, 2.62), zurueckF:clamp(Math.max(1.92, hinten + 0.55), 0, 2.62)};
-    O.heim = it.con ? {x:st + hl + 0.75, z:zM + 2.05} : {x:st - 1.15, z:zM + Math.max(b1 + 0.75, vorn + 0.35)}; O.heim.h = it.con ? M.heading(-0.6, -2.2) : H;
-    O.netz = !it.con ? {x:it.leer ? st - 0.28 * it.len : st - 0.7, z:zM + vorn + 0.40, h:H} : it.kalt ? {x:st + 0.15, z:zM + Math.max(b1 + 0.42, vorn + 0.26), h:H} : {x:st + hl + 0.38, z:zM + 1.27, h:M.heading(-0.36, -0.62)};
-    O.heimF = it.con ? {x:st - Math.min(1.9, hl + 0.55), z:zM - 2.4} : {x:st + 2.1, z:zM - 2.25}; O.heimF.h = M.heading(st - O.heimF.x, zM - O.heimF.z); O.netzF = it.con ? {x:st - 0.3, z:zM - Math.max(b1 + 0.42, hinten + 0.42), h:-H} : {x:it.leer ? st + 0.28 * it.len : st + 0.6, z:zM - hinten - 0.40, h:-H};
-    const J = (it.con ? [] : it.hand || []).map(h => { const A1 = {x:st + h.von.x + 0.62, z:zM + h.von.z, h:PI}, B1 = {x:st + h.nach.x, z:zM + Math.max(h.nach.z + h.d / 2 + 0.30, (h.vorn || vorn) + 0.22, b1 + 0.13), h:H}, vy = y0 + h.von.y, ny = y0 + h.nach.y, hoch = Math.max(yD + 0.72 + h.h / 2, vy + 0.05, ny + 0.10);
-      return {A:A1, B:B1, von:{x:st + h.von.x, y:vy, z:zM + h.von.z, ry:h.von.ry, rz:0}, nach:{x:st + h.nach.x, y:ny, z:zM + h.nach.z, ry:0, rz:0}, w:h.w, h:h.h, d:h.d, vor:0.26 + h.d / 2, hoch, heb:clamp((hoch - vy) / 1.1, 0.4, 0.9), gr:0.35, zug:0, zeit:h.zeit}; });
-    const vL = 1.2, vF = 1.35, heim = O.heim; let Z = it.con ? 8 : J.length ? 10 : 8.5; if (einzeln) Z = Math.max(Z, it.con ? 9 : 12);
-    J.forEach((j, m) => { j.tr = Math.max(T.dauer(j.A, j.B, vL), j.heb + 0.1); const vor = m ? J[m - 1] : null; Z = Math.max(Z, vor ? (0.06 + T.dauer(vor.B, j.A, vF) + 0.12 + j.gr + j.tr) / (j.zeit[0] - vor.zeit[1]) : (0.15 + T.dauer(heim, j.A, vF) + 0.12 + j.gr + j.tr) / j.zeit[0]); });
+    const s = P.site, T = A.hand, G = s.buehne.wagen, st = it.st, y0 = BODEN + s.hoch, yD = BODEN + s.buehne.y, b1 = it.wz / 2, vorn = Math.max(b1, it.vorn || 0), hinten = Math.max(b1, it.hinten || 0), hl = it.len / 2, zM = s.z, con = it.con, hand = it.hand || [];
+    it.blech = clamp(s.buehne.innen - b1 - 0.05, 0, 0.6); const O = it.orte = {yD, zurueck:[clamp(Math.max(1.92, vorn + 0.55), 0, 2.62), clamp(Math.max(1.92, hinten + 0.55), 0, 2.62)]}, boden = it.boden = R.hallenboden(s, st, it.blech), hat = [0, 1].map(w => hand.some(h => (h.wer || 0) === w));
+    const vz = [1, -1], vL = 1.2, vF = 1.35, zv = zM + Math.max(b1 + 0.75, vorn + 0.35), ort = (x, z, h) => ({x, z, h});
+    const amWagen = [0, 1].map(w => Math.max(con ? 0.66 : 0.72, STEH + hand.reduce((m, h) => (h.wer || 0) === w ? Math.max(m, con ? h.w : h.d) : m, 0) / 2)); // Abstand zur Mitte vom Rollwagen
+    // Platz am Anfang und Platz beim Sichern. Hinten an der Palette wartet Fatma neben der Ecke, bis kein Stück mehr kommt
+    O.warte = ort(st + 2.02, zM - 1.76, M.heading(-1.6, 1.2)); O.heim = con ? vz.map((q, w) => ort(st + G.x, zM + q * (G.z - amWagen[w]), M.heading(-1.1, -q * 1.5))) : [ort(st - 1.15, zv, H), hat[1] ? ort(st + 1.15, zv, H) : it.leer ? ort(st + 1.2, zM - 2.0, M.heading(-1.2, 1.6)) : O.warte];
+    O.zuseher = vz.map(q => ort(st + hl + 0.55, zM + q * 1.95, M.heading(-0.3, -q * 1.2))); O.netz = !con ? [ort(it.leer ? st - 0.28 * it.len : st - 0.7, zM + vorn + (it.leer ? 0.40 : 0.52), H), ort(it.leer ? st + 0.28 * it.len : st + 0.6, zM - hinten - (it.leer ? 0.40 : 0.52), -H)] : vz.map(q => ort(st + hl + 0.52, zM + q * 1.27, M.heading(-0.36, -q * 0.62)));
+    const J = hand.map(h => { const w = h.wer || 0, q = vz[w], vy = y0 + h.von.y, ny = y0 + h.nach.y, tief = con ? h.w : h.d, hoch = Math.max(yD + 0.72 + h.h / 2, vy + 0.05, ny + 0.10);
+      const A1 = con ? ort(st + h.von.x, zM + h.von.z - q * amWagen[w], -q * H) : ort(st + h.von.x + q * amWagen[w], zM + h.von.z, w ? 0 : PI), B1 = con ? ort(st + Math.max(h.nach.x + h.w / 2 + STEH, hl + 0.34), zM + h.nach.z, -q * PI) : ort(st + h.nach.x, zM + Math.max(h.nach.z + h.d / 2 + STEH, (h.vorn || vorn) + 0.32, b1 + 0.28), H);
+      return {wer:w, A:A1, B:B1, von:{x:st + h.von.x, y:vy, z:zM + h.von.z, ry:h.von.ry, rz:0}, nach:{x:st + h.nach.x, y:ny, z:zM + h.nach.z, ry:0, rz:0}, w:h.w, h:h.h, d:h.d, vor:0.26 + tief / 2, hoch, heb:clamp((hoch - vy) / 1.1, 0.4, 0.9), gr:0.35, nahe:clamp(tief / 2 - 0.10, 0, 0.2), schub:true, schraeg:W((0.95 - ny - h.h / 2 + yD) / 0.25), los:0.1, zeit:h.zeit}; }), JP = [0, 1].map(w => J.filter(j => j.wer === w));
+    let Z = Math.max(it.bauzeit || (con ? 8 : 8.5), einzeln ? (con ? 9 : 12) : 0);
+    JP.forEach((L, w) => L.forEach((j, m) => { j.tr = Math.max(T.dauer(j.A, j.B, vL), j.heb + 0.1); const vor = m ? L[m - 1] : null; Z = Math.max(Z, vor ? (0.06 + T.dauer(vor.B, j.A, vF) + 0.12 + j.gr + j.tr) / (j.zeit[0] - vor.zeit[1]) : (0.15 + T.dauer(O.heim[w], j.A, vF) + 0.12 + j.gr + j.tr) / j.zeit[0]); }));
     J.forEach(j => { j.ab = (j.zeit[1] - j.zeit[0]) * Z; j.t = j.zeit[0] * Z - j.tr - j.gr; });
-    const S = J.length ? T.traeger(J, {heim, ende:O.netz, ruhe:'warten', frei:'stehen', last:'fassen', vL, vF}) : null, aus = J.map(() => ({}));
+    // Nach dem letzten Stück: Türen am Kühlcontainer zuschieben (tb), an der Palette geht Fatma um das Ende herum nach hinten
+    const tb = [0, 1].map(w => { const t = (it.tueren || []).find(t => t.s === vz[w]); return t ? {x:st + t.x, z:zM + t.z, y:y0 + t.y, s:t.s, r:t.b - (it.tueren.length > 1 ? 0.42 : 0.24), ra:t.b - 0.24, b:t.b, auf:t.auf} : null; }), um = [0, 1].map(w => { const q = vz[w], t = tb[w]; if (t) { const o = R.amTuerblatt(t, t.auf, {}); return {pts:(JP[w].length ? [[t.x + 0.42, t.z + q * Math.min(0.9, t.b * 0.66)]] : []).concat([[t.x + 0.36, t.z + q * (t.b + 0.27)], [t.x - 0.5, t.z + q * (t.b + 0.27)]]), ort:o}; } return !con && w && hat[1] ? {pts:[[st + 2.15, zM + 1.55], [st + 2.15, zM - 1.5], [O.warte.x, O.warte.z]], ort:O.warte} : null; });
+    const aus = J.map(() => ({})), S = JP.map((L, w) => L.length ? T.traeger(L, {heim:O.heim[w], ende:um[w] ? false : it.kalt ? O.zuseher[w] : O.netz[w], ruhe:'warten', frei:'stehen', last:'fassen', vL, vF, hoehe:boden[1]}) : null);
+    // Wann sind beide so weit? Danach richtet sich der Beginn vom Sichern
+    const da = [0, 1].map(w => { const l = JP[w], e = l.length ? l[l.length - 1].B : O.heim[w], t = S[w] ? S[w].t1 : 0.3, u = um[w]; if (!u) return t; const p = new M.Path([[e.x, e.z]].concat(u.pts).map(p => [p[0], p[1], 0.45])), c = p.at(p.len, {}); return t + p.len / 1.45 + 0.35 + T.dauer(ort(c.x, c.z, u.ort.h + 1.2), u.ort, 1.35); }), spaet = Math.max(da[0], da[1]) - Z;
+    // Am Kühlcontainer verriegeln sie 1.6 s lang und treten zur Seite, bevor er losrollt
+    const seite = Math.max(...tb.map((t, w) => t ? T.dauer(R.amTuerblatt(t, 0, {}), ort(Math.min(t.x + 0.42, st + hl + 0.38), zM + vz[w] * O.zurueck[w], vz[w] * H), 1.35) : 0));
+    const netz = it.kalt ? {vor:Math.max(1.2, spaet + 0.5), d:3.2, nach:1.6 + Math.max(0, seite - 0.4)} : con ? {vor:Math.max(1.3, spaet), d:2.0, nach:0.6} : it.leer ? {vor:0.6, d:3.0, nach:0.3} : {vor:Math.max(1.0, spaet + (um[1] ? 1.2 : 0)), d:einzeln ? 4.4 : 3.4, nach:0.3};
     // Lage der Stücke im Raum der ULD
-    return {T:Z, S, lage:t => { if (!S) return null; J.forEach((j, m) => { const a = aus[m]; S.lage(j, t, a); a.x -= st; a.y -= y0; a.z -= zM; }); return aus; }};
+    return {T:Z, S, um, tb, netz, lage:t => { if (!J.length) return null; J.forEach((j, m) => { const a = aus[m]; S[j.wer].lage(j, t, a); a.x -= st; a.y -= y0; a.z -= zM; }); return aus; }};
   };
+  // Wer ein Türblatt zuschiebt, geht außen hinter ihm her. t {x, z Angel, s Seite der Angel, r Abstand der Hände von der Angel, ra dasselbe bei offener Tür}, w Winkel vom Blatt, 0 ist zu
+  const griffR = (t, w) => lerp(t.r, t.ra, W(w / t.auf));
+  R.amTuerblatt = (t, w, o) => { const c = Math.cos(w), n = Math.sin(w), v = BLATT, r = griffR(t, w); o.x = t.x + r * n + v * c; o.z = t.z - t.s * r * c + t.s * v * n; o.h = t.s * (PI - w); return o; };
   R.palettenbauer = (P, items) => {
-    const s = P.site, yD = BODEN + s.buehne.y, zM = s.z, L = items.filter(q => !q.bulk), st0 = s.stationen[2], erst = L[0] && L[0].orte, a = new Gang(erst ? erst.heim.x : st0 - 1.15, erst ? erst.heim.z : zM + 1.9, erst ? erst.heim.h : H, yD), b = new Gang(erst ? erst.heimF.x : st0 + 2.1, erst ? erst.heimF.z : zM - 2.25, erst ? erst.heimF.h : -H, yD);
-    a.t = b.t = -5; const S1 = (it, k) => it.segs.find(q => q.k === k);
+    const s = P.site, yD = BODEN + s.buehne.y, zM = s.z, L = items.filter(q => !q.bulk), O0 = L[0] ? L[0].orte.heim : [{x:s.stationen[2] - 1.15, z:zM + 1.97, h:H}, {x:s.stationen[2] + 1.15, z:zM + 1.97, h:H}], G2 = O0.map(q => new Gang(q.x, q.z, q.h, yD)), S1 = (it, k) => it.segs.find(q => q.k === k), vz = [1, -1]; G2.forEach(g => { g.t = -5; });
     // Blick auf einen Punkt der Welt, weich an von t0 bis t1
     const auf = (t0, t1, f) => (t, o) => { const q = f(t); o.blick = zuPerson(o, q[0], q[1], q[2]); o.blickK = W((t - t0) / 0.6) * (1 - W((t - t1 + 0.6) / 0.6)); };
     L.forEach((it, i) => {
       const O = it.orte, B = S1(it, 'build'), N = S1(it, 'net'), G = S1(it, 'gauge'), y0 = BODEN + s.hoch, st = it.st, hl = it.len / 2, hd = it.handplan, nz = it.netz, n0 = N.t0 + nz.vor, ho = it.hochBau || 1.6, nx = L[i + 1];
-      const stapel = t => [st, y0 + 0.3 + 0.7 * ho * W((t - B.t0) / B.d), zM], rein = t => [st + hl + 0.1, y0 + 0.75 + 0.15 * Math.sin((t - B.t0) * 1.1), zM - 0.25], weg = t => [st + (s.waage - st) * M.fahr((t - G.t0) / G.d, 0.2), y0 + 1.0, zM];
-      // Erik beim Aufbau
-      if (hd.S) a.bis(B.t0 + hd.S.t0, 'warten').trage(hd.S, B.t0);
-      else if (it.con) { const z1 = B.t0 + 0.55 * B.d, z2 = B.t1 - 0.35; a.bis(B.t0 + 0.5, 'warten', auf(B.t0 - 0.4, z2, rein)).bis(z1, 'zeigen', auf(B.t0 - 0.4, z2, rein)).bis(z2, 'warten', auf(B.t0 - 0.4, z2, rein)); }
-      else { const z0 = B.t0 + 0.2, z3 = B.t1 - 0.5, f = auf(z0, z3, stapel); a.bis(B.t0 + 0.22 * B.d, 'warten', f).bis(B.t0 + 0.64 * B.d, 'zeigen', f).bis(z3, 'warten', f); } // schwere Stücke weist er nur ein
-      // Netz und Gurte. Das Netz fällt bei 0.28 bis 0.66 der Zeit, die Hände ziehen in der Haltung von 0.28 bis 0.84
-      const dN = nz.d * 0.38 / 0.56, tN = n0 + nz.d * 0.28 - 0.28 * dN, ende = N.t1 - nz.nach;
-      if (!hd.S) a.schritt(O.netz.x, O.netz.z, O.netz.h);
-      if (it.con && !it.kalt) { const dV = nz.d * 1.4, tV = n0 + 0.1 * nz.d - 0.28 * dV; a.bis(tV, 'warten').bis(tV + dV, 'netz'); } // Vorhang mit nach unten ziehen
-      else if (it.con) a.bis(n0 - 0.3, 'warten').bis(ende, 'riegel'); else if (it.leer) a.bis(n0 + nz.d * 0.46, 'warten', auf(a.t + 0.2, n0 + nz.d * 0.46, stapel)).bis(ende, 'gurttief'); // nur Gurte, kein Netz
-      else a.bis(tN, 'warten', auf(a.t + 0.2, tN, stapel)).bis(tN + dN, 'netz').bis(ende, 'gurt');
-      // Fatma: schreibt mit und sieht zwischendurch hoch
-      const hoch = (t, o) => { const q = it.con ? rein(t) : stapel(t), v = (((t - B.t0) % 3.6) + 3.6) % 3.6; o.blick = zuPerson(o, q[0], q[1], q[2]); o.blickK = W((v - 1.2) / 0.5) * (1 - W((v - 2.7) / 0.5)) * W((t - B.t0) / 0.6) * (1 - W((t - B.t1 + 1.3) / 0.6)); };
-      b.bis(B.t1 - 0.6, 'klemmbrett', hoch).schritt(O.netzF.x, O.netzF.z, O.netzF.h);
-      if (it.con) b.bis(n0 - 0.3, 'warten').bis(ende, 'riegel'); else if (it.leer) b.bis(n0 + nz.d * 0.46, 'stehen').bis(ende, 'gurttief'); else b.bis(tN, 'stehen').bis(tN + dN, 'netz').bis(ende, 'gurt');
-      // Zurücktreten, bevor die ULD rollt und die Bleche einfahren. Dann zur nächsten Station
-      const frei = G.t0 + 1.5; a.schritt(Math.min(a.x, st + hl + 0.38), zM + O.zurueck, H, 'stehen', 1.1).bis(frei, 'warten', auf(a.t, frei, weg)); b.schritt(b.x, zM - O.zurueckF, -H, 'stehen', 1.1).bis(frei, 'warten', auf(b.t, frei, weg));
-      if (nx) { const Q = nx.orte, li = nx.st < st, ga = 1.88, gb = 2.42, e = li ? -1 : 1; a.geh([[a.x + e * 0.85, zM + ga], [Q.heim.x - e * 0.6, zM + ga], [Q.heim.x, Q.heim.z]], 1.3).schritt(Q.heim.x, Q.heim.z, Q.heim.h, 'stehen', 1.3); b.geh([[b.x + e * 0.8, zM - gb], [Q.heimF.x - e * 0.6, zM - gb], [Q.heimF.x, Q.heimF.z]], 1.3).schritt(Q.heimF.x, Q.heimF.z, Q.heimF.h, 'stehen', 1.3); }
+      const stapel = t => [st, y0 + 0.3 + 0.7 * ho * W((t - B.t0) / B.d), zM], rein = t => [st + hl + 0.1, y0 + 0.75 + 0.15 * Math.sin((t - B.t0) * 1.1), zM - 0.1], weg = t => [st + (s.waage - st) * M.fahr((t - G.t0) / G.d, 0.2), y0 + 1.0, zM], ziel = it.con ? rein : stapel;
+      // Zwischendurch vom Klemmbrett hochsehen
+      const hoch = (a, b) => (t, o) => { const q = ziel(t), v = (((t - B.t0) % 3.6) + 3.6) % 3.6; o.blick = zuPerson(o, q[0], q[1], q[2]); o.blickK = W((v - 1.2) / 0.5) * (1 - W((v - 2.7) / 0.5)) * W((t - a) / 0.6) * (1 - W((t - b + 0.7) / 0.6)); };
+      // Netz: es fällt bei 0.28 bis 0.66 der Zeit, die Hände ziehen in der Haltung von 0.28 bis 0.84. Vorhang am Container entsprechend
+      const dN = nz.d * 0.38 / 0.56, tN = n0 + nz.d * 0.28 - 0.28 * dN, dV = nz.d * 1.4, tV = n0 + 0.1 * nz.d - 0.28 * dV, ende = N.t1 - nz.nach;
+      G2.forEach((g, w) => {
+        const S = hd.S[w], u = hd.um[w], tb = hd.tb[w]; g.auf(it.boden[0], it.boden[1]);
+        // Aufbau. Wer nichts trägt, weist ein oder schreibt mit
+        if (S) g.bis(B.t0 + S.t0, 'warten').trage(S, B.t0);
+        else if (w) g.bis(B.t1 - (it.leer ? 0.6 : 0.9), 'klemmbrett', hoch(B.t0, B.t1 - 0.6));
+        else { const z0 = B.t0 + 0.2, z3 = B.t1 - 0.5, f = auf(z0, z3, ziel); g.bis(B.t0 + (it.con ? 0.1 : 0.22) * B.d, 'warten', f).bis(B.t0 + (it.con ? 0.55 : 0.64) * B.d, 'zeigen', f).bis(z3, 'warten', f); }
+        if (u) { g.geh(u.pts, 1.45); g.schritt(u.ort.x, u.ort.z, u.ort.h); }
+        if (tb) { // Tür zuschieben und verriegeln
+          const wn = t => tb.auf * (1 - W((t - n0) / nz.d)), ra = Math.hypot(tb.r, BLATT), t1 = n0 + nz.d + 0.1, tE = n0 + nz.d + 1.6; g.bis(n0 - 0.45, 'warten', auf(g.t, n0, () => [tb.x + 0.1, yD + 1.2, tb.z + tb.s * tb.b * 0.6]));
+          g.schiebe(n0 - 0.45, tE, (t, o) => { const a = wn(t), v = Math.abs(wn(t + 0.02) - wn(t - 0.02)) / 0.04 * ra; R.amTuerblatt(tb, a, o); o.y = it.boden[1](o.x, o.z); o.weg = (tb.auf - a) * ra; o.gehen = W(v / 0.35); o.schwung = 0; o.tempo = 1.1; const c = Math.cos(a), n = Math.sin(a), e = W((t - t1) / 0.45), H1 = (r, v, y) => zuPerson(o, tb.x + r * n + v * c, y, tb.z - tb.s * r * c + tb.s * v * n), rr = griffR(tb, a), a1 = H1(lerp(rr + 0.17, tb.b - 0.22, e), lerp(0.03, 0.06, e) + 0.08 * Math.sin(PI * e), lerp(yD + 1.18, tb.y - 0.05 * W((t - t1 - 0.5) / 0.3), e)), a2 = H1(rr - 0.17, 0.03, yD + 1.18); o.hl = tb.s > 0 ? a2 : a1; o.hr = tb.s > 0 ? a1 : a2; o.griff = W((t - n0 + 0.45) / 0.4) * (1 - W((t - tE + 0.4) / 0.36)); });
+        } else if (it.kalt) { const f = auf(g.t, N.t1, () => [st + hl, y0 + 1.1, zM]); g.schritt(O.zuseher[w].x, O.zuseher[w].z, O.zuseher[w].h).bis(n0 + nz.d + 1.6, 'warten', f); }
+        else {
+          if (!it.con && w) { if (S && B.t1 - 0.6 > g.t + 0.3) g.bis(B.t1 - 0.6, 'klemmbrett', hoch(g.t, B.t1 - 0.6)); g.schritt(O.netz[1].x, O.netz[1].z, O.netz[1].h); } else if (!S) g.schritt(O.netz[w].x, O.netz[w].z, O.netz[w].h);
+          if (it.con) g.bis(tV, 'warten').bis(tV + dV, 'netz'); else if (it.leer) g.bis(n0 + nz.d * 0.46, 'warten', auf(g.t + 0.2, n0 + nz.d * 0.46, stapel)).bis(ende, 'gurttief'); // leere Paletten: nur Gurte, kein Netz
+          else g.bis(tN, 'warten', auf(g.t + 0.2, tN, stapel)).bis(tN + dN, 'netz').bis(ende, 'gurt');
+        }
+        // Zurücktreten, bevor die ULD rollt und die Bleche einfahren. Dann zur nächsten Station
+        const q = vz[w], frei = G.t0 + 1.5; g.schritt(Math.min(g.x, st + hl + 0.38), zM + q * O.zurueck[w], q * H, 'stehen', tb ? 1.35 : 1.1).bis(frei, 'warten', auf(g.t, frei, weg));
+        if (nx) { const z = nx.orte.heim[w], e = nx.st < st ? -1 : 1, q1 = z.z > zM ? 1 : -1, xq = nx.st + UEBER, f = R.hallenboden(s, nx.st, nx.blech), pts = [[g.x + e * 0.85, zM + q * GASSE]]; if (q1 !== q) pts.push([xq, zM + q * GASSE], [xq, zM + q1 * GASSE]); else pts.push([z.x - e * 0.6, zM + q * GASSE]); g.auf(f[0], f[1]).geh(pts.concat([[z.x, z.z]]), 1.35).schritt(z.x, z.z, z.h, 'stehen', 1.3); }
+      });
     });
-    a.bis(1e6, 'warten'); b.bis(1e6, 'klemmbrett'); return {a, b};
+    G2[0].bis(1e6, 'warten'); G2[1].bis(1e6, 'klemmbrett'); return {a:G2[0], b:G2[1]};
   };
 
   /* ---------- Lose Stücke: Wagen, Band, Laderaum ---------- */
@@ -500,6 +540,8 @@
   function stelle(P, film, it, k, S, C) {
     const s = P.site, z = P.AC.L / 54.08;
     if (film.mode === 'chain') {
+      // Container: schräg von der offenen Seite, damit man das Füllen sieht
+      if (it.con && (k === 'build' || k === 'net')) { const hl = it.len / 2, r = it.hinten > 1.3 ? 0.9 : 0; return setzC(C, 'cbau' + it.st, [Math.min(it.st + hl + 4.9 + r, s.lehre - 0.15), -0.4, 57.2 + r], [it.st + hl * 0.4 + 0.35, -3.55, 49.95], (k === 'net' ? lerp(3.5, 3.2, W(S.cur.e * 3)) : 3.5) + 0.6 * r); }
       if (k === 'build' || k === 'net') return setzC(C, 'bau' + it.st, [it.st + 4.5, -0.5, 58.8], [it.st - 0.15, -3.3, 49.7], k === 'net' ? lerp(4.2, 3.2, W(S.cur.e * 3)) : 4.2);
       if (k === 'gauge') { const o = S.uld[it.i], g = o && o.vis ? W((o.x - s.lehre) / (s.waage - s.lehre)) : 0; return setzC(C, 'lehre', [-23.4 + 3.2 * g, 0.4, 54], [-32.4 + 3.2 * g, -3.2 - 0.6 * g, 49.9], 6.2); } // schräg von vorn durch die Lehre, keine Stütze davor. Danach geht die Kamera mit
       if (k === 'weigh') return setzC(C, 'waage', [-14, 0.6, 60], [-25, -3.6, 50], 7);

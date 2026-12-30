@@ -298,16 +298,30 @@
     // Freie Sicht auf eine Person. Strahlen von ihr zur Kamera gegen Fahrzeuge, Fracht, Halle und Flugzeug
     const strahl = new THREE.Raycaster(), luftM = new THREE.Matrix4(), luftR = new THREE.Ray(), treffer = [];
     const kisten = g => g.userData.kisten || (g.userData.kisten = (() => { const p = g.attributes.position, s = g.attributes.skinIndex, k = []; for (let i = 0; i < p.count; i++) { const j = s.getX(i); (k[j] || (k[j] = new THREE.Box3())).expandByPoint(vA.fromBufferAttribute(p, i)); } return k; })());
-    function versperrt(a, b, ich, innen) {
+    // Dreiecke je Knochen. So zählt am Loader nur, was wirklich da ist, und nicht die Luft zwischen den Geländern
+    const flaechen = g => g.userData.flaechen || (g.userData.flaechen = (() => { const s = g.attributes.skinIndex, I = g.index, n = I ? I.count : s.count, T = []; for (let i = 0; i < n; i += 3) { const j = s.getX(I ? I.getX(i) : i); (T[j] || (T[j] = [])).push(i); } return T; })());
+    const dA = new V3(), dB = new V3(), dC = new V3();
+    function versperrt(a, b, ich) {
       const r = b.clone().sub(a), weit = r.length(); r.divideScalar(weit); strahl.set(a, r); strahl.near = 0.3; strahl.far = weit; let n = 0;
       const pruef = q => { if (n || !q.isMesh || q.isInstancedMesh || q === dunst || !q.castShadow) return; const m = Array.isArray(q.material) ? q.material[0] : q.material; if (!m || m.transparent) return;
         if (!q.isSkinnedMesh) { treffer.length = 0; q.raycast(strahl, treffer); if (treffer.length) n = 1; return; }
-        const K = kisten(q.geometry); for (let i = 0; i < K.length && !n; i++) { if (!K[i]) continue; const B = q.skeleton.bones[i]; luftM.copy(B.matrixWorld); if (Math.abs(luftM.determinant()) < 1e-6) continue; luftR.copy(strahl.ray).applyMatrix4(luftM.invert()); if (K[i].containsPoint(luftR.origin)) continue; const h = luftR.intersectBox(K[i], vA); if (h && h.applyMatrix4(B.matrixWorld).distanceTo(a) < weit) n = 1; } };
+        const K = kisten(q.geometry); for (let i = 0; i < K.length && !n; i++) { if (!K[i]) continue; const B = q.skeleton.bones[i]; luftM.copy(B.matrixWorld); if (Math.abs(luftM.determinant()) < 1e-6) continue; luftR.copy(strahl.ray).applyMatrix4(luftM.invert()); if (!luftR.intersectBox(K[i], vA)) continue; const g = q.geometry, P = g.attributes.position, I = g.index, D = flaechen(g)[i];
+          for (let k = 0; k < D.length; k++) { const j = D[k]; dA.fromBufferAttribute(P, I ? I.getX(j) : j); dB.fromBufferAttribute(P, I ? I.getX(j + 1) : j + 1); dC.fromBufferAttribute(P, I ? I.getX(j + 2) : j + 2); const h = luftR.intersectTriangle(dA, dB, dC, false, vA); if (h) { const e = h.applyMatrix4(B.matrixWorld).distanceTo(a); if (e > 0.3 && e < weit) { n = 1; break; } } } } };
       const lauf = g => { if (n || !g.visible || g === ich || /^Figur/.test(g.name)) return; pruef(g); for (const c of g.children) lauf(c); };
       vf.children.forEach(lauf); ladung.children.forEach(lauf); if (plane) lauf(plane.root); [ort.solid, ort.regal].forEach(q => { if (q && q.visible && !n) pruef(q); }); return n; }
     // Die Kamera steht zuerst schräg vorne. Ist dort etwas im Weg, probiert sie andere Seiten, höher und näher
     const BLICK = [[-0.45, 0.36, 0.9], [0.45, 0.36, 0.9], [-0.9, 0.36, 0.45], [0.9, 0.36, 0.45], [-0.45, 0.7, 0.8], [0.45, 0.7, 0.8], [-0.95, 0.36, -0.3], [0.95, 0.36, -0.3], [-0.45, 0.36, -0.9], [0.45, 0.36, -0.9]];
-    function blickAuf(ich, o, s, d) { let gut = null, min = 9; for (const f of [1, 0.72, 0.5]) for (const q of BLICK) { const t = o.clone(); t.y += 1.05; const p = t.clone().add(vB.set(q[0], q[1], q[2] * s).setLength(d * f)); let n = 0; for (const y of [0.55, 1.1, 1.65]) { const a = o.clone(); a.y += y; n += versperrt(a, p, ich); } if (n < min) { min = n; gut = p; } if (!n) return p; } return gut; }
+    // Drei Strahlen zur Person zählen voll, vier Strahlen dicht neben ihr nur als Zugabe. Auch andere Leute können davor stehen.
+    // Jede spätere Blickrichtung kostet etwas. So wechselt die Kamera nur, wenn es sich lohnt
+    function blickAuf(ich, o, s, d) {
+      const andere = []; for (const id in X.leute) { const p = X.leute[id]; if (!p.da || p.P.root === ich) continue; p.P.root.updateWorldMatrix(true, false); andere.push(new V3().setFromMatrixPosition(p.P.root.matrixWorld)); }
+      const mensch = (a, b) => { const dx = b.x - a.x, dz = b.z - a.z, q = dx * dx + dz * dz; return andere.some(f => { const k = ((f.x - a.x) * dx + (f.z - a.z) * dz) / q; if (k < 0.04 || k > 1) return false; const y = a.y + (b.y - a.y) * k; return y > f.y && y < f.y + 1.85 && Math.hypot(a.x + dx * k - f.x, a.z + dz * k - f.z) < 0.34; }); };
+      let gut = null, min = 99; const a = new V3();
+      for (const f of [1, 0.72, 0.5]) { for (let i = 0; i < BLICK.length; i++) { const q = BLICK[i]; let n = i * 0.35; if (n >= min) break; const p = o.clone(); p.y += 1.05; p.add(vB.set(q[0], q[1], q[2] * s).setLength(d * f)); for (const y of [0.55, 1.1, 1.65]) { a.copy(o); a.y += y; if (versperrt(a, p, ich) || mensch(a, p)) n += 9; }
+          const w = 0.9 / Math.hypot(q[0], q[2]); for (const k of [-w, w]) for (const y of [0.5, 1.4]) { if (n >= min) break; a.copy(o); a.x += q[2] * s * k; a.z -= q[0] * k; a.y += y; n += versperrt(a, p, ich); }
+          if (n < min) { min = n; gut = p; } }
+        if (min < 9) break; }
+      return gut; }
     X.focusWorker = (id, sofort) => { const p = X.leute[id]; if (!p) return; if (blende && blende.fn) { const g = blende.fn; blende.fn = () => { g(); X.focusWorker(id, true); }; return; } schritt(0); if (!p.da) { X.goView(/^(bsup|bld|chk|dgc|fork|shut)/.test(id) ? 'lager' : 'apron', sofort); return; } p.P.root.updateWorldMatrix(true, false); const o = new V3().setFromMatrixPosition(p.P.root.matrixWorld); p.ort.copy(o); const halle = o.x < -27 && o.z > 38, s = halle ? 1 : o.z >= -0.5 ? 1 : -1, d = camera.aspect < 1 ? 9.5 : 8, t = o.clone().add(vA.set(0, 1.05, 0)); fliege(blickAuf(p.P.root, o, s, d), t, 1.1, sofort); folge = {id, alt:o.clone()}; fest = null; };
     X.folgeAus = () => { folge = null; };
     function kamera(dt) {

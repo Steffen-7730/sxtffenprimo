@@ -413,8 +413,8 @@
     const s = P.site, T = A.hand, st = it.st, y0 = BODEN + s.hoch, yD = BODEN + s.buehne.y, b1 = it.wz / 2, vorn = Math.max(b1, it.vorn || 0), hinten = Math.max(b1, it.hinten || 0), hl = it.len / 2, zM = s.z;
     it.blech = clamp(s.buehne.innen - b1 - 0.05, 0, 0.6); const O = it.orte = {yD, zurueck:clamp(Math.max(1.92, vorn + 0.55), 0, 2.62), zurueckF:clamp(Math.max(1.92, hinten + 0.55), 0, 2.62)};
     O.heim = it.con ? {x:st + hl + 0.75, z:zM + 2.05} : {x:st - 1.15, z:zM + Math.max(b1 + 0.75, vorn + 0.35)}; O.heim.h = it.con ? M.heading(-0.6, -2.2) : H;
-    O.netz = !it.con ? {x:st - 0.7, z:zM + vorn + 0.40, h:H} : it.kalt ? {x:st + 0.15, z:zM + Math.max(b1 + 0.42, vorn + 0.26), h:H} : {x:st + hl + 0.38, z:zM + 1.27, h:M.heading(-0.36, -0.62)};
-    O.heimF = it.con ? {x:st - Math.min(1.9, hl + 0.55), z:zM - 2.4} : {x:st + 2.1, z:zM - 2.25}; O.heimF.h = M.heading(st - O.heimF.x, zM - O.heimF.z); O.netzF = it.con ? {x:st - 0.3, z:zM - Math.max(b1 + 0.42, hinten + 0.42), h:-H} : {x:st + 0.6, z:zM - hinten - 0.40, h:-H};
+    O.netz = !it.con ? {x:it.leer ? st - 0.28 * it.len : st - 0.7, z:zM + vorn + 0.40, h:H} : it.kalt ? {x:st + 0.15, z:zM + Math.max(b1 + 0.42, vorn + 0.26), h:H} : {x:st + hl + 0.38, z:zM + 1.27, h:M.heading(-0.36, -0.62)};
+    O.heimF = it.con ? {x:st - Math.min(1.9, hl + 0.55), z:zM - 2.4} : {x:st + 2.1, z:zM - 2.25}; O.heimF.h = M.heading(st - O.heimF.x, zM - O.heimF.z); O.netzF = it.con ? {x:st - 0.3, z:zM - Math.max(b1 + 0.42, hinten + 0.42), h:-H} : {x:it.leer ? st + 0.28 * it.len : st + 0.6, z:zM - hinten - 0.40, h:-H};
     const J = (it.con ? [] : it.hand || []).map(h => { const A1 = {x:st + h.von.x + 0.62, z:zM + h.von.z, h:PI}, B1 = {x:st + h.nach.x, z:zM + Math.max(h.nach.z + h.d / 2 + 0.30, (h.vorn || vorn) + 0.22, b1 + 0.13), h:H}, vy = y0 + h.von.y, ny = y0 + h.nach.y, hoch = Math.max(yD + 0.72 + h.h / 2, vy + 0.05, ny + 0.10);
       return {A:A1, B:B1, von:{x:st + h.von.x, y:vy, z:zM + h.von.z, ry:h.von.ry, rz:0}, nach:{x:st + h.nach.x, y:ny, z:zM + h.nach.z, ry:0, rz:0}, w:h.w, h:h.h, d:h.d, vor:0.26 + h.d / 2, hoch, heb:clamp((hoch - vy) / 1.1, 0.4, 0.9), gr:0.35, zug:0, zeit:h.zeit}; });
     const vL = 1.2, vF = 1.35, heim = O.heim; let Z = it.con ? 8 : J.length ? 10 : 8.5; if (einzeln) Z = Math.max(Z, it.con ? 9 : 12);
@@ -440,12 +440,12 @@
       const dN = nz.d * 0.38 / 0.56, tN = n0 + nz.d * 0.28 - 0.28 * dN, ende = N.t1 - nz.nach;
       if (!hd.S) a.schritt(O.netz.x, O.netz.z, O.netz.h);
       if (it.con && !it.kalt) { const dV = nz.d * 1.4, tV = n0 + 0.1 * nz.d - 0.28 * dV; a.bis(tV, 'warten').bis(tV + dV, 'netz'); } // Vorhang mit nach unten ziehen
-      else if (it.con) a.bis(n0 - 0.3, 'warten').bis(ende, 'riegel'); else if (it.leer) a.bis(n0 + nz.d * 0.46, 'warten', auf(a.t + 0.2, n0 + nz.d * 0.46, stapel)).bis(ende, 'gurt'); // nur Gurte, kein Netz
+      else if (it.con) a.bis(n0 - 0.3, 'warten').bis(ende, 'riegel'); else if (it.leer) a.bis(n0 + nz.d * 0.46, 'warten', auf(a.t + 0.2, n0 + nz.d * 0.46, stapel)).bis(ende, 'gurttief'); // nur Gurte, kein Netz
       else a.bis(tN, 'warten', auf(a.t + 0.2, tN, stapel)).bis(tN + dN, 'netz').bis(ende, 'gurt');
       // Fatma: schreibt mit und sieht zwischendurch hoch
       const hoch = (t, o) => { const q = it.con ? rein(t) : stapel(t), v = (((t - B.t0) % 3.6) + 3.6) % 3.6; o.blick = zuPerson(o, q[0], q[1], q[2]); o.blickK = W((v - 1.2) / 0.5) * (1 - W((v - 2.7) / 0.5)) * W((t - B.t0) / 0.6) * (1 - W((t - B.t1 + 1.3) / 0.6)); };
       b.bis(B.t1 - 0.6, 'klemmbrett', hoch).schritt(O.netzF.x, O.netzF.z, O.netzF.h);
-      if (it.con) b.bis(n0 - 0.3, 'warten').bis(ende, 'riegel'); else if (it.leer) b.bis(n0 + nz.d * 0.46, 'stehen').bis(ende, 'gurt'); else b.bis(tN, 'stehen').bis(tN + dN, 'netz').bis(ende, 'gurt');
+      if (it.con) b.bis(n0 - 0.3, 'warten').bis(ende, 'riegel'); else if (it.leer) b.bis(n0 + nz.d * 0.46, 'stehen').bis(ende, 'gurttief'); else b.bis(tN, 'stehen').bis(tN + dN, 'netz').bis(ende, 'gurt');
       // Zurücktreten, bevor die ULD rollt und die Bleche einfahren. Dann zur nächsten Station
       const frei = G.t0 + 1.5; a.schritt(Math.min(a.x, st + hl + 0.38), zM + O.zurueck, H, 'stehen', 1.1).bis(frei, 'warten', auf(a.t, frei, weg)); b.schritt(b.x, zM - O.zurueckF, -H, 'stehen', 1.1).bis(frei, 'warten', auf(b.t, frei, weg));
       if (nx) { const Q = nx.orte, li = nx.st < st, ga = 1.88, gb = 2.42, e = li ? -1 : 1; a.geh([[a.x + e * 0.85, zM + ga], [Q.heim.x - e * 0.6, zM + ga], [Q.heim.x, Q.heim.z]], 1.3).schritt(Q.heim.x, Q.heim.z, Q.heim.h, 'stehen', 1.3); b.geh([[b.x + e * 0.8, zM - gb], [Q.heimF.x - e * 0.6, zM - gb], [Q.heimF.x, Q.heimF.z]], 1.3).schritt(Q.heimF.x, Q.heimF.z, Q.heimF.h, 'stehen', 1.3); }

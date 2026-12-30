@@ -35,7 +35,7 @@
         for (const q of sicht) {
           const t = q.text(q.pm); q.punkt = null; if (!t) continue; const b = bild(t.a, t.b || '', t.col || '', q.art, q.sel), ox = q.sx - b.w / 2, oy = q.sy - b.h - 4, da = c => { const p = lage(c, b); return [Math.max(3, Math.min(W - b.w - 3, ox + p[0])), Math.max(3, Math.min(H - b.h - 3, oy + p[1]))]; }; let ok = -1; // immer ganz im Bild
           const n = q.art === 'platz' ? 1 : q.art === 'tafel' ? 3 : 5; for (let i = 0; i < n; i++) { const c = (i === 0 ? q.ver : i - 1 < q.ver ? i - 1 : i); if (c >= n) continue; const p = da(c); if (frei(p[0], p[1], b.w, b.h)) { ok = c; break; } }
-          q.b = b; if (ok >= 0) { q.ver = ok; [q.px, q.py] = da(ok); q.soll = 1; taken.push(q.px - 1, q.py - 1, b.w + 2, b.h + 2); } else if (q.sel) { [q.px, q.py] = da(0); q.soll = 1; } else q.punkt = t.col;
+          q.b = b; if (ok >= 0) { q.ver = ok; [q.px, q.py] = da(ok); q.soll = 1; taken.push(q.px - 1, q.py - 1, b.w + 2, b.h + 2); } else if (q.sel) { [q.px, q.py] = da(0); for (const s of sperr || []) if (q.px < s[0] + s[2] && q.px + b.w > s[0] && q.py < s[1] + s[3] && q.py + b.h > s[1] && s[1] + s[3] + 5 + b.h < H - 3) q.py = s[1] + s[3] + 5; q.soll = 1; taken.push(q.px - 1, q.py - 1, b.w + 2, b.h + 2); } else q.punkt = t.col;
         }
         let ruhig = true;
         for (let i = sicht.length - 1; i >= 0; i--) { const q = sicht[i]; q.al += (q.soll - q.al) * 0.22; if (Math.abs(q.soll - q.al) < 0.02) q.al = q.soll; else ruhig = false;

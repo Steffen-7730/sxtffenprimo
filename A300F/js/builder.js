@@ -142,22 +142,24 @@ window.A300F = window.A300F || {};
     const grp = new THREE.Group(); if (mat) grp.add(new THREE.Mesh(g, mat)); if (edgeMat) grp.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 20), edgeMat));
     return grp;
   }
+  // Außenmaß am Boden in cm. Beim Container ist die Kontur nur der Platz innen
+  function boden(U, C){ if (!C.container) return {quer:C.wid, lang:C.len, z0:0, z1:C.wid}; const l = C.outer.filter(p => !p[1]).map(p => p[0]), z0 = Math.min(...l), z1 = Math.max(...l), quer = z1 - z0; return {quer, lang:Math.abs(U.base.a - quer) < 1 ? U.base.b : U.base.a, z0, z1}; }
   function buildBase(){
     if (!V) return;
     weg(V.grp); weg(V.deco);
-    const b = B(), U = A.ULD[b.uld], C = A.CONTOURS[b.contour], m = M(), l2 = C.len / 200, w2 = C.wid / 200, hm = C.hMax / 100;
+    const b = B(), U = A.ULD[b.uld], C = A.CONTOURS[b.contour], m = M(), l2 = C.len / 200, w2 = C.wid / 200, hm = C.hMax / 100, bo = boden(U, C), a2 = bo.lang / 200;
     if (U.kind !== 'pallet'){ // Container: Rahmen aus Alu, Wände durchsichtig, damit man die Ladung sieht
-      const k = new A.kit.Batch(), x = l2 + 0.02, P = C.outer.map(p => [p[0] / 100 - w2, Math.max(0.02, p[1] / 100)]);
+      const k = new A.kit.Batch(), x = a2, P = C.outer.map(p => [p[0] / 100 - w2, Math.max(0.02, p[1] / 100)]);
       P.forEach((p, i) => { const q = P[(i + 1) % P.length]; if (Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.03) return; k.beam([-x, p[1], p[0]], [x, p[1], p[0]], 0.045, 0.045, 0xc6cdd2, {m:'metal'}); [-x, x].forEach(e => k.beam([e, p[1], p[0]], [e, q[1], q[0]], 0.045, 0.045, 0xc6cdd2, {m:'metal'})); });
       V.grp.add(k.build({name:'rahmen'}));
-      V.grp.add(extrudePoly(C.outer, C.len + 4, eigen(new THREE.MeshStandardMaterial({color:0xcfe0ee, metalness:0, roughness:0.12, transparent:true, opacity:0.10, depthWrite:false, side:THREE.DoubleSide})), null, 0));
+      V.grp.add(extrudePoly(C.outer, bo.lang, eigen(new THREE.MeshStandardMaterial({color:0xcfe0ee, metalness:0, roughness:0.12, transparent:true, opacity:0.10, depthWrite:false, side:THREE.DoubleSide})), null, 0));
     }
     V.kontur = extrudePoly(C.poly, C.len, eigen(new THREE.MeshBasicMaterial({color:0xf2c200, transparent:true, opacity:0.03, depthWrite:false, side:THREE.DoubleSide, toneMapped:false})), linie(0xf2c200, 0.8), m.th); V.grp.add(V.kontur);
     // Maße am Boden und an der Seite
-    const p = [], strich = (a, c, t) => { p.push(...a, ...c, a[0] - t[0], a[1] - t[1], a[2] - t[2], a[0] + t[0], a[1] + t[1], a[2] + t[2], c[0] - t[0], c[1] - t[1], c[2] - t[2], c[0] + t[0], c[1] + t[1], c[2] + t[2]); }, z = w2 + 0.3, x = l2 + 0.3, g = new THREE.BufferGeometry();
-    strich([-l2, 0.01, z], [l2, 0.01, z], [0, 0, 0.07]); strich([x, 0.01, -w2], [x, 0.01, w2], [0.07, 0, 0]); strich([x, m.th, -z], [x, m.th + hm, -z], [0.05, 0, 0.05]); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); V.grp.add(new THREE.LineSegments(g, linie(0xa9bccb, 0.9)));
-    V.masse = [[0, 0, z + 0.02, f1(C.len) + ' cm'], [x + 0.02, 0, 0, f1(C.wid) + ' cm'], [x, m.th + hm, -z, 'H ' + f1(C.hMax) + ' cm']];
-    V.blob.w = C.len / 100 * 1.12; V.blob.d = C.wid / 100 * 1.12; if (V.mann){ V.mann.root.position.set(-l2 - 0.95, 0, w2 * 0.55); V.mann.root.rotation.y = 0.12; }
+    const p = [], strich = (a, c, t) => { p.push(...a, ...c, a[0] - t[0], a[1] - t[1], a[2] - t[2], a[0] + t[0], a[1] + t[1], a[2] + t[2], c[0] - t[0], c[1] - t[1], c[2] - t[2], c[0] + t[0], c[1] + t[1], c[2] + t[2]); }, z = w2 + 0.3, x = a2 + 0.3, g = new THREE.BufferGeometry(), za = bo.z0 / 100 - w2, zb = bo.z1 / 100 - w2;
+    strich([-a2, 0.01, z], [a2, 0.01, z], [0, 0, 0.07]); strich([x, 0.01, za], [x, 0.01, zb], [0.07, 0, 0]); strich([x, m.th, -z], [x, m.th + hm, -z], [0.05, 0, 0.05]); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); V.grp.add(new THREE.LineSegments(g, linie(0xa9bccb, 0.9)));
+    V.masse = [[0, 0, z + 0.02, f1(bo.lang) + ' cm'], [x + 0.02, 0, (za + zb) / 2, f1(bo.quer) + ' cm'], [x, m.th + hm, -z, (C.container ? 'H innen ' : 'H ') + f1(C.hMax) + ' cm']];
+    V.blob.w = bo.lang / 100 * 1.12; V.blob.d = C.wid / 100 * 1.12; if (V.mann){ V.mann.root.position.set(-l2 - 0.95, 0, w2 * 0.55); V.mann.root.rotation.y = 0.12; }
     setView(V.view || 'iso', true);
   }
   // Die Pfeile schieben so, wie man es gerade im Bild sieht. Welche Seite der ULD das ist, hängt vom Blick ab
@@ -314,7 +316,8 @@ window.A300F = window.A300F || {};
     root.querySelectorAll('[data-buld]').forEach(x => x.classList.toggle('on', x.dataset.buld === b.uld));
     const sc = root.querySelector('#b-contour');
     sc.innerHTML = contoursFor(b.uld).map(([k, c]) => `<option value="${k}"${k === b.contour ? ' selected' : ''}>${esc(c.name)}</option>`).join('');
-    root.querySelector('#b-cinfo').innerHTML = `Grundfläche ${f1(C.len)} × ${f1(C.wid)} cm, Höhe bis ${f1(C.hMax)} cm ${ruleTag(C.st.h)} · Form ${ruleTag(C.st.shape)} · ${esc(C.note)}`;
+    const bo = boden(U, C), innen = C.poly.filter(p => !p[1]).map(p => p[0]);
+    root.querySelector('#b-cinfo').innerHTML = `${C.container ? `Boden außen ${f1(bo.quer)} × ${f1(bo.lang)} cm, innen ${f1(Math.max(...innen) - Math.min(...innen))} × ${f1(C.len)} cm, Höhe innen` : `Grundfläche ${f1(C.len)} × ${f1(C.wid)} cm, Höhe`} bis ${f1(C.hMax)} cm ${ruleTag(C.st.h)} · Form ${ruleTag(C.st.shape)} · ${esc(C.note)}`;
     { const nu = root.querySelector('#b-num'); if (document.activeElement !== nu) nu.value = b.num || ''; }
     root.querySelector('#b-sec').checked = !!b.secured; root.querySelector('#b-spr').checked = !!b.spreader;
     root.querySelector('#b-sec').disabled = U.kind !== 'pallet';

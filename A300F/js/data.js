@@ -239,16 +239,16 @@ window.A300F = window.A300F || {};
   const AC = A.AIRCRAFT, W = (v, st, src, note) => ({v, st, src, note});
   /* Flugzeugtypen. Geometrie in m, Mitte Rumpf bei y = cy, Boden bei y = -5.
      Nicht verifiziert, aus Zeichnungen und Geometrie abgeleitet: die Lage der Türen (x0), Triebwerke (eng), Fahrwerk (gear), Leitwerk (stab, fin),
-     Flügelkasten (wingBox) und der Einstieg der Crew (crew). Sie sind nur für das Bild und für die Hebelarme der Übung da.
+     Flügelkasten (wingBox), der Einstieg der Crew (crew) sowie Sitz und Wand vom Cockpit (cockpit). Sie sind nur für das Bild und für die Hebelarme der Übung da.
      Breite und Höhe der Türen haben ihren eigenen Status. */
   A.FLEET = {
     A300F:{id:'A300F', crew:[4.2, -0.25, 2.69], short:'A300F', name:'Airbus A300-600F', L:54.08, span:44.84, H:16.5, R:2.82, cy:0, mainOff:-0.27, lowOff:-2.10, cargoMain:true,
-      noseLen:5.4, tailStart:44.6, barrier:5.72, wingBox:[18.2, 26.8], tipLe:28.8, hs:22.42,
+      noseLen:5.4, cockpit:[2.75, 3.58], tailStart:44.6, barrier:5.72, wingBox:[18.2, 26.8], tipLe:28.8, hs:22.42,
       eng:{x:19.9, z:9.25, len:5.8}, stab:{tipLe:51.7, span:8.1}, gear:{nose:6.7, main:25.4, z:4.6},
       doors:Object.assign({}, AC.doors, {main:Object.assign({x0:8.55}, AC.doors.main), lfwd:Object.assign({x0:8.6}, AC.doors.lfwd), laft:Object.assign({x0:32.2}, AC.doors.laft), bulk:Object.assign({x0:36.3}, AC.doors.bulk)}),
       mtow:AC.mtow, mlw:AC.mlw, mzfw:AC.mzfw, oew:AC.oew, payload:AC.payload, src:['airbus','airbusF']},
     B777F:{id:'B777F', crew:[5.49, -0.45, 3.0], short:'777F', name:'Boeing 777F', L:63.73, span:64.80, H:18.6, R:3.1, cy:0.8, mainOff:-0.45, lowOff:-2.35, cargoMain:true,
-      noseLen:6.6, tailStart:51.5, barrier:6.3, wingBox:[24.6, 33.6], tipLe:42.0, hs:32.4,
+      noseLen:6.6, cockpit:[3.36, 4.50], tailStart:51.5, barrier:6.3, wingBox:[24.6, 33.6], tipLe:42.0, hs:32.4,
       wing:{le:23.0, chord:13.5, tipLe:42.0, tipChord:3.0, y:-1.9, dih:0.10},
       eng:{x:24.4, z:9.6, r:1.72, len:7.3, y:-3.23}, stab:{x0:55.5, chord:6.0, tipLe:60.2, tipChord:2.4, span:10.7, y:1.0},
       fin:{x0:51.8, tipLe:59.5, tipChord:3.6}, gear:{nose:5.9, main:31.7, z:5.5, wr:0.66, six:true},
@@ -260,7 +260,7 @@ window.A300F = window.A300F || {};
       oew:W(144379, 'train', [], 'Beispielwert. Echter Wert aus dem Weight and Balance Handbuch.'), payload:W(102010, 'unver', [], 'Aus Fachwissen, nicht geprüft.'),
       plan:'27 Paletten 96 × 125 in auf dem Hauptdeck, 10 Paletten im Unterdeck', planSt:'ok', planSrc:['sky777','af777','rft777'], src:['sky777','af777','rft777']},
     A320:{id:'A320', crew:[4.91, -0.15, 1.97], short:'A320', name:'Airbus A320', L:37.57, span:35.80, H:11.76, R:1.975, cy:-1.8, mainOff:-0.15, lowOff:-1.55, cargoMain:false,
-      noseLen:4.0, tailStart:28.6, barrier:0, wingBox:[11.6, 17.2], tipLe:19.9, hs:17.9,
+      noseLen:4.0, cockpit:[2.46, 3.45], tailStart:28.6, barrier:0, wingBox:[11.6, 17.2], tipLe:19.9, hs:17.9,
       wing:{le:12.4, chord:6.2, tipLe:19.9, tipChord:1.6, y:-1.0, dih:0.10},
       eng:{x:12.8, z:5.75, r:0.95, len:4.0, y:-1.75}, stab:{x0:31.8, chord:3.4, tipLe:34.5, tipChord:1.5, span:6.2, y:0.4},
       fin:{x0:28.8, tipLe:34.6, tipChord:2.3}, gear:{nose:5.1, main:17.5, z:3.8, wr:0.57},
@@ -272,7 +272,7 @@ window.A300F = window.A300F || {};
       oew:W(42600, 'train', [], 'Beispielwert.'), payload:W(19900, 'unver', [], 'MZFW minus OEW, nur Beispiel.'),
       plan:'7 AKH (3 vorne, 4 hinten), Hauptdeck nur Passagiere', planSt:'ok', planSrc:['wiki','lhBro'], src:['wiki','aiA320','etA320']},
     A319:{id:'A319', crew:[4.91, -0.15, 1.97], short:'A319', name:'Airbus A319', L:33.84, span:35.80, H:11.76, R:1.975, cy:-1.8, mainOff:-0.15, lowOff:-1.55, cargoMain:false,
-      noseLen:4.0, tailStart:24.9, barrier:0, wingBox:[10.0, 15.3], tipLe:18.1, hs:17.9,
+      noseLen:4.0, cockpit:[2.46, 3.45], tailStart:24.9, barrier:0, wingBox:[10.0, 15.3], tipLe:18.1, hs:17.9,
       wing:{le:10.6, chord:6.2, tipLe:18.1, tipChord:1.6, y:-1.0, dih:0.10},
       eng:{x:11.2, z:5.75, r:0.95, len:4.0, y:-1.75}, stab:{x0:28.1, chord:3.4, tipLe:30.8, tipChord:1.5, span:6.2, y:0.4},
       fin:{x0:25.1, tipLe:30.9, tipChord:2.3}, gear:{nose:5.1, main:15.9, z:3.8, wr:0.57},

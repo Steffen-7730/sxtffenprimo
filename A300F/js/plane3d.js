@@ -172,7 +172,7 @@
   function rumpfBauen(F, T, AC) {
     const b = new kit.Batch(), M = [0], ende = () => M.push(b.solid.i.length), {nl, ts, L} = F, tx = T.flatMap(t => [t.x0, t.x1]), crew = T.find(t => t.id === 'crew');
     const X = schnitte([0, nl, ts, L].concat(tx), reihe(0, 1, 17).map(k => nl * k * k).concat(reihe(crew.x0, crew.x1, 3), reihe(F.bauch[0], F.bauch[1], Math.ceil((F.bauch[1] - F.bauch[0]) / (0.95 * F.mass))), reihe(nl, ts, Math.ceil((ts - nl) / 4.2)), reihe(ts, L, 15)), 0.14 * F.mass);
-    const xi = 0.35, xa = L - 0.5, xc = 3.3 / 5.4 * nl, XI = schnitte([xi, xc, ts, xa].concat(tx), reihe(0.27, 0.95, 6).map(k => nl * k * k).concat(reihe(nl, ts, Math.ceil((ts - nl) / 9)), reihe(ts, xa, 8)), 0.3);
+    const xi = 0.35, xa = L - 0.5, xc = AC.cockpit[1], XI = schnitte([xi, xc, ts, xa].concat(tx), reihe(0.27, 0.95, 6).map(k => nl * k * k).concat(reihe(nl, ts, Math.ceil((ts - nl) / 9)), reihe(ts, xa, 8)), 0.3);
     const knick = x => { const s = F.sec(x); return Math.asin(clamp((F.yc - s.c) / (s.o - F.dick), 0, 1)); };
     const inP = sd => (x, a) => { const n = F.nor(x, a, sd), p = F.innen(x, a, sd); return {p, n:[-n[0], -n[1], -n[2]], u:x, v:a * F.R}; };
     const art = i => { const x = (XI[i] + XI[i + 1]) / 2; return x < xc || x > ts ? S.roh : S.wand; };
@@ -180,7 +180,10 @@
       netz(b, XI.length - 1, Z.length - 1, (i, j) => f(XI[i], Z[j](XI[i])), (i, j) => loch(i, j) ? null : art(i));
       netz(b, XI.length - 1, 2, (i, j) => { const x = XI[i], a = mix(knick(x), HP, j / 2), p = F.innen(x, a, sd); return {p, n:[0, -1, 0], u:x, v:p[2]}; }, i => art(i) === S.wand ? S.decke : S.roh);
       T.filter(t => t.sd === sd).forEach(t => { zwickel(b, t, f, S.wand, t.wi); rahmen(b, t, F, sd); });
-      [[xc, -1, S.wand], [xc + 0.05, 1, S.wand], [ts - 0.08, -1, S.wand]].forEach(([x, r, s]) => { const W = Z.concat([() => HP]); netz(b, 1, W.length - 1, (i, j) => { const p = F.innen(x, W[j](x), sd); return {p:i ? p : [x, F.sec(x).c, 0], n:[r, 0, 0], u:p[1], v:p[2]}; }, s); });
+      // Querwände. In der Cockpitwand ist eine Tür frei: vom Rand geht jede Linie nur bis zum Türrahmen
+      const tb = 0.44, y0 = AC.mainOff, th = Math.min(1.92, F.yc - y0 - 0.01), ym = y0 + th / 2;
+      [[xc, -1, S.wand, 1], [xc + 0.05, 1, S.wand, 1], [ts - 0.08, -1, S.wand]].forEach(([x, r, s, tuer]) => { const W = Z.concat([() => HP]); netz(b, 1, W.length - 1, (i, j) => { const p = F.innen(x, W[j](x), sd), k = tuer ? Math.min(1, tb / Math.max(1e-6, Math.abs(p[2])), th / 2 / Math.max(1e-6, Math.abs(p[1] - ym))) : 0; return {p:i ? p : tuer ? [x, ym + (p[1] - ym) * k, p[2] * k] : [x, F.sec(x).c, 0], n:[r, 0, 0], u:p[1], v:p[2]}; }, s); });
+      b.box(0.09, th, 0.05, xc + 0.025, ym, sd * (tb + 0.012), S.rahmen.c, {m:'clean', b:0.008}); b.box(0.09, 0.05, tb, xc + 0.025, y0 + th - 0.02, sd * tb / 2, S.rahmen.c, {m:'clean', b:0});
       for (let x = xc + 1.2; x < ts - 1.4; x += 2.132) b.box(1.25, 0.03, 0.09, x, F.yc - 0.012, sd * F.R * 0.3, S.lampe.c, {m:'lamp', glow:0.9, b:0}); };
     const aussen = sd => { const Z = zeilen(F, T, sd, 0.0982), loch = imLoch(T, sd, X); netz(b, X.length - 1, Z.length - 1, (i, j) => F.punkt(X[i], Z[j](X[i]), sd), (i, j) => loch(i, j) ? null : S.rumpf); T.filter(t => t.sd === sd).forEach(t => { zwickel(b, t, (x, a) => F.punkt(x, a, sd), S.rumpf, t.w); einfassung(b, t); }); cockpit(b, F, sd); };
     // Schnittkante auf der Mittellinie
@@ -363,15 +366,16 @@
       viele(h, kit.form.box(0.42, 0.02, 0.3, 0), an.map(q => [q[0], yH - 0.019, q[2]]), D.bahn); viele(h, rolle(0.05, 0.2, 3), an.flatMap(q => [[q[0] - 0.09, yH, q[2]], [q[0] + 0.09, yH, q[2]]]), D.gummi);
       if (AC.id === 'A300F') { gurtnetz(h, F, bar, yH, F.yc - 0.02, 0.4); quader(h, 0.1, 0.09, 2 * F.breite(bar, yH) - 0.06, bar, yH + 0.02, 0, D.schiene); quader(h, 0.1, 0.09, 2 * F.breite(bar, F.yc - 0.05) - 0.04, bar, F.yc - 0.05, 0, D.schiene); }
       else { querwand(h, F, bar - 0.03, yH, F.yc, -1, D.schrank); querwand(h, F, bar + 0.03, yH, F.yc, 1, D.schrank); [-1.9, -0.95, 0.35, 1.25, 2.1].forEach(z => quader(h, 0.05, F.yc - yH - 0.5, 0.07, bar + 0.05, (F.yc + yH) / 2 - 0.2, z, D.schiene)); [-1, 1].forEach(r => { quader(h, 0.03, 1.85, 0.75, bar + r * 0.045, yH + 0.96, 0.8, D.fach); quader(h, 0.03, 0.24, 0.18, bar + r * 0.055, yH + 1.45, 0.8, D.geraet); quader(h, 0.05, 0.03, 0.12, bar + r * 0.07, yH + 1.0, 1.08, D.gummi); }); }
-      const v = D.schrank, xs = 3.45 * k + 0.55; quader(h, 1.0, 1.7, 0.75, xs, yH + 0.85, -1.3 * m, v, {b:0.02}); [0.32, 0.85, 1.38].forEach(y => quader(h, 0.9, 0.46, 0.02, xs, yH + y, -1.3 * m + 0.385, D.fach));
-      sitze(h, [[xs + 1.25, yH, -1.5 * m], [xs + 1.25, yH, -0.85 * m]], 0.56);
+      const v = D.schrank, xs = Math.max(3.45 * k + 0.55, AC.cockpit[1] + 0.58), xj = Math.min(xs + 1.25, bar - 0.4); quader(h, 1.0, 1.7, 0.75, xs, yH + 0.85, -1.3 * m, v, {b:0.02}); [0.32, 0.85, 1.38].forEach(y => quader(h, 0.9, 0.46, 0.02, xs, yH + y, -1.3 * m + 0.385, D.fach));
+      sitze(h, [[xj, yH, -1.5 * m], [xj, yH, -0.85 * m]], 0.56);
     } else {
       bodenBauen(h, F, {x0:1.75 * k, x1:xe, y:yH + 0.03, d:dick, von:0, bis:0, matten:[], s:D.teppich}); const O = [], n = Math.floor((F.ts - 3.4 - F.nl - 1.9) / 0.81); for (let i = 0; i < n; i++) [0.98, -0.98].forEach(z => [-0.49, 0, 0.49].forEach(e => O.push([F.nl + 2.3 + i * 0.81, yH, z + e])));
       sitze(h, O, 0.47); [1, -1].forEach(sd => quader(h, n * 0.81, 0.36, 0.44, F.nl + 2.1 + n * 0.405, 1.34, sd * 0.93, D.fach, {b:0.08}));
       [[F.nl + 0.45, -0.95, 0.85], [F.ts - 1.0, 0.95, 1.1], [F.ts - 1.0, -0.95, 1.1]].forEach(([x, z, w]) => { quader(h, w, 1.28, 0.9, x, yH + 0.64, z, D.schrank, {b:0.02}); quader(h, w, 0.42, 0.44, x, yH + 1.49, Math.sign(z) * 0.70, D.schrank, {b:0.02}); });
     }
     // Cockpit
-    const xc = 2.75 * k, yp = yH + (fracht ? 0.72 : 0.55) * m, bp = Math.min(2 * m, 2 * F.breite(1.55 * k, yp + 0.24)) / 2; sitze(h, [[xc, yH - 0.05, 0.52 * m], [xc, yH - 0.05, -0.52 * m]], 0.5); quader(h, 0.32 * k, 0.5, 2 * bp, 1.78 * k, yp, 0, D.geraet, {rz:0.3, b:0.03}); quader(h, 0.95 * k, 0.5, 0.34, 2.35 * k, yH + 0.26, 0, D.geraet, {b:0.02}); [-0.68, -0.34, 0, 0.34, 0.68].forEach(z => quader(h, 0.01, 0.2, 0.25 * bp, 1.945 * k, yp, z * bp, D.schirm, {rz:0.3}));
+    const xc = AC.cockpit[0], dx = xc - 2.75 * k, yp = yH + (fracht ? 0.72 : 0.55) * m, bp = Math.min(2 * m, 2 * F.breite(1.55 * k + dx, yp + 0.24)) / 2; if (dx > 0.1) quader(h, dx + 0.1, 0.05, 1.7 * bp, 1.62 * k + dx / 2, yp + 0.20, 0, D.geraet, {b:0.015}); // Blendschutz bis zur Scheibe
+    sitze(h, [[xc, yH - 0.05, 0.52 * m], [xc, yH - 0.05, -0.52 * m]], 0.5); quader(h, 0.32 * k, 0.5, 2 * bp, 1.78 * k + dx, yp, 0, D.geraet, {rz:0.3, b:0.03}); quader(h, 0.95 * k, 0.5, 0.34, 2.35 * k + dx, yH + 0.26, 0, D.geraet, {b:0.02}); [-0.68, -0.34, 0, 0.34, 0.68].forEach(z => quader(h, 0.01, 0.2, 0.25 * bp, 1.945 * k + dx, yp, z * bp, D.schirm, {rz:0.3}));
     // Unterdeck
     const f = AC.fwdX, a = AC.aftX, raum = AC.id === 'A300F' ? [[8.5, 18.1, 1], [26.8, 34.85, 1], [34.85, 38.5, 0]] : AC.id === 'B777F' ? [[8.6, 24.2, 1], [33.8, 44.4, 1], [44.4, 48.2, 0]] : [[f - 0.2, f + AC.nF * 1.56 + 0.1, 1], [a - 0.2, a + AC.nA * 1.56 + 0.1, 1], [a + AC.nA * 1.56 + 0.1, a + AC.nA * 1.56 + 2.9, 0]];
     const zr = breit ? 1.645 : 0.87, yD = yH - 0.03 - dick - 0.012;

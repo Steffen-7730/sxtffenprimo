@@ -628,14 +628,15 @@
   }
   const G1 = (D, C, b, x0) => ({C:C * D.s, b, x0, lauf:0});
   // be: Richtung vom Weg im Vergleich zum Körper. 0 vorwärts, positiv nach links, PI rückwärts
+  const GP = {g:null, cb:1, sb:0, hk:1, k:0, u:[0, 0]}; // letzter Gang für boden: u ist der Teil vom Schwung je Fuß, k der Anteil Gehen
   function schritt(Z, D, weg, tempo, act, be, takt) {
-    const s = D.s, g = gang(D, act, tempo, takt), C = g.C / s, p0 = weg / g.C + g.x0 / C, lauf = g.lauf, gross = C / 1.38, tief = act === 'hocken', cb = be ? cos(be) : 1, sb = be ? sin(be) : 0, hb = be ? 0.35 + 0.65 * max(0, cb) : 1; Z.fill(0);
+    const s = D.s, g = gang(D, act, tempo, takt), C = g.C / s, p0 = weg / g.C + g.x0 / C, lauf = g.lauf, gross = C / 1.38, tief = act === 'hocken', cb = be ? cos(be) : 1, sb = be ? sin(be) : 0, hb = be ? 0.35 + 0.65 * max(0, cb) : 1; Z.fill(0); GP.g = g; GP.cb = cb; GP.sb = sb; GP.hk = (lauf ? 1 : tief ? 0.6 : min(1.05, 0.35 + 0.65 * gross)) * hb;
     let pl = 0;
     for (let i = 0; i < 2; i++) {
       let p = p0 + i * 0.5; p -= Math.floor(p); if (!i) pl = p; const xr = -(1 - g.b) * C, x1 = g.x0 - g.b * C, u = (p - g.b) / (1 - g.b); let x, y = 0;
       if (p <= g.b) x = g.x0 - C * p; else { const u2 = u * u, u3 = u2 * u; x = (2 * u3 - 3 * u2 + 1) * x1 + (u3 - 2 * u2 + u) * xr + (-2 * u3 + 3 * u2) * g.x0 + (u3 - u2) * xr; const w = sin(PI * Math.pow(u, 0.75)); y = lauf ? 0.17 * w * sqrt(w) : (tief ? 0.07 : 0.045 * min(1, gross)) * w * w; }
       // Phase auf die Kurve abbilden (Standende bei 0.62 bzw. 0.36)
-      const e = lauf ? 0.36 : 0.62, pk = p <= g.b ? p / g.b * e : e + u * (1 - e), h = kurve(lauf ? NL : NG, pk) * (lauf ? 1 : tief ? 0.6 : min(1.05, 0.35 + 0.65 * gross)) * hb; const fl = p <= g.b ? 1 : max(0, 1 - u * 3);
+      const e = lauf ? 0.36 : 0.62, pk = p <= g.b ? p / g.b * e : e + u * (1 - e), h = kurve(lauf ? NL : NG, pk) * GP.hk; GP.u[i] = max(0, u); const fl = p <= g.b ? 1 : max(0, 1 - u * 3);
       if (p > g.b) { const q = sin(PI * u), m = 0.016 * q - y - tiefP(h, fl), e2 = 0.012 * q; y += (m + sqrt(m * m + e2 * e2)) / 2; } // Spitze schleift nicht
       fuss(Z, D, i, x * cb, (lauf ? 0.055 : 0.068) + 0.04 * abs(sb) - (i ? 1 : -1) * x * sb, h, 0.09, 0, fl, y); Z[SW + i] = u > 0 ? smooth(0, 0.22, u) * smooth(1, 0.78, u) : 0;
     }
@@ -684,7 +685,7 @@
     schritt(W, D, o.weg || 0, o.tempo == null ? 1.3 : o.tempo, act, o.richt || 0, o.takt || 0); const hock = act === 'hocken', schub = act === 'schieben', trag = ANTEIL[act][0] === 0 && ANTEIL[act][1] === 0;
     if (hock || schub) { W[PY] = Z[PY] + W[PY] * 0.4 + (schub ? -0.02 * s : 0); W[PX] = Z[PX]; W[PN] = Z[PN]; W[BN] = Z[BN]; W[BG] *= 0.3; for (let i = LX; i <= LR; i++) W[i] = Z[i]; if (hock) W[FU + 2] = W[FU + 10] = 0.13 * s; }
     else if (trag) { W[BN] += Z[BN] - 0.03; W[PN] += Z[PN]; W[BG] *= 0.4; for (let i = LX; i <= LR; i++) W[i] = Z[i]; }
-    for (let i = KG; i < KO + 4; i++) W[i] = Z[i]; const v = 1 - g; for (let i = 0; i < HA; i++) Z[i] = Z[i] * v + W[i] * g; Z[SW] = W[SW] * g; Z[SW + 1] = W[SW + 1] * g; return g;
+    for (let i = KG; i < KO + 4; i++) W[i] = Z[i]; const v = 1 - g; for (let i = 0; i < HA; i++) Z[i] = Z[i] * v + W[i] * g; Z[SW] = W[SW] * g; Z[SW + 1] = W[SW + 1] * g; GP.k = o.takt ? g : 0; return g;
   }
   // Hand einer Handlung im Raum von root, mit Armschwung und Ziel hl oder hr
   // gf ist der Anteil Weg zum Ziel: 0 die Hand ist frei, 1 sie ist am Ziel
@@ -705,15 +706,18 @@
   }
   const WA = feld(), WB = feld();
   // Boden mit Stufen oder Gefälle. b(x) ist die Höhe vom Boden x Meter vor der Person. Im Stand steht der Fuß genau auf, beim Vorschwingen geht er über die Kanten
+  // Neigung vom Boden unter dem Fuß. An einer Kante liegt die Mitte nicht auf der Linie, dort steht der Fuß flach
+  const hang = (b, x) => { const b0 = b(x - 0.07), b1 = b(x + 0.11), n = (b1 - b0) / 0.18; return abs(n) < 0.6 && abs(b0 + b1 - 2 * b(x + 0.02)) < 0.02 ? n : 0; };
   function auftritt(Z, i, b, s, k) {
-    const o = FU + i * 8, x = Z[o], w = Z[SW + i], n = (b(x + 0.11) - b(x - 0.07)) / 0.18, a = abs(n) < 0.6 ? Math.atan(n) : 0, t = Z[o + 3] + a * (1 - 0.7 * w) * k; let h = b(x + (a ? mix(BALLEN, FERSE, smooth(-0.12, 0.12, t)) : 0.03) * s);
-    if (w > 0) { let m = 0; for (let q = -1; q < 2; q++) m += max(b(x - 0.10 + q * 0.05), b(x + 0.05 + q * 0.05), b(x + 0.20 + q * 0.05)); h = mix(h, m / 3 + (a ? 0 : 0.02), w); }
+    const o = FU + i * 8, x = Z[o], w = Z[SW + i], n = hang(b, x), a = Math.atan(w > 0 ? (hang(b, x - 0.12) + hang(b, x - 0.06) + n + hang(b, x + 0.06) + hang(b, x + 0.12)) / 5 : n), t = Z[o + 3] + a * (1 - 0.7 * w) * k; let h = b(x + 0.03 * s);
+    if (n) h = b(x + 0.02) + n * (mix(BALLEN, FERSE, smooth(-0.12, 0.12, t)) * s - 0.02); else { const l = max(b(x - 0.07), b(x + 0.11)); if (l > h && l < h + 0.06) h = l; }
+    if (w > 0) { let m = 0; for (let q = -1; q < 2; q++) m += max(b(x - 0.10 + q * 0.05), b(x + 0.05 + q * 0.05), b(x + 0.20 + q * 0.05)); h = mix(h, m / 3 + 0.02, w); }
     Z[o + 1] += h * k; Z[o + 3] = t;
   }
 
   function pose(P, o) {
     o = o || {}; const D = P.D, s = D.s, t = o.t || 0; let act = AKT[o.act] ? o.act : 'stehen', act2 = o.act2 && AKT[o.act2] ? o.act2 : null; const lin = act2 ? klemm(o.mix || 0) : 0, mi = lin * lin * (3 - 2 * lin);
-    const gf = o.griff == null ? 1 : klemm(o.griff), bk = o.blickK == null ? 1 : klemm(o.blickK); // Anteil für Hände und Blick
+    GP.k = 0; const gf = o.griff == null ? 1 : klemm(o.griff), bk = o.blickK == null ? 1 : klemm(o.blickK); // Anteil für Hände und Blick
     const sw = o.schwung == null ? 1 : klemm(o.schwung); // Anteil vom Armschwung beim Gehen
     const Z = Z0, gA = sw * lage(D, ZA, WA, o, act, t, o.k), gB = mi > 0 ? sw * lage(D, ZB, WB, o, act2, t, o.k2 == null ? o.k : o.k2) : 0, sitzt = mix(SITZT[act] || 0, act2 ? SITZT[act2] || 0 : 0, mi); Z.set(ZA); if (mi > 0) { mischLage(D, Z, ZB, mi, lin); if (!KNIET[act] !== !KNIET[act2]) Z[PY] += 0.22 * mi * (1 - mi) * s; } // beim Hinknien bleibt das Knie über dem Boden
     for (let i = FU; i < FU + 16; i += 8) if (!sitzt) { const q = Z[i + 1] / s + tiefP(Z[i + 3], Z[i + 6]); if (q < 0) Z[i + 1] -= q * s; }
@@ -732,7 +736,7 @@
       if (bk < 1) { const l0 = (1 - bk) / (sqrt(Z[LX] * Z[LX] + Z[LY] * Z[LY] + Z[LZ] * Z[LZ]) || 1), l1 = bk / (sqrt(gx * gx + gy * gy + gz * gz) || 1); gx = Z[LX] * l0 + gx * l1; gy = Z[LY] * l0 + gy * l1; gz = Z[LZ] * l0 + gz * l1; }
       Z[LX] = gx; Z[LY] = gy; Z[LZ] = gz;
     }
-    kopfFK(D, Z); boden(D, Z); bein(D, Z, 0); bein(D, Z, 1); schreibe(P, Z);
+    kopfFK(D, Z); boden(D, Z, sitzt < 1 ? o.boden : null, 1 - sitzt); bein(D, Z, 0); bein(D, Z, 1); schreibe(P, Z);
   }
   // Reicht der Arm nicht, hilft der Körper: vorbeugen, in die Knie, strecken
   function reichen(D, Z, hl, hr, wr, sitzt, gf) {
@@ -745,10 +749,20 @@
       Z[BN] += vor * q * 0.95 - hoch * e * 0.2; Z[PN] += vor * q * 0.95 + hoch * e * 0.35 * (1 + min(0, tief)); rumpfFK(D, Z);
     }
   }
-  // Becken nur so hoch, dass beide Füße ihr Ziel erreichen
-  function boden(D, Z) {
-    const s = D.s, L = (D.l3 + D.l4) * 0.9985 * s; let tief = 0;
-    for (let i = 0; i < 2; i++) { const o = FU + i * 8, sg = i ? 1 : -1; ort(D.b, OSB + i * NS, BECKEN); const h = (OSB + i * NS) * 3, g = -sg * Z[o + 4], a = Z[o + 3], piv = (a > 0 ? FERSE : BALLEN) * s, py = a > 0 ? 0 : BALLY * s, ky = D.knoechel * s - py, ax = piv - piv * cos(a) - ky * sin(a), ay = py - piv * sin(a) + ky * cos(a), dx = Z[o] + ax * cos(g) - T[h], dz = sg * Z[o + 2] - ax * sin(g) - T[h + 2], y = Z[o + 1] + ay + sqrt(max(0, L * L - dx * dx - dz * dz)), d = T[h + 1] - y; if (d > tief) tief = d; }
+  // So hoch darf die Hüfte höchstens sein, damit das Bein den Fuß i erreicht
+  function grenze(D, Z, i) {
+    const s = D.s, L = (D.l3 + D.l4) * 0.9985 * s, o = FU + i * 8, sg = i ? 1 : -1, h = (OSB + i * NS) * 3, g = -sg * Z[o + 4], a = Z[o + 3], piv = (a > 0 ? FERSE : BALLEN) * s, py = a > 0 ? 0 : BALLY * s, ky = D.knoechel * s - py, ax = piv - piv * cos(a) - ky * sin(a), ay = py - piv * sin(a) + ky * cos(a), dx = Z[o] + ax * cos(g) - T[h], dz = sg * Z[o + 2] - ax * sin(g) - T[h + 2]; return Z[o + 1] + ay + sqrt(max(0, L * L - dx * dx - dz * dz));
+  }
+  // Dieselbe Grenze für den Augenblick, in dem der Fuß abhebt (ende 0) oder aufsetzt (ende 1). ab ist der Weg dorthin
+  const ZC = feld();
+  function auftrittBei(D, i, b, k, u, ende) {
+    const g = GP.g, s = D.s, C = g.C / s, o = FU + i * 8, x = g.x0 - (ende ? 0 : C * g.b), h = kurve(g.lauf ? NL : NG, ende ? 0 : g.lauf ? 0.36 : 0.62) * GP.hk, ab = (ende ? 1 - u : -u) * (1 - g.b) * g.C * GP.cb;
+    fuss(ZC, D, i, x * GP.cb, (g.lauf ? 0.055 : 0.068) + 0.04 * abs(GP.sb) - (i ? 1 : -1) * x * GP.sb, h, 0.09, 0, 1, 0); const q = tiefP(h, 1); if (q < 0) ZC[o + 1] -= q * s; ZC[SW + i] = 0; auftritt(ZC, i, d => b(d + ab), s, k); return grenze(D, ZC, i);
+  }
+  // Becken nur so hoch, dass beide Füße ihr Ziel erreichen. Auf Stufen gleitet die Grenze während des ganzen Schwungs vom alten zum neuen Auftritt, sonst hüpft die Figur
+  function boden(D, Z, b, k) {
+    let tief = 0;
+    for (let i = 0; i < 2; i++) { ort(D.b, OSB + i * NS, BECKEN); const hy = T[(OSB + i * NS) * 3 + 1], u = GP.u[i]; let y = grenze(D, Z, i); if (b && GP.k > 0 && u > 0) y = mix(y, mix(min(hy, auftrittBei(D, i, b, k, u, 0)), min(hy, auftrittBei(D, i, b, k, u, 1)), u * u * (3 - 2 * u)), GP.k); if (hy - y > tief) tief = hy - y; }
     if (tief > 0) { P0 = tief; for (let k = 1; k < 3 * NB; k += 3) T[k] -= tief; } else P0 = 0;
   }
   let P0 = 0;

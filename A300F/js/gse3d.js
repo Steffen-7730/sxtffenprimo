@@ -356,7 +356,7 @@
       });
       b.box(0.1, 0.15, 2.0, -1.06, 0.33, 0, DUNKEL, {m:'matte', b:0.03}); b.band('warn', 1.9, 0.09, -1.006, 0.33, 0, '+x'); b.bild('lamellen', 0.7, 0.2, -1.046, 0.51, 0, '+x'); b.box(0.1, 0.12, 0.9, -6.35, 0.4, 0, DUNKEL, {m:'matte'}); b.band('rotweiss', 0.86, 0.09, -6.404, 0.4, 0, '-x');
       // Trittstufe am Heck. Von dort geht es auf das Band
-      [-1, 1].forEach(s => b.beam([-6.38, 0.38, s * 0.24], [-7.24, 0.33, s * 0.24], 0.05, 0.05, DUNKEL, {b:0, m:'clean'})); b.box(0.3, 0.035, 0.6, -7.32, 0.3575, 0, DUNKEL, {m:'matte', b:0.008}); b.band('riffel', 0.26, 0.56, -7.32, 0.377, 0, '+y', {c:0xaab2b8, m:'steel'}); b.kl(0.012, 0.03, 0.6, -7.474, 0.3575, 0, GELB, {m:'gloss'});
+      [-1, 1].forEach(s => b.beam([-6.38, 0.36, s * 0.24], [-7.42, 0.315, s * 0.24], 0.05, 0.05, DUNKEL, {b:0, m:'clean'})); b.box(0.87, 0.035, 0.6, -7.035, 0.3575, 0, DUNKEL, {m:'matte', b:0.008}); b.band('riffel', 0.83, 0.56, -7.035, 0.377, 0, '+y', {c:0xaab2b8, m:'steel'}); b.kl(0.012, 0.03, 0.6, -7.474, 0.3575, 0, GELB, {m:'gloss'});
       // Rechts Motor und Batterie
       b.plate([[-4.34, 0.3], [-2.66, 0.3], [-2.66, 0.86], [-2.76, 0.96], [-4.24, 0.96], [-4.34, 0.86]], 0.46, 0, 0, 0.76, GELB, {plane:'xy', bevel:0.03}); [-3.9, -3.1].forEach(x => b.bild('lamellen', 0.62, 0.34, x, 0.62, 0.994, '+z')); b.bild('achtung', 0.17, 0.17, -3.5, 0.62, 0.994, '+z'); b.zy(0.035, 0.5, -4.18, 1.18, 0.86, 0x55524e, {axis:'y', seg:8, cap:1, m:'steel'});
       // Links der offene Fahrerplatz

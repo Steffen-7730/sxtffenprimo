@@ -375,7 +375,8 @@
     }
     // Cockpit
     const xc = AC.cockpit[0], dx = xc - 2.75 * k, yp = yH + (fracht ? 0.72 : 0.55) * m, bp = Math.min(2 * m, 2 * F.breite(1.55 * k + dx, yp + 0.24)) / 2; if (dx > 0.1) quader(h, dx + 0.1, 0.05, 1.7 * bp, 1.62 * k + dx / 2, yp + 0.20, 0, D.geraet, {b:0.015}); // Blendschutz bis zur Scheibe
-    sitze(h, [[xc, yH - 0.05, 0.52 * m], [xc, yH - 0.05, -0.52 * m]], 0.5); quader(h, 0.32 * k, 0.5, 2 * bp, 1.78 * k + dx, yp, 0, D.geraet, {rz:0.3, b:0.03}); quader(h, 0.95 * k, 0.5, 0.34, 2.35 * k + dx, yH + 0.26, 0, D.geraet, {b:0.02}); [-0.68, -0.34, 0, 0.34, 0.68].forEach(z => quader(h, 0.01, 0.2, 0.25 * bp, 1.945 * k + dx, yp, z * bp, D.schirm, {rz:0.3}));
+    sitze(h, [[xc, yH - 0.05, AC.cockpit[2]], [xc, yH - 0.05, -AC.cockpit[2]]], 0.5); quader(h, 0.32 * k, 0.5, 2 * bp, 1.78 * k + dx, yp, 0, D.geraet, {rz:0.3, b:0.03}); { const v = xc - 0.875 * k, b = xc - 0.36; quader(h, b - v, 0.5, 0.34, (v + b) / 2, yH + 0.26, 0, D.geraet, {b:0.02}); } // Mittelkonsole, endet vor den Sitzen
+    [-0.68, -0.34, 0, 0.34, 0.68].forEach(z => quader(h, 0.01, 0.2, 0.25 * bp, 1.945 * k + dx, yp, z * bp, D.schirm, {rz:0.3}));
     // Unterdeck
     const f = AC.fwdX, a = AC.aftX, raum = AC.id === 'A300F' ? [[8.5, 18.1, 1], [26.8, 34.85, 1], [34.85, 38.5, 0]] : AC.id === 'B777F' ? [[8.6, 24.2, 1], [33.8, 44.4, 1], [44.4, 48.2, 0]] : [[f - 0.2, f + AC.nF * 1.56 + 0.1, 1], [a - 0.2, a + AC.nA * 1.56 + 0.1, 1], [a + AC.nA * 1.56 + 0.1, a + AC.nA * 1.56 + 2.9, 0]];
     const zr = breit ? 1.645 : 0.87, yD = yH - 0.03 - dick - 0.012;

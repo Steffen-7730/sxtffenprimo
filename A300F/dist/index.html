@@ -1005,12 +1005,12 @@ window.A300F = window.A300F || {};
      Breite und Höhe der Türen haben ihren eigenen Status. */
   A.FLEET = {
     A300F:{id:'A300F', crew:[4.2, -0.25, 2.69], short:'A300F', name:'Airbus A300-600F', L:54.08, span:44.84, H:16.5, R:2.82, cy:0, mainOff:-0.27, lowOff:-2.10, cargoMain:true,
-      noseLen:5.4, cockpit:[2.75, 3.58], tailStart:44.6, barrier:5.72, wingBox:[18.2, 26.8], tipLe:28.8, hs:22.42,
+      noseLen:5.4, cockpit:[2.75, 3.58, 0.52], tailStart:44.6, barrier:5.72, wingBox:[18.2, 26.8], tipLe:28.8, hs:22.42,
       eng:{x:19.9, z:9.25, len:5.8}, stab:{tipLe:51.7, span:8.1}, gear:{nose:6.7, main:25.4, z:4.6},
       doors:Object.assign({}, AC.doors, {main:Object.assign({x0:8.55}, AC.doors.main), lfwd:Object.assign({x0:8.6}, AC.doors.lfwd), laft:Object.assign({x0:32.2}, AC.doors.laft), bulk:Object.assign({x0:36.3}, AC.doors.bulk)}),
       mtow:AC.mtow, mlw:AC.mlw, mzfw:AC.mzfw, oew:AC.oew, payload:AC.payload, src:['airbus','airbusF']},
     B777F:{id:'B777F', crew:[5.49, -0.45, 3.0], short:'777F', name:'Boeing 777F', L:63.73, span:64.80, H:18.6, R:3.1, cy:0.8, mainOff:-0.45, lowOff:-2.35, cargoMain:true,
-      noseLen:6.6, cockpit:[3.36, 4.50], tailStart:51.5, barrier:6.3, wingBox:[24.6, 33.6], tipLe:42.0, hs:32.4,
+      noseLen:6.6, cockpit:[3.36, 4.50, 0.57], tailStart:51.5, barrier:6.3, wingBox:[24.6, 33.6], tipLe:42.0, hs:32.4,
       wing:{le:23.0, chord:13.5, tipLe:42.0, tipChord:3.0, y:-1.9, dih:0.10},
       eng:{x:24.4, z:9.6, r:1.72, len:7.3, y:-3.23}, stab:{x0:55.5, chord:6.0, tipLe:60.2, tipChord:2.4, span:10.7, y:1.0},
       fin:{x0:51.8, tipLe:59.5, tipChord:3.6}, gear:{nose:5.9, main:31.7, z:5.5, wr:0.66, six:true},
@@ -1022,7 +1022,7 @@ window.A300F = window.A300F || {};
       oew:W(144379, 'train', [], 'Beispielwert. Echter Wert aus dem Weight and Balance Handbuch.'), payload:W(102010, 'unver', [], 'Aus Fachwissen, nicht geprüft.'),
       plan:'27 Paletten 96 × 125 in auf dem Hauptdeck, 10 Paletten im Unterdeck', planSt:'ok', planSrc:['sky777','af777','rft777'], src:['sky777','af777','rft777']},
     A320:{id:'A320', crew:[4.91, -0.15, 1.97], short:'A320', name:'Airbus A320', L:37.57, span:35.80, H:11.76, R:1.975, cy:-1.8, mainOff:-0.15, lowOff:-1.55, cargoMain:false,
-      noseLen:4.0, cockpit:[2.46, 3.45], tailStart:28.6, barrier:0, wingBox:[11.6, 17.2], tipLe:19.9, hs:17.9,
+      noseLen:4.0, cockpit:[2.46, 3.45, 0.46], tailStart:28.6, barrier:0, wingBox:[11.6, 17.2], tipLe:19.9, hs:17.9,
       wing:{le:12.4, chord:6.2, tipLe:19.9, tipChord:1.6, y:-1.0, dih:0.10},
       eng:{x:12.8, z:5.75, r:0.95, len:4.0, y:-1.75}, stab:{x0:31.8, chord:3.4, tipLe:34.5, tipChord:1.5, span:6.2, y:0.4},
       fin:{x0:28.8, tipLe:34.6, tipChord:2.3}, gear:{nose:5.1, main:17.5, z:3.8, wr:0.57},
@@ -1034,7 +1034,7 @@ window.A300F = window.A300F || {};
       oew:W(42600, 'train', [], 'Beispielwert.'), payload:W(19900, 'unver', [], 'MZFW minus OEW, nur Beispiel.'),
       plan:'7 AKH (3 vorne, 4 hinten), Hauptdeck nur Passagiere', planSt:'ok', planSrc:['wiki','lhBro'], src:['wiki','aiA320','etA320']},
     A319:{id:'A319', crew:[4.91, -0.15, 1.97], short:'A319', name:'Airbus A319', L:33.84, span:35.80, H:11.76, R:1.975, cy:-1.8, mainOff:-0.15, lowOff:-1.55, cargoMain:false,
-      noseLen:4.0, cockpit:[2.46, 3.45], tailStart:24.9, barrier:0, wingBox:[10.0, 15.3], tipLe:18.1, hs:17.9,
+      noseLen:4.0, cockpit:[2.46, 3.45, 0.46], tailStart:24.9, barrier:0, wingBox:[10.0, 15.3], tipLe:18.1, hs:17.9,
       wing:{le:10.6, chord:6.2, tipLe:18.1, tipChord:1.6, y:-1.0, dih:0.10},
       eng:{x:11.2, z:5.75, r:0.95, len:4.0, y:-1.75}, stab:{x0:28.1, chord:3.4, tipLe:30.8, tipChord:1.5, span:6.2, y:0.4},
       fin:{x0:25.1, tipLe:30.9, tipChord:2.3}, gear:{nose:5.1, main:15.9, z:3.8, wr:0.57},
@@ -4815,7 +4815,8 @@ float seil(float d, float w, float px) { return clamp((w - d) / px + 0.5, 0.0, 1
     }
     // Cockpit
     const xc = AC.cockpit[0], dx = xc - 2.75 * k, yp = yH + (fracht ? 0.72 : 0.55) * m, bp = Math.min(2 * m, 2 * F.breite(1.55 * k + dx, yp + 0.24)) / 2; if (dx > 0.1) quader(h, dx + 0.1, 0.05, 1.7 * bp, 1.62 * k + dx / 2, yp + 0.20, 0, D.geraet, {b:0.015}); // Blendschutz bis zur Scheibe
-    sitze(h, [[xc, yH - 0.05, 0.52 * m], [xc, yH - 0.05, -0.52 * m]], 0.5); quader(h, 0.32 * k, 0.5, 2 * bp, 1.78 * k + dx, yp, 0, D.geraet, {rz:0.3, b:0.03}); quader(h, 0.95 * k, 0.5, 0.34, 2.35 * k + dx, yH + 0.26, 0, D.geraet, {b:0.02}); [-0.68, -0.34, 0, 0.34, 0.68].forEach(z => quader(h, 0.01, 0.2, 0.25 * bp, 1.945 * k + dx, yp, z * bp, D.schirm, {rz:0.3}));
+    sitze(h, [[xc, yH - 0.05, AC.cockpit[2]], [xc, yH - 0.05, -AC.cockpit[2]]], 0.5); quader(h, 0.32 * k, 0.5, 2 * bp, 1.78 * k + dx, yp, 0, D.geraet, {rz:0.3, b:0.03}); { const v = xc - 0.875 * k, b = xc - 0.36; quader(h, b - v, 0.5, 0.34, (v + b) / 2, yH + 0.26, 0, D.geraet, {b:0.02}); } // Mittelkonsole, endet vor den Sitzen
+    [-0.68, -0.34, 0, 0.34, 0.68].forEach(z => quader(h, 0.01, 0.2, 0.25 * bp, 1.945 * k + dx, yp, z * bp, D.schirm, {rz:0.3}));
     // Unterdeck
     const f = AC.fwdX, a = AC.aftX, raum = AC.id === 'A300F' ? [[8.5, 18.1, 1], [26.8, 34.85, 1], [34.85, 38.5, 0]] : AC.id === 'B777F' ? [[8.6, 24.2, 1], [33.8, 44.4, 1], [44.4, 48.2, 0]] : [[f - 0.2, f + AC.nF * 1.56 + 0.1, 1], [a - 0.2, a + AC.nA * 1.56 + 0.1, 1], [a + AC.nA * 1.56 + 0.1, a + AC.nA * 1.56 + 2.9, 0]];
     const zr = breit ? 1.645 : 0.87, yD = yH - 0.03 - dick - 0.012;
@@ -5006,7 +5007,7 @@ float seil(float d, float w, float px) { return clamp((w - d) / px + 0.5, 0.0, 1
     P.zM = haut(AC.mainOff) + 0.05; P.zU = haut(AC.lowOff) + 0.06; P.zB = haut(bulkOff) - 0.2;
     const db = g.dolly.b / 2; P.bahnL = P.zM - g.mdl.haupt[0] + 0.12 + db; P.bahnR = -(P.zU - g.ldl.haupt[0] + 0.12 + db); P.warteL = P.bahnL + 8.5; P.warteR = P.bahnR + 8.5; P.rueckL = P.rot + 2.6; P.rueckR = -P.rueckL; P.park = P.rot + 5.6;
     P.zPM = P.zM - (g.mdl.haupt[0] + g.mdl.haupt[1]) / 2; P.zPU = -(P.zU - (g.ldl.haupt[0] + g.ldl.haupt[1]) / 2); // Mitte der Hauptbühnen
-    const xm = P.xM == null ? 10 : P.xM, c = AC.crew || g.crew; P.crew = c; P.auf = [Math.min(AC.cockpit[0] + 0.6, AC.cockpit[1] - 0.38), 0.03]; P.pilot = {x:AC.cockpit[0], y:AC.cy + AC.mainOff, z:0.52 * AC.R / 2.82, h:PI}; // linker Sitz im Cockpit, so wie in plane3d
+    const xm = P.xM == null ? 10 : P.xM, c = AC.crew || g.crew; P.crew = c; P.auf = [Math.min(AC.cockpit[0] + 0.6, AC.cockpit[1] - 0.38), 0.03]; P.pilot = {x:AC.cockpit[0], y:AC.cy + AC.mainOff, z:AC.cockpit[2], h:PI}; // linker Sitz im Cockpit, so wie in plane3d
     // Rundkurse: Halle, Straße, Bahn am Loader, hinter der roten Linie zurück, Wendeschleife nördlich der Halle
     const wende = [[NO, 63, 4], [-13.4, 69, 4], [-13.4, 78, 4.5], [SU, 78, 4.5], [SU, 62]], kL = xm + 10.4, kR = P.xA + 8.4;
     const pL = [[SU, 62], [SU, P.bahnL, 7], [kL, P.bahnL, 6], [kL, P.rueckL, 6], [NO, P.rueckL, 5]].concat(wende), pR = [[SU, 62], [SU, P.bahnR, 7], [kR, P.bahnR, 6], [kR, P.rueckR, 6], [NO, P.rueckR, 5]].concat(wende);
@@ -5512,7 +5513,7 @@ float seil(float d, float w, float px) { return clamp((w - d) / px + 0.5, 0.0, 1
   // Wie tief Ali beim Krabbeln geht, hängt von der Türhöhe ab
   const tief = (P, o) => { if (o.act === 'krabbeln' || o.act2 === 'krabbeln') o.flach = P.flach; };
   // Mit Mütze ist er 1.85 m groß. Unter dem Dach vom Cockpit und in der Tür zieht er den Kopf ein
-  const geduckt = (P, o) => { if (o.y < P.pilot.y - 0.05 || Math.abs(o.z) > P.crew[2] + 1) return; const klein = !P.AC.cargoMain, tuer = 1 - W((Math.abs(o.z - P.crew[2]) - 0.45) / 0.6), wand = 1 - W((Math.abs(o.x - P.AC.cockpit[1]) - 0.2) / 0.6), dach = klein ? 1 - W((o.x - P.pilot.x - 0.5) / 1.0) : 0; o.beuge = Math.max(0.34 * tuer, klein ? 0.26 * wand : 0, 0.5 * dach); };
+  const geduckt = (P, o) => { if (o.y < P.pilot.y - 0.05 || Math.abs(o.z) > P.crew[2] + 1) return; const klein = !P.AC.cargoMain, tuer = 1 - W((Math.abs(o.z - P.crew[2]) - 0.45) / 0.6), wand = 1 - W((Math.abs(o.x - P.AC.cockpit[1]) - 0.2) / 0.6), dach = klein ? 1 - W((o.x - P.pilot.x - 0.5) / 1.0) : 0, innen = klein ? 1 - W((o.z - P.crew[2] + 0.5) / 0.5) : 0; o.beuge = Math.max(0.34 * tuer, 0.2 * innen, klein ? 0.3 * wand : 0, 0.58 * dach); };
   // Rechte Hand am Geländer, solange er auf den Stufen ist
   const gelaender = (P, o) => { const T = P.treppe, f = P.fz.stairs, l = T.u - o.z; if (Math.abs(o.x - f.x) > 0.6 || o.act2 && o.mix > 0.5) return; const g = W((l - 0.1) / 0.6) * (1 - W((l - 5.9) / 0.6)); if (g <= 0) return; const s = o.h < 0 ? 1 : -1, z = o.z + s * 0.24, q = clamp((T.u - z) / 6.25, 0, 1); o.hr = zuPerson(o, f.x - s * T.rand, BODEN + T.Hs * (q * 23 + 1) / 24 + 1.05, z); o.griff = g; };
   const ST = 0.9, steigt = (S, id, auf, k) => { const o = S.leute[id]; o.steigt = auf; o.steigK = clamp(k, 0, 1); }; // aus dem Fahrzeug steigen. k 0 auf dem Sitz, 1 am Boden
@@ -5830,7 +5831,7 @@ float seil(float d, float w, float px) { return clamp((w - d) / px + 0.5, 0.0, 1
         if (p.auf) { vf.add(r); p.auf = null; p.blob.off = false; } r.position.set(o.x, o.y, o.z); r.rotation.set(0, o.h, o.neig || 0); const d = o.steigt ? null : ding(id, o); if (d !== p.ding) { if (p.ding) Q.prop(p.ding, false); if (d) Q.prop(d, true); p.ding = d; }
         _o.act = o.act; _o.act2 = o.act2; _o.mix = o.mix; _o.k = o.k; _o.k2 = o.k2; _o.t = t; _o.gehen = o.gehen; _o.schwung = o.schwung; _o.weg = o.weg; _o.tempo = o.tempo; _o.hl = o.hl; _o.hr = o.hr; _o.griff = o.griff; _o.blick = o.blick; _o.blickK = o.blickK; _o.beuge = o.beuge; _o.richt = o.richt; _o.flach = o.flach; _o.boden = o.boden; _o.takt = o.takt;
         // Ein und aussteigen: vom Sitz weich an den Boden daneben
-        if (o.steigt) { const g = sitzGeraet(o.steigt), f = o.steigt === 'cockpit' ? P.pilot : S.fz[o.steigt], q = A.people.sitzPose(g, g._l || 0, t), l = R.lok(f, q.pos[0], q.pos[2]), k = M.weich(o.steigK), cp = f === P.pilot, kx = cp ? M.weich((o.steigK - 0.3) / 0.7) : k, kz = cp ? M.weich(o.steigK / 0.7) : k; r.position.set(lerp(l[0], o.x, kx), lerp((cp ? f.y : BODEN) + q.pos[1], o.y, k), lerp(l[1], o.z, kz)); r.rotation.y = M.lerpA(f.h, o.h, k); Object.assign(_o, q.pose); _o.act = o.act; _o.act2 = q.pose.act; _o.mix = 1 - o.steigK; _o.beuge = (o.beuge || 0) * k; }
+        if (o.steigt) { const g = sitzGeraet(o.steigt), f = o.steigt === 'cockpit' ? P.pilot : S.fz[o.steigt], q = A.people.sitzPose(g, g._l || 0, t), l = R.lok(f, q.pos[0], q.pos[2]), k = M.weich(o.steigK), cp = f === P.pilot, kx = cp ? M.weich((o.steigK - 0.45) / 0.55) : k, kz = cp ? M.weich((o.steigK - 0.1) / 0.6) : k; r.position.set(lerp(l[0], o.x, kx), lerp((cp ? f.y : BODEN) + q.pos[1], o.y, k), lerp(l[1], o.z, kz)); r.rotation.y = M.lerpA(f.h, o.h, k); Object.assign(_o, q.pose); _o.act = o.act; _o.act2 = q.pose.act; _o.mix = 1 - o.steigK; _o.beuge = (o.beuge || 0) * (cp ? M.weich(o.steigK / 0.5) * (1 + 1.5 * (1 - k)) : k); }
         Q.pose(_o);
       }
       const w = st.selWorker && X.leute[st.selWorker]; ring.visible = !!(w && w.da && !w.auf); if (ring.visible) { ring.position.copy(w.P.root.position); ring.position.y += 0.025; }

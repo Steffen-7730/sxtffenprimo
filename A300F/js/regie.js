@@ -28,7 +28,7 @@
     P.zM = haut(AC.mainOff) + 0.05; P.zU = haut(AC.lowOff) + 0.06; P.zB = haut(bulkOff) - 0.2;
     const db = g.dolly.b / 2; P.bahnL = P.zM - g.mdl.haupt[0] + 0.12 + db; P.bahnR = -(P.zU - g.ldl.haupt[0] + 0.12 + db); P.warteL = P.bahnL + 8.5; P.warteR = P.bahnR + 8.5; P.rueckL = P.rot + 2.6; P.rueckR = -P.rueckL; P.park = P.rot + 5.6;
     P.zPM = P.zM - (g.mdl.haupt[0] + g.mdl.haupt[1]) / 2; P.zPU = -(P.zU - (g.ldl.haupt[0] + g.ldl.haupt[1]) / 2); // Mitte der Hauptbühnen
-    const xm = P.xM == null ? 10 : P.xM, c = AC.crew || g.crew; P.crew = c; P.auf = [Math.min(AC.cockpit[0] + 0.6, AC.cockpit[1] - 0.38), 0.03]; P.pilot = {x:AC.cockpit[0], y:AC.cy + AC.mainOff, z:0.52 * AC.R / 2.82, h:PI}; // linker Sitz im Cockpit, so wie in plane3d
+    const xm = P.xM == null ? 10 : P.xM, c = AC.crew || g.crew; P.crew = c; P.auf = [Math.min(AC.cockpit[0] + 0.6, AC.cockpit[1] - 0.38), 0.03]; P.pilot = {x:AC.cockpit[0], y:AC.cy + AC.mainOff, z:AC.cockpit[2], h:PI}; // linker Sitz im Cockpit, so wie in plane3d
     // Rundkurse: Halle, Straße, Bahn am Loader, hinter der roten Linie zurück, Wendeschleife nördlich der Halle
     const wende = [[NO, 63, 4], [-13.4, 69, 4], [-13.4, 78, 4.5], [SU, 78, 4.5], [SU, 62]], kL = xm + 10.4, kR = P.xA + 8.4;
     const pL = [[SU, 62], [SU, P.bahnL, 7], [kL, P.bahnL, 6], [kL, P.rueckL, 6], [NO, P.rueckL, 5]].concat(wende), pR = [[SU, 62], [SU, P.bahnR, 7], [kR, P.bahnR, 6], [kR, P.rueckR, 6], [NO, P.rueckR, 5]].concat(wende);
@@ -534,7 +534,7 @@
   // Wie tief Ali beim Krabbeln geht, hängt von der Türhöhe ab
   const tief = (P, o) => { if (o.act === 'krabbeln' || o.act2 === 'krabbeln') o.flach = P.flach; };
   // Mit Mütze ist er 1.85 m groß. Unter dem Dach vom Cockpit und in der Tür zieht er den Kopf ein
-  const geduckt = (P, o) => { if (o.y < P.pilot.y - 0.05 || Math.abs(o.z) > P.crew[2] + 1) return; const klein = !P.AC.cargoMain, tuer = 1 - W((Math.abs(o.z - P.crew[2]) - 0.45) / 0.6), wand = 1 - W((Math.abs(o.x - P.AC.cockpit[1]) - 0.2) / 0.6), dach = klein ? 1 - W((o.x - P.pilot.x - 0.5) / 1.0) : 0; o.beuge = Math.max(0.34 * tuer, klein ? 0.26 * wand : 0, 0.5 * dach); };
+  const geduckt = (P, o) => { if (o.y < P.pilot.y - 0.05 || Math.abs(o.z) > P.crew[2] + 1) return; const klein = !P.AC.cargoMain, tuer = 1 - W((Math.abs(o.z - P.crew[2]) - 0.45) / 0.6), wand = 1 - W((Math.abs(o.x - P.AC.cockpit[1]) - 0.2) / 0.6), dach = klein ? 1 - W((o.x - P.pilot.x - 0.5) / 1.0) : 0, innen = klein ? 1 - W((o.z - P.crew[2] + 0.5) / 0.5) : 0; o.beuge = Math.max(0.34 * tuer, 0.2 * innen, klein ? 0.3 * wand : 0, 0.58 * dach); };
   // Rechte Hand am Geländer, solange er auf den Stufen ist
   const gelaender = (P, o) => { const T = P.treppe, f = P.fz.stairs, l = T.u - o.z; if (Math.abs(o.x - f.x) > 0.6 || o.act2 && o.mix > 0.5) return; const g = W((l - 0.1) / 0.6) * (1 - W((l - 5.9) / 0.6)); if (g <= 0) return; const s = o.h < 0 ? 1 : -1, z = o.z + s * 0.24, q = clamp((T.u - z) / 6.25, 0, 1); o.hr = zuPerson(o, f.x - s * T.rand, BODEN + T.Hs * (q * 23 + 1) / 24 + 1.05, z); o.griff = g; };
   const ST = 0.9, steigt = (S, id, auf, k) => { const o = S.leute[id]; o.steigt = auf; o.steigK = clamp(k, 0, 1); }; // aus dem Fahrzeug steigen. k 0 auf dem Sitz, 1 am Boden

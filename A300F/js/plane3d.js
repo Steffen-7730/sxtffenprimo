@@ -226,8 +226,8 @@
     const quer = (q, w, h) => leiste(b, reihe(x0 + 0.1, x1 - 0.1, crew ? 4 : 1).map(x => { const p = t.pt(x, q, -d + 0.004), n1 = [-p.n[0], -p.n[1], -p.n[2]]; return {p:p.p, n:n1, s:norm(kreuz([1, 0, 0], n1))}; }), w, h, S.rahmen);
     const W = t.x1 - t.x0, ns = Math.max(2, Math.round(W / 0.62)); for (let k = 0; k < ns; k++) spant(mix(t.x0 + 0.16, t.x1 - 0.16, ns > 1 ? k / (ns - 1) : 0.5), 0.05, 0.05); for (let k = 1; k <= (H > 1 ? 2 : 1); k++) quer(H * k / (H > 1 ? 3 : 2), 0.07, 0.035);
     const griff = t.pt(crew ? t.x0 + W * 0.3 : t.xm, crew ? H * 0.5 : 0.16, 0.012); b.box(0.2, 0.09, 0.02, ...griff.p, 0x2a2f34, {m:'metal', rx:-t.sd * Math.asin(griff.n[1]), b:0.004});
-    if (!crew) { const k = Math.max(2, Math.round(W / 0.45)); for (let i = 0; i < k; i++) { const p = t.pt(mix(t.x0 + 0.2, t.x1 - 0.2, i / (k - 1)), H, 0.018).p; b.cyl(0.021, W / k * 0.62, ...p, 0x9aa2a8, {axis:'x', seg:8, m:'steel', b:0}); const v = t.pt(mix(t.x0 + 0.2, t.x1 - 0.2, i / (k - 1)), 0.07, -d - 0.02).p; b.box(0.07, 0.07, 0.05, ...v, 0x6d757c, {m:'steel', b:0}); } }
-    const D = crew ? t.pt(t.xm, H / 2, -d).p : [0, ...t.pt(t.xm, H, 0.018).p.slice(1)], G = b.geometry(); G.translate(-D[0], -D[1], -D[2]); G.computeBoundingSphere(); return {geo:G, dreh:D};
+    if (!crew) { const k = Math.max(2, Math.round(W / 0.45)); for (let i = 0; i < k; i++) { const p = t.pt(mix(t.x0 + 0.2, t.x1 - 0.2, i / (k - 1)), H, 0.018).p; if (t.id !== 'bulk') b.cyl(0.021, W / k * 0.62, ...p, 0x9aa2a8, {axis:'x', seg:8, m:'steel', b:0}); const v = t.pt(mix(t.x0 + 0.2, t.x1 - 0.2, i / (k - 1)), 0.07, -d - 0.02).p; b.box(0.07, 0.07, 0.05, ...v, 0x6d757c, {m:'steel', b:0}); } }
+    const D = crew ? t.pt(t.xm, H / 2, -d).p : [0, ...t.pt(t.xm, H, t.id === 'bulk' ? -d : 0.018).p.slice(1)], G = b.geometry(); G.translate(-D[0], -D[1], -D[2]); G.computeBoundingSphere(); return {geo:G, dreh:D};
   }
 
 
@@ -487,22 +487,26 @@
 
     // Türen mit Zylindern und Scharnierarmen. Alle Stangen liegen in einem Aufruf
     if (!geoStab) { const b = new kit.Batch(); b.cyl(1, 1, 0, 0, 0, 0xffffff, {seg:6, m:'metal', b:0}); geoStab = b.geometry(); }
-    const jeTuer = t => t.id === 'crew' ? 2 : 7, stab = inst(geoStab, T.reduce((s, t) => s + jeTuer(t), 0), 'stangen'), C1 = farbe(0x8a939a), C2 = farbe(0xe6eaec); let nS = 0, modus = '';
+    const jeTuer = t => t.id === 'crew' ? 2 : t.id === 'bulk' ? 3 : 7, stab = inst(geoStab, T.reduce((s, t) => s + jeTuer(t), 0), 'stangen'), C1 = farbe(0x8a939a), C2 = farbe(0xe6eaec); let nS = 0, modus = '';
     const stange = (i, a, b, r) => { vD.subVectors(b, a); const l = vD.length() || 1e-6; q1.setFromUnitVectors(eY, vD.divideScalar(l)); M4.compose(vP.addVectors(a, b).multiplyScalar(0.5), q1, vS.set(r, l, r)); stab.setMatrixAt(i, M4); };
     P.tueren = {};
     T.forEach(t => {
-      const o = tuerBlatt(t, F), blatt = mesh(o.geo, mH, 'tuer_' + t.id), D = o.dreh, H = t.H, d = t.d, i0 = nS, istCrew = t.id === 'crew'; nS += jeTuer(t); for (let i = 0; i < jeTuer(t); i++) stab.setColorAt(i0 + i, !istCrew && i < 4 && i % 2 ? C2 : C1);
+      const o = tuerBlatt(t, F), blatt = mesh(o.geo, mH, 'tuer_' + t.id), D = o.dreh, H = t.H, d = t.d, i0 = nS, istCrew = t.id === 'crew', innen = t.id === 'bulk'; let rein = 0, unterDecke = 0; nS += jeTuer(t); for (let i = 0; i < jeTuer(t); i++) stab.setColorAt(i0 + i, !istCrew && i < 4 && i % 2 ? C2 : C1);
       const n0 = t.pt(t.xm, istCrew ? H / 2 : H).n, raus = 0.06, hoch = d + 0.035, S3 = []; let auf = t.auf, k = 0, yaw = 0;
       const feld = (x, q, e, lokal) => { const p = t.pt(x, q, e).p; return lokal ? new THREE.Vector3(p[0] - D[0], p[1] - D[1], p[2] - D[2]) : new THREE.Vector3(...p); };
       if (istCrew) { const w = (t.x1 - t.x0) * 1.05, nb = F.nor(t.xm - w, t.w(t.xm - w, H / 2), t.sd), gw = n => Math.atan2(n[0], n[2]); yaw = gw(nb) - gw(n0); t.fahrt = [-w, 0, 0.02]; [0.3, 0.7].forEach(q => S3.push([feld(t.x0 + 0.03, H * q, -0.05), feld(t.xm - 0.1, H * q, -d - 0.03, true), 0.022])); }
+      else if (innen) { // Die Bulk Tür geht von Hand nach innen auf und liegt dann flach unter der Decke
+        const q = o.geo.attributes.position, b0 = t.pt(t.xm, 0, -d).p, yD = AC.mainOff - 0.172; auf = Math.atan2(D[1] - b0[1], -t.sd * (b0[2] - D[2])); const c = Math.cos(auf), s = Math.sin(auf) * -t.sd; let y1 = -9, y0 = 9; for (let i = 0; i < q.count; i++) { const y = q.getY(i) * c + q.getZ(i) * s; y1 = Math.max(y1, y); y0 = Math.min(y0, y); }
+        rein = F.dick + 0.05; unterDecke = Math.max(t.y1 + 0.02 - y0 - D[1], yD - 0.03 - y1 - D[1]); [0.2, 0.8].forEach(k => S3.push([feld(t.x0 + (t.x1 - t.x0) * k, H + 0.12, -F.dick - 0.02), feld(t.x0 + (t.x1 - t.x0) * k, H * 0.72, -d - 0.05, true), 0.016])); }
       else { // Öffnungswinkel so weit, dass über der Schwelle die ganze Türhöhe frei bleibt
         const p = o.geo.attributes.position, zu = w => { const c = Math.cos(w), s = Math.sin(w) * t.sd; let y = 9; for (let i = 0; i < p.count; i++) y = Math.min(y, p.getY(i) * c + p.getZ(i) * s); return y + D[1] + hoch + n0[1] * raus; }; while (auf < 2.6 && zu(auf) < t.y1 + 0.005) auf += 0.02;
         const W = t.x1 - t.x0, xs = [t.x0 + 0.035, t.x1 - 0.035]; xs.forEach(x => S3.push([feld(x, H * 0.3, -d - 0.10), feld(x, H * 0.75, -d - 0.04, true), 0.03 * m + 0.008])); [0.12, 0.5, 0.88].forEach(q => S3.push([feld(t.x0 + W * q, H + 0.05, 0.012), feld(t.x0 + W * q, H - 0.07, 0.012, true), 0.02])); S3.slice(0, 2).forEach(s => { s[3] = s[0].distanceTo(vB.copy(s[1]).add(vA.set(...D))) * 0.95; }); }
       const stelle = () => { const an = !(modus === 'schnitt' && t.sd > 0); blatt.visible = an;
         if (istCrew) { const a = sm(0, 0.45, k), c = sm(0.25, 1, k), e = 0.30 * a; blatt.position.set(D[0] + n0[0] * e + t.fahrt[0] * c, D[1], D[2] + n0[2] * e + t.fahrt[2] * c); blatt.rotation.y = yaw * c; }
+        else if (innen) { const a = -rein * sm(0, 0.3, k); blatt.position.set(D[0], D[1] + n0[1] * a + unterDecke * sm(0.3, 1, k), D[2] + n0[2] * a); blatt.rotation.x = t.sd * auf * sm(0.12, 1, k); }
         else { const a = raus * sm(0, 0.12, k); blatt.position.set(D[0], D[1] + n0[1] * a + hoch * sm(0.08, 0.8, k), D[2] + n0[2] * a); blatt.rotation.x = -t.sd * auf * k; }
         blatt.updateMatrix(); S3.forEach((s, j) => { vB.copy(s[1]).applyMatrix4(blatt.matrix); vA.copy(s[0]); const r = an ? s[2] : 0;
-          if (s[3]) { const l = vA.distanceTo(vB); stange(i0 + j * 2, vA, tmp.copy(vA).lerp(vB, s[3] / l), r); stange(i0 + j * 2 + 1, tmp.copy(vA).lerp(vB, 0.15), vB, r * 0.55); } else stange(i0 + (istCrew ? j : j + 2), vA, vB, r); }); stab.instanceMatrix.needsUpdate = true; };
+          if (s[3]) { const l = vA.distanceTo(vB); stange(i0 + j * 2, vA, tmp.copy(vA).lerp(vB, s[3] / l), r); stange(i0 + j * 2 + 1, tmp.copy(vA).lerp(vB, 0.15), vB, r * 0.55); } else stange(i0 + (istCrew || innen ? j : j + 2), vA, vB, innen && k < 0.02 ? 0 : r); }); stab.instanceMatrix.needsUpdate = true; };
       const ya = t.pt(t.xm, 0).p, yo = t.pt(t.xm, H).p, tuer = {x0:t.x0, x1:t.x1, y0:t.y0, y1:t.y1, seite:t.sd, winkel:auf, schwelle:[t.xm, t.y0, ya[2]], schild:[t.xm, t.y1 + 0.55 * m, yo[2] + t.sd * 0.35], blatt, k:0, set(v) { k = clamp(v, 0, 1); tuer.k = k; stelle(); }, stelle}; P.tueren[t.id] = tuer; });
     const cs = P.tueren.crew.schwelle; P.crewSchwelle = cs.slice();
 

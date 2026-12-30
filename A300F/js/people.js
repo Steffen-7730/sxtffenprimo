@@ -348,7 +348,7 @@
   /* ---------- Haltung als Zahlenfeld ----------
      Becken: Versatz x y z, Drehung, Neigung nach vorne, Seite. Rumpf: Neigung, Drehung, Seite. Blick: Richtung, Kopf Seite.
      Last: 1 = liegt fest bei x y z. Füße je 8, Hände je 16 Werte */
-  const PX = 0, PY = 1, PZ = 2, PG = 3, PN = 4, PR = 5, BN = 6, BG = 7, BR = 8, LX = 9, LY = 10, LZ = 11, LR = 12, KG = 13, KO = 14, FU = 18, HA = 34, NZ = 66;
+  const PX = 0, PY = 1, PZ = 2, PG = 3, PN = 4, PR = 5, BN = 6, BG = 7, BR = 8, LX = 9, LY = 10, LZ = 11, LR = 12, KG = 13, KO = 14, FU = 18, HA = 34, SW = 66, NZ = 68; // SW: so weit schwingt der Fuß gerade vor
   const feld = () => new Float64Array(NZ), ZA = feld(), ZB = feld(), ZW = feld(), Z0 = feld();
   const R = new Float64Array(9 * NB + 9), T = new Float64Array(3 * NB), M1 = new Float64Array(9), H1 = new Float64Array(16), H2 = new Float64Array(16), H3 = new Float64Array(16), H4 = new Float64Array(16), SO = new Float64Array(3), QA = new Float64Array(4), QB = new Float64Array(4);
 
@@ -528,6 +528,16 @@
       grund(Z, D); const s = D.s, m = sin(t * 1.7 + D.ph), n = sin(t * 1.7 + D.ph + 1.9); Z[PY] = -0.438 * s; Z[PX] = 0.01 * s; Z[PN] = 0.14; Z[BN] = 0.36 + 0.02 * m; fuss(Z, D, 0, 0.33, 0.12, 0, 0.1, 0.08); fuss(Z, D, 1, -0.50, 0.11, -1.15, 0.02, 0, 1); blickW(Z, 0, -0.95);
       hand(Z, D, 0, 0, 0.47 + 0.02 * m, 0.33 + 0.02 * n, 0.09, 0.70, -0.70, -0.12, 0.62, 0.62, -0.48, 0.45, 0.35, 0.4); hand(Z, D, 1, 0, 0.45 + 0.03 * n, 0.30 + 0.03 * m, 0.09, 0.70, -0.70, -0.12, 0.62, 0.62, -0.48, 0.50, 0.40, 0.5);
     },
+    // Auf Händen und Knien durch eine niedrige Klappe. Knie und Hand gehen über Kreuz. flach 1: ganz tief, die Knie gehen dabei nach außen
+    krabbeln(Z, D, o, t) {
+      grund(Z, D); const s = D.s, q = klemm(o.flach || 0), g = smooth(0, 1, klemm(o.gehen || 0)), C = 0.58, b = 0.6, p0 = (o.weg || 0) / (C * s), m = sin(t * 1.6 + D.ph); let l0 = 0;
+      Z[PY] = (mix(0.480, 0.375, q) - 0.93) * s; Z[PN] = mix(1.20, 1.32, q); Z[BN] = mix(0.33, 0.24, q) + 0.015 * m * (1 - g);
+      const bahn = p => { p -= Math.floor(p); if (p < b) return [0.5 * b - p, 0]; const u = (p - b) / (1 - b), u2 = u * u, u3 = u2 * u, v = -(1 - b); return [-0.5 * b * (2 * u3 - 3 * u2 + 1) + v * (u3 - 2 * u2 + u) + 0.5 * b * (-2 * u3 + 3 * u2) + v * (u3 - u2), sin(PI * u) * sin(PI * u)]; };
+      for (let i = 0; i < 2; i++) { const k = bahn(p0 + i * 0.5), h = bahn(p0 + i * 0.5 + 0.5), r = i ? -0.03 : 0.03; if (!i) l0 = k[0] / (0.5 * b);
+        fuss(Z, D, i, -0.557 + mix(r, k[0] * C, g), mix(0.10, 0.15, q), -1.35, mix(0.02, -0.10, q), mix(0.10, 0.62, q), 1, 0.045 * k[1] * g);
+        hand(Z, D, i, 0, mix(0.560, 0.575, q) + mix(-r, h[0] * C, g), 0.026 + 0.07 * h[1] * g, mix(0.185, 0.225, q), 0.965, -0.24, 0.08, -0.05, -0.05, -1, 0.06, 0.05, -0.35, -0.55, 0.15, 0.80); }
+      Z[PG] = 0.07 * l0 * g; Z[BG] = -0.13 * l0 * g; Z[PZ] = 0.014 * l0 * g * s; Z[PR] = 0.03 * l0 * g; blickW(Z, 0.05 * m * (1 - g), mix(-0.80, -1.25, q));
+    },
     hocken(Z, D, o, t) {
       grund(Z, D); const s = D.s, q = 0.5 - 0.5 * cos(t * 1.9 + D.ph); Z[PY] = -0.545 * s; Z[PX] = -0.17 * s; Z[PN] = 0.52 + 0.05 * q; Z[BN] = 0.62; fuss(Z, D, 0, 0.05, 0.17, -0.16, 0.30, 0.18); fuss(Z, D, 1, -0.06, 0.17, -0.42, 0.30, 0.18); blickW(Z, 0.10 * sin(t * 0.6), -0.12 - 0.25 * (1 - q));
       for (let i = 0; i < 2; i++) hand(Z, D, i, 0, 0.46 + 0.13 * q, 0.50 + 0.10 * q, 0.20, 0.90, 0.10, -0.12, -0.10, 0.80, 0.58, 0.20, 0.15, 0, -0.3, -0.6, 0.8);
@@ -575,8 +585,8 @@
     },
     daumen(Z, D, o, t) { grund(Z, D); ruhe(Z, D, t, 0.7); blickW(Z, 0, 0); hand(Z, D, 1, 1, 0.40, 1.27 + 0.008 * sin(t * 3), 0.15, 0.74, 0.06, -0.62, -0.05, 1, 0.02, 1, 1, -1, -0.5, -0.8, 0.5); }
   };
-  Object.assign(ANTEIL, {fahren:[0, 0], mitfahren:[0, 0], stapler:[0, 0], knien:[0, 0], stehen:[1, 1], warten:[1, 1], tablet:[0, 1], klemmbrett:[0, 1], reden:[1, 0], headset:[0, 0], einwinken:[0, 0], stopp:[0, 0], fluegel:[1, 0], pult:[1, 1], schieben:[0, 0], tragen:[0, 0], fassen:[0, 0], hocken:[0, 0], heben:[0, 0], ablegen:[0, 0], riegel:[1, 1], gurt:[1, 1], netz:[1, 1], tanken:[1, 1], pruefen:[1, 0], winken:[1, 0], zeigen:[1, 0], daumen:[1, 0]});
-  const SITZT = {fahren:1, mitfahren:1, stapler:1, knien:1};
+  Object.assign(ANTEIL, {fahren:[0, 0], mitfahren:[0, 0], stapler:[0, 0], knien:[0, 0], krabbeln:[0, 0], stehen:[1, 1], warten:[1, 1], tablet:[0, 1], klemmbrett:[0, 1], reden:[1, 0], headset:[0, 0], einwinken:[0, 0], stopp:[0, 0], fluegel:[1, 0], pult:[1, 1], schieben:[0, 0], tragen:[0, 0], fassen:[0, 0], hocken:[0, 0], heben:[0, 0], ablegen:[0, 0], riegel:[1, 1], gurt:[1, 1], netz:[1, 1], tanken:[1, 1], pruefen:[1, 0], winken:[1, 0], zeigen:[1, 0], daumen:[1, 0]});
+  const SITZT = {fahren:1, mitfahren:1, stapler:1, knien:1, krabbeln:1}, KNIET = {knien:1, krabbeln:1};
 
   // Weg der Hände vom Hängen zum Ziel (a = 1)
   function greif(Z, D, a, nur) { for (let i = 0; i < 2; i++) { if (nur != null && i !== nur) continue; const o = HA + i * 16; for (let k = 0; k < 16; k++) H3[k] = Z[o + k]; haeng(Z, D, i, 0.03, 0.15, 0.22, 0.35); rumpfFK(D, Z); schulter(D, i); inRoot(D, Z, o, i, H1); if (H3[15] !== 0) { for (let k = 0; k < 16; k++) Z[o + k] = H3[k]; inRoot(D, Z, o, i, H2); } else { for (let k = 0; k < 16; k++) H2[k] = H3[k]; polAuto(H2, i); } mischHand(H1, H2, a, i); for (let k = 0; k < 16; k++) Z[o + k] = H1[k]; Z[o + 15] = 0; } }
@@ -612,14 +622,14 @@
   // Fußneigung über die Phase (0 = Ferse setzt auf)
   const NG = [[0, 0.30], [0.05, 0.12], [0.10, 0], [0.22, 0], [0.34, 0], [0.42, -0.10], [0.52, -0.46], [0.62, -0.98], [0.70, -0.92], [0.80, -0.30], [0.88, 0.10], [0.95, 0.28]], NL = [[0, 0.10], [0.05, 0], [0.12, 0], [0.18, -0.06], [0.28, -0.50], [0.36, -1.00], [0.50, -1.35], [0.62, -1.10], [0.80, -0.20], [0.92, 0.14]];
   // Schrittlänge in festen Stufen, damit die Phase bei wechselndem tempo nicht springt
-  function gang(D, act, tempo) {
-    const s = D.s; if (act === 'hocken') return {C:0.80 * s, b:0.68, x0:0.24, lauf:0}; if (act === 'schieben') return {C:(tempo < 0.7 ? 0.85 : 1.15) * s, b:0.66, x0:0.10, lauf:0};
+  function gang(D, act, tempo, takt) {
+    const s = D.s; if (takt) return {C:takt, b:0.62, x0:0.22 * takt / s, lauf:0}; if (act === 'hocken') return {C:0.80 * s, b:0.68, x0:0.24, lauf:0}; if (act === 'schieben') return {C:(tempo < 0.7 ? 0.85 : 1.15) * s, b:0.66, x0:0.10, lauf:0};
     const v = tempo / sqrt(s); return v < 0.75 ? G1(D, 0.95, 0.66, 0.24) : v < 1.75 ? G1(D, 1.38, 0.62, 0.305) : v < 2.3 ? G1(D, 1.66, 0.58, 0.34) : v < 3.1 ? {C:2.25 * s, b:0.38, x0:0.32, lauf:1} : {C:2.7 * s, b:0.34, x0:0.33, lauf:1};
   }
   const G1 = (D, C, b, x0) => ({C:C * D.s, b, x0, lauf:0});
   // be: Richtung vom Weg im Vergleich zum Körper. 0 vorwärts, positiv nach links, PI rückwärts
-  function schritt(Z, D, weg, tempo, act, be) {
-    const s = D.s, g = gang(D, act, tempo), C = g.C / s, p0 = weg / g.C + g.x0 / C, lauf = g.lauf, gross = C / 1.38, tief = act === 'hocken', cb = be ? cos(be) : 1, sb = be ? sin(be) : 0, hb = be ? 0.35 + 0.65 * max(0, cb) : 1; Z.fill(0);
+  function schritt(Z, D, weg, tempo, act, be, takt) {
+    const s = D.s, g = gang(D, act, tempo, takt), C = g.C / s, p0 = weg / g.C + g.x0 / C, lauf = g.lauf, gross = C / 1.38, tief = act === 'hocken', cb = be ? cos(be) : 1, sb = be ? sin(be) : 0, hb = be ? 0.35 + 0.65 * max(0, cb) : 1; Z.fill(0);
     let pl = 0;
     for (let i = 0; i < 2; i++) {
       let p = p0 + i * 0.5; p -= Math.floor(p); if (!i) pl = p; const xr = -(1 - g.b) * C, x1 = g.x0 - g.b * C, u = (p - g.b) / (1 - g.b); let x, y = 0;
@@ -627,7 +637,7 @@
       // Phase auf die Kurve abbilden (Standende bei 0.62 bzw. 0.36)
       const e = lauf ? 0.36 : 0.62, pk = p <= g.b ? p / g.b * e : e + u * (1 - e), h = kurve(lauf ? NL : NG, pk) * (lauf ? 1 : tief ? 0.6 : min(1.05, 0.35 + 0.65 * gross)) * hb; const fl = p <= g.b ? 1 : max(0, 1 - u * 3);
       if (p > g.b) { const q = sin(PI * u), m = 0.016 * q - y - tiefP(h, fl), e2 = 0.012 * q; y += (m + sqrt(m * m + e2 * e2)) / 2; } // Spitze schleift nicht
-      fuss(Z, D, i, x * cb, (lauf ? 0.055 : 0.068) + 0.04 * abs(sb) - (i ? 1 : -1) * x * sb, h, 0.09, 0, fl, y);
+      fuss(Z, D, i, x * cb, (lauf ? 0.055 : 0.068) + 0.04 * abs(sb) - (i ? 1 : -1) * x * sb, h, 0.09, 0, fl, y); Z[SW + i] = u > 0 ? smooth(0, 0.22, u) * smooth(1, 0.78, u) : 0;
     }
     const c1 = cos(2 * PI * pl), c2 = cos(4 * PI * (pl - (lauf ? g.b / 2 : 0.05))), sq = cos(2 * PI * (pl - g.b / 2)); // Stand links in der Mitte: sq = 1
     Z[PY] = lauf ? (-0.062 - 0.032 * c2) * s : (-0.030 * gross - 0.021 * gross * c2) * s; Z[PZ] = (lauf ? -0.008 : -0.020) * s * sq; Z[PR] = (lauf ? 0.05 : 0.055) * sq; Z[PG] = -0.10 * c1 * min(1.2, gross); Z[PN] = lauf ? 0.10 : 0.03; Z[BN] = (lauf ? 0.12 : 0.04) + 0.015 * c2; Z[BG] = (lauf ? 0.26 : 0.20) * c1 * min(1.2, gross); Z[BR] = -0.06 * sq; blickW(Z, 0, lauf ? -0.02 : -0.05);
@@ -671,10 +681,10 @@
   // Eine Handlung mit Gehen: Körper und Füße fertig in Z, Gang für die Arme in W. Gibt den Anteil Gehen zurück
   function lage(D, Z, W, o, act, t, k) {
     D.k = klemm(k || 0); AKT[act](Z, D, o, t); const g = SITZT[act] ? 0 : kit.smooth(0, 1, klemm(o.gehen || 0)), s = D.s; if (g <= 0) return 0;
-    schritt(W, D, o.weg || 0, o.tempo == null ? 1.3 : o.tempo, act, o.richt || 0); const hock = act === 'hocken', schub = act === 'schieben', trag = ANTEIL[act][0] === 0 && ANTEIL[act][1] === 0;
+    schritt(W, D, o.weg || 0, o.tempo == null ? 1.3 : o.tempo, act, o.richt || 0, o.takt || 0); const hock = act === 'hocken', schub = act === 'schieben', trag = ANTEIL[act][0] === 0 && ANTEIL[act][1] === 0;
     if (hock || schub) { W[PY] = Z[PY] + W[PY] * 0.4 + (schub ? -0.02 * s : 0); W[PX] = Z[PX]; W[PN] = Z[PN]; W[BN] = Z[BN]; W[BG] *= 0.3; for (let i = LX; i <= LR; i++) W[i] = Z[i]; if (hock) W[FU + 2] = W[FU + 10] = 0.13 * s; }
     else if (trag) { W[BN] += Z[BN] - 0.03; W[PN] += Z[PN]; W[BG] *= 0.4; for (let i = LX; i <= LR; i++) W[i] = Z[i]; }
-    for (let i = KG; i < KO + 4; i++) W[i] = Z[i]; const v = 1 - g; for (let i = 0; i < HA; i++) Z[i] = Z[i] * v + W[i] * g; return g;
+    for (let i = KG; i < KO + 4; i++) W[i] = Z[i]; const v = 1 - g; for (let i = 0; i < HA; i++) Z[i] = Z[i] * v + W[i] * g; Z[SW] = W[SW] * g; Z[SW + 1] = W[SW + 1] * g; return g;
   }
   // Hand einer Handlung im Raum von root, mit Armschwung und Ziel hl oder hr
   // gf ist der Anteil Weg zum Ziel: 0 die Hand ist frei, 1 sie ist am Ziel
@@ -690,17 +700,24 @@
   }
   // Zwei Lagen mischen. Die Füße gehen nacheinander und heben dabei ab, wenn sie den Ort wechseln
   function mischLage(D, Z, B, w, lang) {
-    const v = 1 - w, s = D.s; for (let k = 0; k < FU; k++) Z[k] = Z[k] * v + B[k] * w;
+    const v = 1 - w, s = D.s; for (let k = 0; k < FU; k++) Z[k] = Z[k] * v + B[k] * w; for (let k = SW; k < NZ; k++) Z[k] = Z[k] * v + B[k] * w;
     for (let i = 0; i < 2; i++) { const o = FU + i * 8, d = Math.hypot(Z[o] - B[o], Z[o + 2] - B[o + 2]) / s, u = mix(i ? smooth(0.42, 0.96, lang) : smooth(0.04, 0.58, lang), w, smooth(0.10, 0.02, d)); for (let k = 0; k < 8; k++) Z[o + k] += (B[o + k] - Z[o + k]) * u; Z[o + 1] += 4 * u * (1 - u) * 0.07 * s * smooth(0.02, 0.22, d); }
   }
   const WA = feld(), WB = feld();
+  // Boden mit Stufen oder Gefälle. b(x) ist die Höhe vom Boden x Meter vor der Person. Im Stand steht der Fuß genau auf, beim Vorschwingen geht er über die Kanten
+  function auftritt(Z, i, b, s, k) {
+    const o = FU + i * 8, x = Z[o], w = Z[SW + i], n = (b(x + 0.11) - b(x - 0.07)) / 0.18, a = abs(n) < 0.6 ? Math.atan(n) : 0, t = Z[o + 3] + a * (1 - 0.7 * w) * k; let h = b(x + (a ? mix(BALLEN, FERSE, smooth(-0.12, 0.12, t)) : 0.03) * s);
+    if (w > 0) { let m = 0; for (let q = -1; q < 2; q++) m += max(b(x - 0.10 + q * 0.05), b(x + 0.05 + q * 0.05), b(x + 0.20 + q * 0.05)); h = mix(h, m / 3 + (a ? 0 : 0.02), w); }
+    Z[o + 1] += h * k; Z[o + 3] = t;
+  }
 
   function pose(P, o) {
     o = o || {}; const D = P.D, s = D.s, t = o.t || 0; let act = AKT[o.act] ? o.act : 'stehen', act2 = o.act2 && AKT[o.act2] ? o.act2 : null; const lin = act2 ? klemm(o.mix || 0) : 0, mi = lin * lin * (3 - 2 * lin);
     const gf = o.griff == null ? 1 : klemm(o.griff), bk = o.blickK == null ? 1 : klemm(o.blickK); // Anteil für Hände und Blick
     const sw = o.schwung == null ? 1 : klemm(o.schwung); // Anteil vom Armschwung beim Gehen
-    const Z = Z0, gA = sw * lage(D, ZA, WA, o, act, t, o.k), gB = mi > 0 ? sw * lage(D, ZB, WB, o, act2, t, o.k2 == null ? o.k : o.k2) : 0, sitzt = mix(SITZT[act] || 0, act2 ? SITZT[act2] || 0 : 0, mi); Z.set(ZA); if (mi > 0) { mischLage(D, Z, ZB, mi, lin); if ((act === 'knien') !== (act2 === 'knien')) Z[PY] += 0.22 * mi * (1 - mi) * s; } // beim Hinknien bleibt das Knie über dem Boden
+    const Z = Z0, gA = sw * lage(D, ZA, WA, o, act, t, o.k), gB = mi > 0 ? sw * lage(D, ZB, WB, o, act2, t, o.k2 == null ? o.k : o.k2) : 0, sitzt = mix(SITZT[act] || 0, act2 ? SITZT[act2] || 0 : 0, mi); Z.set(ZA); if (mi > 0) { mischLage(D, Z, ZB, mi, lin); if (!KNIET[act] !== !KNIET[act2]) Z[PY] += 0.22 * mi * (1 - mi) * s; } // beim Hinknien bleibt das Knie über dem Boden
     for (let i = FU; i < FU + 16; i += 8) if (!sitzt) { const q = Z[i + 1] / s + tiefP(Z[i + 3], Z[i + 6]); if (q < 0) Z[i + 1] -= q * s; }
+    if (o.boden && sitzt < 1) for (let i = 0; i < 2; i++) auftritt(Z, i, o.boden, s, 1 - sitzt);
     if (o.beuge) { Z[PN] += 0.42 * o.beuge; Z[BN] += 0.58 * o.beuge; Z[PX] -= 0.13 * s * sin(o.beuge) * (1 - sitzt); Z[LY] -= 0.5 * sin(o.beuge) * (o.blick ? 1 - bk : 1); }
     const hl = o.hl || null, hr = o.hr || null, wr = (act === 'ablegen' ? 0 : 1 - mi) + (act2 && act2 !== 'ablegen' ? mi : 0); let bx = 0, by = 0, bz = 0;
     if (o.blick) { // Oberkörper dreht etwas mit, hinter dem Rücken wieder weniger

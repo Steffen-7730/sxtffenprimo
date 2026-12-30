@@ -91,7 +91,7 @@
     b.rohr = (p, r, c, o) => b.tube(p, r, c, Object.assign({straight:true, rad:6}, o));
     b.zy = (r, len, x, y, z, c, o) => { o = o || {}; const a = o.axis || 'z'; return b.add(zyl(Array.isArray(r) ? r[0] : r, len, o.seg || 10, o.cap == null ? 2 : o.cap, Array.isArray(r) ? r[1] : null), x, y, z, c, Object.assign({}, o, a === 'y' ? {rx:-PI / 2} : a === 'x' ? {ry:PI / 2} : {})); };
     // Bild aus der Tafel auf eine Seite legen
-    b.bild = (name, w, h, x, y, z, seite, o) => { const q = BILD[name], e = 1.5, u0 = (q[0] + e) / 1024, u1 = (q[0] + q[2] - e) / 1024, v1 = 1 - (q[1] + e) / 1024, v0 = 1 - (q[1] + q[3] - e) / 1024, d = SEITE[seite || '+z']; return b.add(quad(w, h), x, y, z, 0xffffff, Object.assign({rx:d[0], ry:d[1], at:[u0, v0, u1, v0, u1, v1, u0, v1], m:'clean', li:name === 'nr' ? 4 : 0}, o)); };
+    b.bild = (name, w, h, x, y, z, seite, o) => { const q = BILD[name], e = 1.5, um = b.mat && b.mat.determinant() < 0, ul = (q[0] + e) / 1024, ur = (q[0] + q[2] - e) / 1024, u0 = um ? ur : ul, u1 = um ? ul : ur, v1 = 1 - (q[1] + e) / 1024, v0 = 1 - (q[1] + q[3] - e) / 1024, d = SEITE[seite || '+z']; return b.add(quad(w, h), x, y, z, 0xffffff, Object.assign({rx:d[0], ry:d[1], at:[u0, v0, u1, v0, u1, v1, u0, v1], m:'clean', li:name === 'nr' ? 4 : 0}, o)); };
     // Streifen mit Wiederholung. l Länge, h Höhe, versatz in m
     b.band = (name, l, h, x, y, z, seite, o) => { o = o || {}; const q = BAND[name], u0 = (o.ab || 0) / (q[2] === 1 ? h * q[3] : q[3]), u1 = u0 + l / (q[2] === 1 ? h * q[3] : q[3]), e = 2, H = q[2] === 1 ? q[1] : q[1] * Math.min(1, h / q[2]), v1 = 1 - (q[0] + e) / 1024, v0 = 1 - (q[0] + H - e) / 1024, d = SEITE[seite || '+z']; return b.add(quad(l, h), x, y, z, o.c || 0xffffff, Object.assign({rx:d[0], ry:d[1], at:[u0, v0, u1, v0, u1, v1, u0, v1], m:'paint'}, o)); };
     b.fertig = k => { const g = b.geometry(); g.setAttribute('aT', new THREE.Float32BufferAttribute(T, 3)); g.setAttribute('aR', new THREE.Float32BufferAttribute(R, 3)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(I, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(W, 4)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(k[0], k[1], k[2]), k[3]); return g; };
@@ -263,9 +263,10 @@
     for (let i = 0; i <= n; i++) { [0, 0.16].forEach(q => [-1, 1].forEach(s => rolle(b, e0 + i * per + q, -0.036, s * zm, 0.036, hl - 0.02, 8, 0xc4ccd1, 0x6f7a82, 0, 'metal'))); if (i < n) [-0.72, -0.27, 0.27, 0.72].forEach(z => rolle(b, e0 + i * per + 0.16 + (per - 0.16) / 2, -0.056, z * sp, 0.057, 0.1, 8, 0x1d2023, 0xc8641c, 1, 'rubber')); }
   }
   function leiterTeil(b, x, z, w, y, l) { [-1, 1].forEach(s => b.kl(0.028, l, 0.05, x, y + l / 2, z + s * w / 2, 0xc9cfd3, {m:'steel'})); const n = Math.round(l / 0.27); for (let i = 0; i < n; i++) b.zy(0.015, w, x, y + 0.14 + i * (l - 0.24) / (n - 1), z, 0xc9cfd3, {seg:5, cap:0, m:'steel'}); }
+  // Über der Türkante wölbt sich der Rumpf nach außen. Am Unterdeck enden Geländer (vg) und Pult (pu) deshalb weiter hinten. spiegel: Laufsteg, Pult und Leiter liegen auf der anderen Seite
   function hubwagen(key, c, o) {
     const sp = c.sp, H = sp + 0.15, zR = sp + c.steg, zL = c.links ? -zR : -H, zP = sp + 0.44, xr = c.xr, pv = c.xb - 0.95, pa = H + 0.07, pb = pa + c.pw, pm = (pa + pb) / 2, LL = c.LL, xL = c.xb - 0.13, k = c.ph;
-    const P = geraet(key, [c.x0 / 2, 3, 0, -c.x0 * 0.5 + 4], 20, [-1, 1].reduce((l, s) => l.concat([{x:c.xv, z:s * c.zv, r:0.21, w:0.26, steer:true}, {x:xr, z:s * pm, r:c.rr, w:0.32}]), []), b => {
+    const sp1 = o.spiegel ? -1 : 1, P = geraet(o.spiegel ? key + '|spiegel' : key, [c.x0 / 2, 3, 0, -c.x0 * 0.5 + 4], 20, [-1, 1].reduce((l, s) => l.concat([{x:c.xv, z:s * c.zv, r:0.21, w:0.26, steer:true}, {x:xr, z:s * pm, r:c.rr, w:0.32}]), []), b => { b.at(0, 0, 0, {sz:sp1}, () => {
       // ----- Hauptbühne
       b.auf(2, () => { buehne(b, c.x0, c.x1, sp, false, c.tl); const l = c.x1 - c.x0, m = (c.x0 + c.x1) / 2;
         [-1, 1].forEach(s => { b.band('warn', l - 1.2, 0.075, m + 0.3, -0.13, s * (H + 0.005), s > 0 ? '+z' : '-z'); b.bild('nr', 0.36, 0.144, c.x0 + 0.42, -0.105, s * (H + 0.005), s > 0 ? '+z' : '-z'); b.kl(0.03, 0.1, 0.3, c.x0 - 0.012, -0.08, s * sp * 0.6, ROT); b.kl(0.012, 0.07, 0.14, c.x0 - 0.004, -0.1, s * (H - 0.12), RUECK, {m:'lamp', li:1, glow:0.6}); });
@@ -276,11 +277,11 @@
         (c.links ? [-1, 1] : [1]).forEach(s => { const sr = s > 0 ? '+z' : '-z', z0 = s * (sp + 0.06), z1 = s * zR, zm = (z0 + z1) / 2, w = c.steg - 0.06, zg = s * (zR - 0.04);
           b.kl(l - 0.02, 0.035, w, m, -0.02, zm, GRAU, {m:'steel'}); b.band('riffel', l - 0.08, w - 0.06, m - 0.03, 0.002, zm, '+y', {c:0xb4bcc2, m:'steel'}); b.box(l, 0.14, 0.06, m, -0.075, s * (zR - 0.03), GELB, {b:0.012}); b.band('warn', l - 0.1, 0.09, m, -0.08, s * (zR + 0.004), sr);
           [c.xb + 0.12, -0.5].forEach(x => b.plate([[s * (H - 0.02), -0.04], [s * (zR - 0.05), -0.04], [s * (zR - 0.05), -0.12], [s * (H - 0.02), -0.19]], 0.03, x, 0, 0, GELB, {plane:'zy'}));
-          const gx = [c.xb + 0.05, mix(c.xb, 0, 0.36), mix(c.xb, 0, 0.68), -0.1]; gelaender(b, [[gx[0], s * (sp + 0.62)]].concat(gx.map(x => [x, zg]), [[-0.1, s * (sp + 0.12)]]), 0, c.gh, GELB, {leiste:1});
+          const gx = [c.xb + 0.05, mix(c.xb, c.vg, 0.36), mix(c.xb, c.vg, 0.68), c.vg]; gelaender(b, [[gx[0], s * (sp + 0.62)]].concat(gx.map(x => [x, zg]), [[c.vg, s * (sp + 0.12)]]), 0, c.gh, GELB, {leiste:1});
           if (s < 0) gelaender(b, [[c.xb + 0.05, -(sp + 0.12)], [c.xb + 0.05, -(sp + 0.62)]], 0, c.gh, GELB); else { b.st([c.xb + 0.05, 0, sp + 0.16], [c.xb + 0.05, c.gh, sp + 0.16], 0.021, GELB); b.rohr([[c.xb + 0.05, c.gh - 0.12, sp + 0.16], [c.xb + 0.05, c.gh - 0.24, sp + 0.39], [c.xb + 0.05, c.gh - 0.12, sp + 0.62]], 0.01, ROT, {rad:4}); }
-          b.at(-0.12, c.gh - 0.13, zg - s * 0.09, {ry:s * 0.5, rz:-0.25}, () => lampe(b, 0, 0, 0, 0.17, 0.11, 1)); b.at(c.xb + 0.03, c.gh - 0.13, zg - s * 0.09, {ry:-s * 0.35, rz:0.3}, () => lampe(b, 0, 0, 0, 0.17, 0.11, -1)); });
+          b.at(c.vg - 0.02, c.gh - 0.13, zg - s * 0.09, {ry:s * 0.5, rz:-0.25}, () => lampe(b, 0, 0, 0, 0.17, 0.11, 1)); b.at(c.xb + 0.03, c.gh - 0.13, zg - s * 0.09, {ry:-s * 0.35, rz:0.3}, () => lampe(b, 0, 0, 0, 0.17, 0.11, -1)); });
         // Pult: der Fahrer steht dahinter und schaut nach +x
-        b.at(c.links ? -0.02 : 0.1, 0, zP, {sy:k}, () => { b.plate([[-0.62, 0], [-0.34, 0], [-0.26, 0.95], [-0.26, 1.13], [-0.3, 1.16], [-0.72, 0.99], [-0.72, 0.9], [-0.62, 0.8]], 0.52, 0, 0, 0, WEISS, {plane:'xy', bevel:0.02}); b.kl(0.012, 0.5, 0.36, -0.627, 0.38, 0, 0xc3c9cd); b.kl(0.3, 0.03, 0.5, -0.48, 0.015, 0, DUNKEL);
+        b.at(c.pu, 0, zP, {sy:k}, () => { b.plate([[-0.62, 0], [-0.34, 0], [-0.26, 0.95], [-0.26, 1.13], [-0.3, 1.16], [-0.72, 0.99], [-0.72, 0.9], [-0.62, 0.8]], 0.52, 0, 0, 0, WEISS, {plane:'xy', bevel:0.02}); b.kl(0.012, 0.5, 0.36, -0.627, 0.38, 0, 0xc3c9cd); b.kl(0.3, 0.03, 0.5, -0.48, 0.015, 0, DUNKEL);
           b.at(-0.51, 1.078, 0, {rz:0.385}, () => { b.bild('pult', 0.48, 0.38, 0, 0.004, 0, '+y', {ry:-PI / 2}); b.zy(0.016, 0.09, -0.1, 0.05, 0.13, SCHWARZ, {axis:'y', seg:6, cap:0}); b.ball(0.026, -0.1, 0.105, 0.13, SCHWARZ, {seg:8, rows:5, m:'plastic'}); b.zy(0.03, 0.035, -0.12, 0.02, 0.2, 0xd3151c, {axis:'y', seg:8, cap:1, m:'gloss'}); b.rohr([[-0.2, 0, -0.24], [-0.2, 0.05, -0.24], [-0.2, 0.05, 0.24], [-0.2, 0, 0.24]], 0.011, STAHL, {rad:5, m:'metal'}); });
           b.bild('achtung', 0.2, 0.2, -0.45, 0.6, 0.262, '+z'); b.bild('nothalt', 0.24, 0.12, -0.45, 0.34, 0.262, '+z'); });
         if (c.links) rund(b, c.xb + 0.05, c.gh + 0.02, zR - 0.04, 1); });
@@ -316,7 +317,8 @@
         const zs = s * (sp + 0.38); b.kl(0.14, 0.12, 0.42, -0.36, 0.22, s * (sp + 0.17), GELB); b.box(0.2, 0.19, 0.2, -0.36, 0.225, zs, GELB, {b:0.015}); b.band('warn', 0.19, 0.08, -0.36, 0.225, zs + s * 0.104, sr); b.auf(14, () => { b.zy(0.05, 0.2, -0.36, 0.13, zs, 0xe4e8eb, {axis:'y', seg:8, cap:0, m:'chrome'}); b.box(0.32, 0.035, 0.32, -0.36, 0.0175, zs, DUNKEL, {m:'steel', b:0.01}); });
       });
       b.auf(13, () => leiterTeil(b, xL, sp + 0.42, 0.38, 0, LL)); b.auf(19, () => leiterTeil(b, xL + 0.035, sp + 0.42, 0.44, 0, LL));
-      return {spur:2 * sp, haupt:[c.x0, c.x1], bruecke:[c.xb, 0], stand:{pult:[c.links ? -1.02 : -0.88, zP], helfer:c.links ? [-1.2, -zP] : [-2.3, zP]}, pultZiel:[c.links ? -0.68 : -0.56, 1.05 * k, zP], breite:zR - zL, steg:[[sp + 0.06, zR]].concat(c.links ? [[-zR, -sp - 0.06]] : []), hub:[0.5, c.hmax], leiter:{unten:[xL - 0.34, 0.3, sp + 0.42], oben:[c.xb + 0.32, sp + 0.42], x:xL}};
+      });
+      return {spur:2 * sp, haupt:[c.x0, c.x1], bruecke:[c.xb, 0], stand:{pult:[c.links ? -1.02 : c.pu - 0.98, sp1 * zP], helfer:c.links ? [-1.2, -zP] : [-2.3, sp1 * zP]}, breite:zR - zL, hub:[0.5, c.hmax]};
     }, o);
     const K = P.K, y0 = 0.17, ob = 0.225, hy = (k, L, x, y, a, p, q) => { const c1 = Math.cos(a), s1 = Math.sin(a); strebe(K, k, x - p * c1, y - p * s1, x - q * c1, y + q * s1); };
     P.setMain = h => { h = clamp(h, 0.5, c.hmax); K[2].position.y = h; const a = schere(K, 3, c.mn, c.mL, c.mx, y0, h - ob); hy(15, c.mL, K[3].position.x, K[3].position.y, a, c.mL * 0.39, c.mL * 0.14); };
@@ -324,8 +326,8 @@
     P.setRoll = d => { P.g3.z = d || 0; }; P.setStuetzen = k => { K[14].position.y = 0.09 * (1 - clamp(k, 0, 1)); };
     P.halter = {bruecke:K[1], haupt:K[2]}; P.setMain(0.5); P.setBridge(1.3); P.setStuetzen(0); return P;
   }
-  G.mainLoader = o => hubwagen('hubwagen haupt', {tl:0.385, x0:-9, x1:-2.6, xb:-2.5, sp:1.7, steg:0.8, links:true, hmax:5.6, gh:1.1, ph:1, xv:-1.3, zv:2.06, xr:-7.6, rr:0.38, pw:0.56, pt:0.86, LL:1.9, mn:2, mL:5.5, mx:-8.66, mz:1.42, bn:3, bL:1.98, bx:-2.28, bz:1.42}, Object.assign({nr:'L 04'}, o));
-  G.lowerLoader = o => hubwagen('hubwagen unten', {tl:0.45, x0:-9.5, x1:-3.4, xb:-3.3, sp:1.3, steg:0.8, links:false, hmax:3.6, gh:1.04, ph:0.9, xv:-1.3, zv:1.62, xr:-8.2, rr:0.34, pw:0.5, pt:0.78, LL:1.3, mn:1, mL:5.2, mx:-9.16, mz:1.04, bn:2, bL:2.7, bx:-3.1, bz:1.04}, Object.assign({nr:'L 07'}, o));
+  G.mainLoader = o => hubwagen('hubwagen haupt', {tl:0.385, x0:-9, x1:-2.6, xb:-2.5, sp:1.7, steg:0.8, links:true, vg:-0.1, pu:-0.02, hmax:5.6, gh:1.1, ph:1, xv:-1.3, zv:2.06, xr:-7.6, rr:0.38, pw:0.56, pt:0.86, LL:1.9, mn:2, mL:5.5, mx:-8.66, mz:1.42, bn:3, bL:1.98, bx:-2.28, bz:1.42}, Object.assign({nr:'L 04'}, o));
+  G.lowerLoader = o => hubwagen('hubwagen unten', {tl:0.45, x0:-9.5, x1:-3.4, xb:-3.3, sp:1.3, steg:0.8, links:false, vg:-0.9, pu:-0.58, hmax:3.6, gh:1.04, ph:0.9, xv:-1.3, zv:1.62, xr:-8.2, rr:0.34, pw:0.5, pt:0.78, LL:1.3, mn:1, mL:5.2, mx:-9.16, mz:1.04, bn:2, bL:2.7, bx:-3.1, bz:1.04}, Object.assign({nr:'L 07'}, o));
 
   /* ---------- 6. Förderbandwagen ---------- */
   G.beltLoader = function (o) {
@@ -353,6 +355,8 @@
         lampe(b, -1.055, 0.5, s * 0.74, 0.22, 0.12, 1); lampe(b, -6.395, 0.55, s * 0.76, 0.2, 0.09, -1, RUECK); b.kl(0.9, 0.05, 0.012, -5.2, 0.8, s * 0.992, ROT, {m:'gloss'}); b.bild('nr', 0.36, 0.144, -2.35, 0.66, s * 0.993, sr); b.kl(0.62, 0.05, 0.012, -1.55, 0.66, s * 0.992, ROT, {m:'gloss'});
       });
       b.box(0.1, 0.15, 2.0, -1.06, 0.33, 0, DUNKEL, {m:'matte', b:0.03}); b.band('warn', 1.9, 0.09, -1.006, 0.33, 0, '+x'); b.bild('lamellen', 0.7, 0.2, -1.046, 0.51, 0, '+x'); b.box(0.1, 0.12, 0.9, -6.35, 0.4, 0, DUNKEL, {m:'matte'}); b.band('rotweiss', 0.86, 0.09, -6.404, 0.4, 0, '-x');
+      // Trittstufe am Heck. Von dort geht es auf das Band
+      [-1, 1].forEach(s => b.beam([-6.38, 0.38, s * 0.24], [-7.24, 0.33, s * 0.24], 0.05, 0.05, DUNKEL, {b:0, m:'clean'})); b.box(0.3, 0.035, 0.6, -7.32, 0.3575, 0, DUNKEL, {m:'matte', b:0.008}); b.band('riffel', 0.26, 0.56, -7.32, 0.377, 0, '+y', {c:0xaab2b8, m:'steel'}); b.kl(0.012, 0.03, 0.6, -7.474, 0.3575, 0, GELB, {m:'gloss'});
       // Rechts Motor und Batterie
       b.plate([[-4.34, 0.3], [-2.66, 0.3], [-2.66, 0.86], [-2.76, 0.96], [-4.24, 0.96], [-4.34, 0.86]], 0.46, 0, 0, 0.76, GELB, {plane:'xy', bevel:0.03}); [-3.9, -3.1].forEach(x => b.bild('lamellen', 0.62, 0.34, x, 0.62, 0.994, '+z')); b.bild('achtung', 0.17, 0.17, -3.5, 0.62, 0.994, '+z'); b.zy(0.035, 0.5, -4.18, 1.18, 0.86, 0x55524e, {axis:'y', seg:8, cap:1, m:'steel'});
       // Links der offene Fahrerplatz

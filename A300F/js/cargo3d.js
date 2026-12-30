@@ -781,14 +781,14 @@ float seil(float d, float w, float px) { return clamp((w - d) / px + 0.5, 0.0, 1
   MOD.bulk = function (spec) {
     const q = Object.assign({cat:'gen', key:'bulk', len:3.0, wid:1.4, hoch:1.1}, spec || {}); if (!LOSART[q.cat]) q.cat = 'gen'; let dg = (Array.isArray(q.dg) ? q.dg : q.dg ? [q.dg] : []).map(String).filter(k => KLASSEN.includes(k)); if (!dg.length) dg = ['3'];
     const rnd = kit.rng(q.key + '|bulk|' + q.cat), g = 0.04, art = LOSART[q.cat], nx = Math.max(1, Math.floor(q.len / g + 1e-6)), nz = Math.max(1, Math.floor(q.wid / g + 1e-6)); let heim = null;
-    // Packen: große Stücke zuerst, jedes auf den tiefsten freien Platz. Passen keine 8, werden alle Stücke kleiner
+    // Packen: große Stücke zuerst, jedes auf den tiefsten freien Platz, von links nach rechts. So bleibt der Gang an der Bulk Tür frei. Passen keine 8, werden alle Stücke kleiner
     for (let f = 1; f > 0.25; f *= 0.92) {
       const H = new Float32Array(nx * nz), L = []; heim = []; art.forEach(([a, z], s) => { for (let k = 0; k < z; k++) L.push({a, s, v:LOS[a].m[0] * LOS[a].m[1] * LOS[a].m[2] + rnd() * 1e-3}); }); L.sort((a, b) => b.v - a.v);
       for (const l of L) {
         const m = LOS[l.a].m.map(v => v * f); let b = null;
         for (let r = 0; r < 2; r++) { const w = r ? m[2] : m[0], d = r ? m[0] : m[2], a = Math.ceil((w + 0.012) / g), c = Math.ceil((d + 0.012) / g); for (let x = 0; x <= nx - a; x++) for (let z = 0; z <= nz - c; z++) { let t = 0, u = 0; for (let i = x; i < x + a; i++) for (let j = z; j < z + c; j++) { const h = H[i * nz + j]; u += h; if (h > t) t = h; } if (t + m[1] > q.hoch - 0.005) continue; const e = t * 1.0 + (t - u / (a * c)) * 3 + (x * 0.002 + z * 0.001) + r * 0.01; if (t - u / (a * c) > t * 0.35 + 0.002) continue; if (!b || e < b.e) b = {e, x, z, a, c, t, r}; } }
         if (!b) continue; for (let i = b.x; i < b.x + b.a; i++) for (let j = b.z; j < b.z + b.c; j++) H[i * nz + j] = b.t + m[1] + 0.004;
-        heim.push({x:(b.x + b.a / 2) * g - q.len / 2, y:b.t + m[1] / 2, z:(b.z + b.c / 2) * g - q.wid / 2, ry:b.r ? PI / 2 : 0, w:m[0], h:m[1], d:m[2], art:l.a, s:l.s});
+        heim.push({x:(b.x + b.a / 2) * g - q.len / 2, y:b.t + m[1] / 2, z:q.wid / 2 - (b.z + b.c / 2) * g, ry:b.r ? PI / 2 : 0, w:m[0], h:m[1], d:m[2], art:l.a, s:l.s});
       }
       if (heim.length >= 8) { heim = heim.slice(0, 12); heim.f = f; break; } heim.f = f;
     }

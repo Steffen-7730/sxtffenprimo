@@ -58,7 +58,7 @@
     /* ---------- Aufbau der festen Teile ---------- */
     const flug = new THREE.Group(), vf = new THREE.Group(), ort = A.site.build(L), ladung = new THREE.Group(), platzG = [new THREE.Group(), new THREE.Group()], studio = A.look.boden({r:120, weit:100, raster:10}); studio.position.set(27, BODEN, 0);
     ort.root.position.y = BODEN; scene.add(flug, vf, ort.root, studio); flug.add(ladung, platzG[0], platzG[1]); vf.name = 'vorfeld'; X.ort = ort;
-    const G = A.gse3d, fz = X.fz = {mdl:G.mainLoader({nr:'L 04'}), ldlF:G.lowerLoader({nr:'L 07'}), ldlA:G.lowerLoader({nr:'L 09'}), belt:G.beltLoader({nr:'B 03'}), stairs:G.stairs({nr:'S 21'}), gpu:G.gpu({nr:'G 05'}), fuel:G.fuel({nr:'F 08'}), push:G.pushback({nr:'P 02'}), fork:G.forklift({nr:'R 06'})};
+    const G = A.gse3d, fz = X.fz = {mdl:G.mainLoader({nr:'L 04'}), ldlF:G.lowerLoader({nr:'L 07'}), ldlA:G.lowerLoader({nr:'L 09', spiegel:true}), belt:G.beltLoader({nr:'B 03'}), stairs:G.stairs({nr:'S 21'}), gpu:G.gpu({nr:'G 05'}), fuel:G.fuel({nr:'F 08'}), push:G.pushback({nr:'P 02'}), fork:G.forklift({nr:'R 06'})};
     const KS = {mdl:[9.2, 4.6, -4.5], ldlF:[9.6, 3.9, -4.8], ldlA:[9.6, 3.9, -4.8], belt:[7.3, 1.9, -3.6], stairs:[7.8, 1.6, -4], gpu:[3.1, 1.7, 0], fuel:[7.4, 2.5, 0], push:[5.5, 2.7, 0], fork:[2.8, 1.25, -0.2]};
     for (const k in fz) { vf.add(fz[k].root); L.blobs.add(fz[k].root, KS[k][0], KS[k][1], {dx:KS[k][2]}); fz[k]._i = k.charCodeAt(0) + k.length; }
     [['L', 'weiss', 'T 12'], ['R', 'gelb', 'T 15'], ['S', 'blau', 'T 18']].forEach(([k, farbe, nr], i) => {
@@ -216,8 +216,8 @@
       for (const id in X.leute) {
         const p = X.leute[id], o = S.leute[id], Q = p.P, r = Q.root, t = uhr + p.t, da = !!o && o.vis !== false; p.da = da; if (r.visible !== da) r.visible = da; if (!da) continue;
         if (o.sitzt) { const g = sitzGeraet(o.sitzt); if (p.auf !== g) { g.root.add(r); p.auf = g; p.blob.off = true; r.rotation.set(0, 0, 0); } const q = A.people.sitzPose(g, g._l || 0, t); r.position.set(q.pos[0], q.pos[1], q.pos[2]); if (p.ding) { Q.prop(p.ding, false); p.ding = null; } Q.pose(q.pose); continue; }
-        if (p.auf) { vf.add(r); p.auf = null; p.blob.off = false; } r.position.set(o.x, o.y, o.z); r.rotation.y = o.h; const d = o.steigt ? null : ding(id, o); if (d !== p.ding) { if (p.ding) Q.prop(p.ding, false); if (d) Q.prop(d, true); p.ding = d; }
-        _o.act = o.act; _o.act2 = o.act2; _o.mix = o.mix; _o.k = o.k; _o.k2 = o.k2; _o.t = t; _o.gehen = o.gehen; _o.schwung = o.schwung; _o.weg = o.weg; _o.tempo = o.tempo; _o.hl = o.hl; _o.hr = o.hr; _o.griff = o.griff; _o.blick = o.blick; _o.blickK = o.blickK; _o.beuge = o.beuge; _o.richt = o.richt;
+        if (p.auf) { vf.add(r); p.auf = null; p.blob.off = false; } r.position.set(o.x, o.y, o.z); r.rotation.set(0, o.h, o.neig || 0); const d = o.steigt ? null : ding(id, o); if (d !== p.ding) { if (p.ding) Q.prop(p.ding, false); if (d) Q.prop(d, true); p.ding = d; }
+        _o.act = o.act; _o.act2 = o.act2; _o.mix = o.mix; _o.k = o.k; _o.k2 = o.k2; _o.t = t; _o.gehen = o.gehen; _o.schwung = o.schwung; _o.weg = o.weg; _o.tempo = o.tempo; _o.hl = o.hl; _o.hr = o.hr; _o.griff = o.griff; _o.blick = o.blick; _o.blickK = o.blickK; _o.beuge = o.beuge; _o.richt = o.richt; _o.flach = o.flach; _o.boden = o.boden; _o.takt = o.takt;
         // Ein und aussteigen: vom Sitz weich an den Boden daneben
         if (o.steigt) { const g = sitzGeraet(o.steigt), f = o.steigt === 'cockpit' ? P.pilot : S.fz[o.steigt], q = A.people.sitzPose(g, g._l || 0, t), l = R.lok(f, q.pos[0], q.pos[2]), k = M.weich(o.steigK); r.position.set(lerp(l[0], o.x, k), lerp((f === P.pilot ? f.y : BODEN) + q.pos[1], o.y, k), lerp(l[1], o.z, k)); r.rotation.y = M.lerpA(f.h, o.h, k); Object.assign(_o, q.pose); _o.act = o.act; _o.act2 = q.pose.act; _o.mix = 1 - o.steigK; _o.beuge = (o.beuge || 0) * k; }
         Q.pose(_o);

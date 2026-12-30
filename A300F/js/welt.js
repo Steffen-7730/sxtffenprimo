@@ -107,7 +107,7 @@
     // Punkt unter dem Rumpf für das Stromkabel, Punkt unter dem Flügel für den Tankschlauch
     function messen() {
       const r = new THREE.Raycaster(), hoch = (x, z, ab, not) => { r.set(new V3(x, ab, z), new V3(0, 1, 0)); r.far = 7; const l = []; plane.root.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o.geometry && !(o.material && o.material.transparent && o.renderOrder === 5 && !o.castShadow)) o.raycast(r, l); }); l.sort((a, b) => a.distance - b.distance); return l.length ? l[0].point.y : not; };
-      const gx = AC.gear.nose + 1.5, u = AC.cy - AC.R; return {kabel:[gx, hoch(gx, -0.45, BODEN + 1.2, u + 0.25) - 0.03, -0.45], tank:[P.tank.punkt[0], hoch(P.tank.punkt[0], P.tank.punkt[1], BODEN + 1.2, AC.cy - AC.R * 0.45), P.tank.punkt[1]]};
+      const gx = P.strom[0], u = AC.cy - AC.R; return {kabel:[gx, hoch(gx, -0.45, BODEN + 1.2, u + 0.25) - 0.03, -0.45], tank:[P.tank.punkt[0], hoch(P.tank.punkt[0], P.tank.punkt[1], BODEN + 1.2, AC.cy - AC.R * 0.45), P.tank.punkt[1]]};
     }
     let cg = null; function ringG() { if (cg) { flug.remove(cg); cg.geometry.dispose(); } cg = new THREE.Mesh(new THREE.TorusGeometry(AC.R + 0.24, 0.045, 8, 80), cg ? cg.material : new THREE.MeshBasicMaterial({color:0xffd43b, toneMapped:false})); cg.rotation.y = H; cg.position.y = AC.cy; cg.visible = false; flug.add(cg); }
 
@@ -196,7 +196,7 @@
       const q = S.fz; for (const k in fz) { if (!fahre(fz[k], q[k], q[k].vis !== false)) continue; lampe(fz[k]); }
       [['mdl', q.mdl], ['ldlF', q.ldlF], ['ldlA', q.ldlA]].forEach(([k, v]) => { const g = fz[k]; if (neu(k + 'b', v.hb)) g.setBridge(v.hb); if (neu(k + 'm', v.hm)) g.setMain(v.hm); if (neu(k + 'r', v.roll)) g.setRoll(v.roll); if (neu(k + 's', v.st)) g.setStuetzen(v.st); });
       if (neu('tip', q.belt.tip)) fz.belt.setTip(q.belt.tip); if (neu('run', q.belt.run)) fz.belt.run(q.belt.run); if (neu('top', q.stairs.top)) fz.stairs.setTop(q.stairs.top); if (neu('stange', q.push.stange)) fz.push.setStange(q.push.stange); if (neu('gabel', q.fork.gabel)) fz.fork.setGabel(q.fork.gabel); if (neu('hub', q.fuel.hub)) fz.fuel.setBuehne(q.fuel.hub);
-      if (neu3('kabel', q.gpu.kabel, q.gpu.x, q.gpu.z)) fz.gpu.kabel(q.gpu.kabel < 0.03 ? null : hin(fz.gpu.kabelAb, raum(q.gpu, ziel.kabel), q.gpu.kabel));
+      { const e = q.gpu.spitze, w = e || [0, 0, 0]; if (neu3('kabel', q.gpu.kabel + w[1] * 7, q.gpu.x + w[0] * 13, q.gpu.z + w[2] * 13)) fz.gpu.kabel(q.gpu.kabel < 0.03 ? null : e ? raum(q.gpu, e) : hin(fz.gpu.kabelAb, raum(q.gpu, ziel.kabel), q.gpu.kabel)); }
       if (neu3('schlauch', q.fuel.schlauch, q.fuel.x, q.fuel.z)) fz.fuel.schlauch(q.fuel.schlauch < 0.03 ? null : raum(q.fuel, ziel.tank), q.fuel.schlauch);
       const nk = Math.round(S.klein.kloetze * P.kloetze.length), ng = Math.round(S.klein.kegel * P.kegel.length); if (neu('kl', nk)) klotz.set(P.kloetze.slice(0, nk)); if (neu('kg', ng)) kegel.set(P.kegel.slice(0, ng));
       // Züge

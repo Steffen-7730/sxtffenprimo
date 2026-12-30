@@ -405,10 +405,10 @@
   // Glasscheibe aus vier Ecken
   function scheibeGlas(b, p) { const q = p.map(v => new THREE.Vector3(v[0], v[1], v[2])), n = q[1].clone().sub(q[0]).cross(q[2].clone().sub(q[0])).normalize(), f = {p:[], n:[], uv:[0, 0, 1, 0, 1, 1, 0, 1], i:[0, 1, 2, 0, 2, 3]}; q.forEach(v => { f.p.push(v.x, v.y, v.z); f.n.push(n.x, n.y, n.z); }); b.add(f, 0, 0, 0, 0, {m:'glass'}); }
   // Kabine aus Pfosten, Dach und Scheiben. p = [vorne unten, vorne oben, hinten oben, hinten unten], z0 unten und z1 oben halbe Breite, mitte = x vom Türpfosten
-  function kabine(b, p, z0, z1, f, mitte) {
+  function kabine(b, p, z0, z1, f, mitte, tuer) { // tuer: Seite (1 oder -1) mit eigener Fahrertür
     const v0 = p[0], v1 = p[1], h1 = p[2], h0 = p[3], y0 = v0[1], y1 = v1[1], s2 = [-1, 1], an = (q, r, k) => [mix(q[0], r[0], k), mix(q[1], r[1], k)];
     s2.forEach(s => { b.beam([v0[0], v0[1], s * z0], [v1[0], v1[1], s * z1], 0.07, 0.09, f, {b:0.015}); b.beam([h0[0], h0[1], s * z0], [h1[0], h1[1], s * z1], 0.07, 0.09, f, {b:0.015}); if (mitte != null) b.beam([mitte, y0, s * z0], [mitte, y1, s * z1], 0.06, 0.09, f, {b:0.012}); b.beam([v0[0], y0 + 0.02, s * z0], [h0[0], y0 + 0.02, s * z0], 0.07, 0.07, f, {b:0.012});
-      scheibeGlas(b, [[v0[0] - 0.03, v0[1], s * z0], [v1[0] - 0.03, v1[1], s * z1], [h1[0], h1[1], s * z1], [h0[0], h0[1], s * z0]]); if (mitte != null) b.kl(0.14, 0.03, 0.025, mitte + 0.14, y0 - 0.06, s * (z0 + 0.045), SCHWARZ, {m:'plastic'}); });
+      const vu = s === tuer ? mitte : v0[0] - 0.03, vo = s === tuer ? mitte : v1[0] - 0.03; scheibeGlas(b, [[vu, v0[1], s * z0], [vo, v1[1], s * z1], [h1[0], h1[1], s * z1], [h0[0], h0[1], s * z0]]); if (mitte != null && s !== tuer) b.kl(0.14, 0.03, 0.025, mitte + 0.14, y0 - 0.06, s * (z0 + 0.045), SCHWARZ, {m:'plastic'}); });
     [[v0, v1], [h0, h1]].forEach(q => { scheibeGlas(b, [[q[0][0], q[0][1], -z0], [q[1][0], q[1][1], -z1], [q[1][0], q[1][1], z1], [q[0][0], q[0][1], z0]]); b.box(0.08, 0.07, 2 * z0, q[0][0], q[0][1] + 0.015, 0, f, {b:0.015}); });
     b.box(v1[0] - h1[0] + 0.3, 0.1, 2 * z1 + 0.2, (v1[0] + h1[0]) / 2 + 0.02, y1 + 0.05, 0, f, {b:0.04}); b.kl(v1[0] - h1[0] - 0.04, 0.02, 2 * z1 - 0.04, (v1[0] + h1[0]) / 2, y1 - 0.01, 0, 0xc9ced2, {m:'fabric'});
     [-0.42, 0.42].forEach(z => { const c = an(v0, v1, 0.06), d = an(v0, v1, 0.6), e = v0[0] > h0[0] ? 0.02 : -0.02; b.st([c[0] + e, c[1], z * z0], [d[0] + e, d[1], z * z0 + 0.22], 0.008, SCHWARZ, {rad:4}); });
@@ -481,12 +481,15 @@
 
   /* ---------- 10. Tankfahrzeug mit Hubbühne ---------- */
   G.fuel = function (o) {
-    const xb = -2.62, L = 1.5, x0 = -3.36, P = geraet('tankwagen', [0, 1.8, 0, 5], 7, paar(0.48, 0.34, 1.0, [[2.35, true], [-1.75, false, 0.48, 0.42]]), b => {
+    const xb = -2.62, L = 1.5, x0 = -3.36, P = geraet('tankwagen', [0, 1.8, 0, 5], 8, paar(0.48, 0.34, 1.0, [[2.35, true], [-1.75, false, 0.48, 0.42]]), b => {
       b.kl(6.8, 0.22, 0.9, -0.1, 0.62, 0, DUNKEL, {m:'clean'}); [2.35, -1.75].forEach(x => b.kl(0.16, 0.16, 1.7, x, 0.48, 0, GRAU, {m:'steel'}));
       // Fahrerhaus
-      b.plate([[1.62, 0.5]].concat(bogen(2.35, 0.48, 0.57, 188, -8, 8), [[3.46, 0.4], [3.58, 0.52], [3.6, 1.1], [3.54, 1.42], [1.62, 1.42]]), 2.32, 0, 0, 0, WEISS, {plane:'xy', bevel:0.04}); kabine(b, [[3.5, 1.42], [3.3, 2.46], [1.72, 2.46], [1.66, 1.42]], 1.09, 1.02, WEISS, 2.5);
+      b.plate([[1.62, 0.5]].concat(bogen(2.35, 0.48, 0.57, 188, -8, 8), [[3.46, 0.4], [3.58, 0.52], [3.6, 1.1], [3.54, 1.42], [1.62, 1.42]]), 2.32, 0, 0, 0, WEISS, {plane:'xy', bevel:0.04}); kabine(b, [[3.5, 1.42], [3.3, 2.46], [1.72, 2.46], [1.66, 1.42]], 1.09, 1.02, WEISS, 2.5, -1);
+      // Fahrertür links, dreht vorne. Dahinter der dunkle Einstieg
+      b.kl(0.44, 0.76, 0.01, 3.19, 1.0, -1.162, 0x15181b, {m:'matte'}); b.auf(7, () => { const u = -0.93, z0 = 0.06, z1 = 0.13; b.plate([[-0.02, 0.6], [-0.02, 1.42], [u, 1.42], [u, 1.12], [-0.74, 1.09], [-0.62, 0.97], [-0.53, 0.8], [-0.49, 0.6]], 0.035, 0, 0, -0.012, WEISS, {plane:'xy', bevel:0.008}); b.kl(0.91, 0.12, 0.012, -0.475, 1.28, -0.034, ROT, {m:'gloss'}); b.kl(0.15, 0.03, 0.025, u + 0.13, 1.36, -0.045, SCHWARZ, {m:'plastic'});
+        [[[-0.02, 1.4, z0 - 0.02], [-0.21, 2.4, z1 - 0.02]], [[-0.21, 2.4, z1 - 0.02], [u, 2.4, z1 - 0.02]], [[u, 2.4, z1 - 0.02], [u, 1.4, z0 - 0.02]]].forEach(q => b.beam(q[0], q[1], 0.04, 0.05, WEISS, {b:0.01})); spiegel(b, -0.06, 1.95, 0.06, -1); });
       b.kl(1.7, 0.012, 2.08, 2.56, 1.428, 0, 0x33393e, {m:'rubber'}); sitz(b, 2.42, 1.42, -0.52, 0x23272b, 0.5); sitz(b, 2.42, 1.42, 0.52, 0x23272b, 0.5); b.box(0.26, 0.24, 2.0, 3.26, 1.5, 0, 0x202428, {m:'plastic', b:0.05}); b.at(3.12, 1.58, -0.52, {rz:1.0}, () => b.bild('tafel', 0.36, 0.2, 0, 0.012, 0, '+y', {ry:-PI / 2})); b.st([3.12, 1.44, -0.52], [2.86, 1.68, -0.52], 0.028, SCHWARZ, {m:'plastic'}); lenkrad(b, 1, 0.22);
-      [-1, 1].forEach(s => { const sr = s > 0 ? '+z' : '-z', a = s * 1.166; b.kl(1.9, 0.12, 0.012, 2.62, 1.28, a, ROT, {m:'gloss'}); b.kl(0.012, 0.62, 0.01, 2.5, 1.1, a, DUNKEL); b.bild('nr', 0.42, 0.168, 1.95, 1.12, a, sr); b.box(0.5, 0.05, 0.14, 3.18, 0.44, s * 1.13, DUNKEL, {m:'matte'}); b.st([1.66, 1.5, s * 1.17], [1.66, 2.1, s * 1.13], 0.014, STAHL, {m:'metal'}); spiegel(b, 3.4, 1.95, s * 1.08, s);
+      [-1, 1].forEach(s => { const sr = s > 0 ? '+z' : '-z', a = s * 1.166; b.kl(1.9, 0.12, 0.012, 2.62, 1.28, a, ROT, {m:'gloss'}); b.kl(0.012, 0.62, 0.01, 2.5, 1.1, a, DUNKEL); b.bild('nr', 0.42, 0.168, 1.95, 1.12, a, sr); b.box(0.5, 0.05, 0.14, 3.18, 0.44, s * 1.13, DUNKEL, {m:'matte'}); b.st([1.66, 1.5, s * 1.17], [1.66, 2.1, s * 1.13], 0.014, STAHL, {m:'metal'}); if (s > 0) spiegel(b, 3.4, 1.95, s * 1.08, s);
         lampe(b, 3.6, 0.78, s * 0.9, 0.3, 0.16, 1); b.kl(0.012, 0.06, 0.3, 3.602, 0.65, s * 0.9, BERNSTEIN, {m:'lamp', li:1, glow:0.5}); lampe(b, -3.56, 0.62, s * 0.95, 0.24, 0.1, -1, RUECK);
         // Unterbau: Pumpenschrank mit Rolltor, Kotflügel hinten
         b.box(2.5, 0.62, 0.3, 0.32, 0.78, s * 1.02, HELL, {m:'clean', b:0.03}); [-0.46, 0.4, 1.14].forEach((x, i) => b.bild('lamellen', i === 2 ? 0.52 : 0.78, 0.48, x, 0.78, s * 1.174, sr, {c:0})); b.kl(2.3, 0.05, 0.03, 0.32, 1.06, s * 1.18, GELB); b.plate(bogen(-1.75, 0.48, 0.62, 176, 4, 7).concat(bogen(-1.75, 0.48, 0.57, 4, 176, 7)), 0.42, 0, 0, s * 0.98, SCHWARZ, {plane:'xy', m:'plastic'}); b.band('rotweiss', 1.4, 0.09, -2.85, 0.68, s * 1.066, sr);
@@ -512,7 +515,8 @@
     // Zwei Schläuche von der Bühne zum Flügel. k ist der Anteil, der schon ausgezogen ist
     const setz = () => { S.visible = !!Z && k0 > 0.001; if (!S.visible) return; const s = Z[2] < 0 ? -1 : 1; S.setze((i, k, p) => { S0[0] = xb + 0.28 + (i ? 0.16 : -0.16); S0[1] = H + 0.98; S0[2] = s * 0.93; S1[0] = Z[0] + (i ? 0.17 : -0.17); S1[1] = Z[1]; S1[2] = Z[2]; const d = Math.hypot(S1[0] - S0[0], S1[1] - S0[1], S1[2] - S0[2]), t = 0.3 + 0.1 * d, e = k * k0; hang(S0, S1, e, t, 0.04, p); }); };
     P.setBuehne = h => { H = h = clamp(h, 1.0, 3.4); K[2].position.y = h; schere(K, 3, 2, L, x0, 0.83, h - 0.17); setz(); };
-    P.schlauch = (z, k) => { Z = z || null; k0 = k == null ? 1 : clamp(k, 0, 1); setz(); }; P.halter = {buehne:K[2]}; P.setBuehne(1.0); return P;
+    P.schlauch = (z, k) => { Z = z || null; k0 = k == null ? 1 : clamp(k, 0, 1); setz(); }; P.halter = {buehne:K[2]}; P.setBuehne(1.0);
+    { const b = Bau(); scheibeGlas(b, [[-0.02, 1.42, 0.05], [-0.21, 2.4, 0.11], [-0.93, 2.4, 0.11], [-0.93, 1.42, 0.05]]); const m = new THREE.Mesh(b.geometry('glass'), kit.glassMat()); m.renderOrder = 3; K[7].add(m); K[7].position.set(3.46, 0, -1.17); P.setTuer = k => { K[7].rotation.y = -1.4 * k; }; P.setTuer(0); } return P;
   };
 
   /* ---------- 11. Fluggasttreppe ---------- */

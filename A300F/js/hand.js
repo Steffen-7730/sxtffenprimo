@@ -32,8 +32,8 @@
 
   /* ---------- Träger ----------
      Auftrag j: t Zeit zum Zugreifen, gr greifen, tr tragen, ab ablegen (Sekunden), A und B Standorte {x, z, h}, von und nach Lage vom Stück {x, y, z, ry, rz},
-     w h d Größe, vor Abstand vom Körper, hoch Höhe der Mitte beim Tragen, heb so lange dauert das Anheben, los wie lange vor dem Ende die Hände loslassen, zug und zugE so weit greifen die Hände am Anfang und am Ende näher am Körper
-     opt: heim {x, z, h}, ende dorthin geht es nach dem letzten Stück (sonst heim), ruhe Handlung davor und danach, frei Handlung ohne Last, last Handlung mit Last, vL und vF Gehtempo mit und ohne Last */
+     w h d Größe, vor Abstand vom Körper, hoch Höhe der Mitte beim Tragen, heb so lange dauert das Anheben, los wie lange vor dem Ende die Hände loslassen, zug und zugE so weit greifen die Hände am Anfang und am Ende näher am Körper, nahe: die ganze Zeit
+     opt: heim {x, z, h}, ende dorthin geht es nach dem letzten Stück (sonst heim), ruhe Handlung davor und danach, frei Handlung ohne Last, last Handlung mit Last, vL und vF Gehtempo mit und ohne Last, knie: so weit geht sie beim Bücken in die Knie (0 bis 1) */
   T.traeger = (jobs, opt) => {
     const heim = opt.heim, L = new Lauf(heim.x, heim.z, heim.h), n = jobs.length, _p = {}, _a = {}, _b = {};
     jobs.forEach((j, i) => {
@@ -56,9 +56,9 @@
       if (!n) return false; L.at(t, o); if (t <= S.t0) { o.act = opt.ruhe; return false; }
       if (t >= S.t1) { o.act = opt.ruhe; if (t < S.t1 + WX) { o.act2 = opt.frei; o.k2 = 0; o.mix = 1 - (t - S.t1) / WX; } return false; }
       const i = aktuell(t), j = jobs[i], g = griff(j, t); o.act = opt.frei; if (t < S.t0 + WX) { o.act2 = opt.ruhe; o.k2 = 0; o.mix = 1 - (t - S.t0) / WX; } else if (g > 0 && opt.last !== opt.frei) { o.act = opt.last; if (g < 1) { o.act2 = opt.frei; o.k2 = 0; o.mix = 1 - g; } }
-      lage(j, t, _a);
+      lage(j, t, _a); if (opt.knie != null) o.knie = opt.knie;
       if (g > 0) { // Hände links und rechts an die Seiten vom Stück, quer zur Blickrichtung
-        const dx = _a.x - o.x, dz = _a.z - o.z, l = Math.hypot(dx, dz), q = l > 0.15 ? M.heading(dx, dz) : o.h, b = q - _a.ry, half = Math.min(j.w / 2 / Math.max(Math.abs(Math.sin(b)), 1e-3), j.d / 2 / Math.max(Math.abs(Math.cos(b)), 1e-3)) + 0.012, v = t - j.t - j.gr, an = 1 - W(v / 0.45), ab = W((v - j.tr) / (0.7 * j.ab)), z = j.zug * an + j.zugE * ab, x = _a.x - Math.cos(q) * z, zz = _a.z + Math.sin(q) * z, y = _a.y + j.h * (0.05 + 0.19 * Math.max(an, ab)), sx = Math.sin(q) * half, sz = Math.cos(q) * half;
+        const dx = _a.x - o.x, dz = _a.z - o.z, l = Math.hypot(dx, dz), q = l > 0.15 ? M.heading(dx, dz) : o.h, b = q - _a.ry, half = Math.min(j.w / 2 / Math.max(Math.abs(Math.sin(b)), 1e-3), j.d / 2 / Math.max(Math.abs(Math.cos(b)), 1e-3)) + 0.012, v = t - j.t - j.gr, an = 1 - W(v / 0.45), ab = W((v - j.tr) / (0.7 * j.ab)), z = Math.max(j.zug * an + j.zugE * ab, j.nahe || 0), x = _a.x - Math.cos(q) * z, zz = _a.z + Math.sin(q) * z, y = _a.y + j.h * (0.05 + 0.19 * Math.max(an, ab)), sx = Math.sin(q) * half, sz = Math.cos(q) * half;
         o.hl = zuPerson(o, x - sx, y, zz - sz); o.hr = zuPerson(o, x + sx, y, zz + sz); o.griff = g; }
       // Blick: erst zum Stück, nach dem Ablegen weiter zum nächsten
       let bx = _a.x, by = _a.y, bz = _a.z, w = 0; if (i && t < jobs[i - 1].e + 0.95) { lage(jobs[i - 1], t, _b); w = 1 - W((t - jobs[i - 1].e - 0.05) / 0.6); } else if (i < n - 1 && t > j.e + 0.05) { lage(jobs[i + 1], t, _b); w = W((t - j.e - 0.05) / 0.6); } if (w > 0) { bx = lerp(bx, _b.x, w); by = lerp(by, _b.y, w); bz = lerp(bz, _b.z, w); }

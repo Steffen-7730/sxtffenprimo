@@ -920,7 +920,7 @@ function planPruefen(plan){
     if (n.dg !== undefined) n.dg = Array.isArray(n.dg) ? n.dg.filter(c => DG_CLASSES.includes(c)) : [];
     ['note','un','num'].forEach(k => { if (n[k] !== undefined) n[k] = String(n[k] == null ? '' : n[k]).slice(0, 60); });
     if (n.contour !== undefined && !A300F.CONTOURS[n.contour]) delete n.contour; if (n.loadH !== undefined && !(typeof n.loadH === 'number' && n.loadH >= 0)) delete n.loadH;
-    if (n.build !== undefined && !bauOK(n.build)) delete n.build; r[id] = n;
+    if (n.build !== undefined && !bauOK(n.build)) delete n.build; if (n.build && !n.build.pieces.some(p => !p.unplaced)){ delete n.build; n.cat = 'uld'; } r[id] = n;
   });
   return r;
 }
@@ -998,6 +998,7 @@ function computeWarnings(){
           for (const a of cls) for (const b of (f.dg || [])) if (segConflict(a,b)) W.push({id:p.id, lvl:'bad', t:`Klasse ${a} steht direkt neben Klasse ${b} auf ${q.id}. Diese Klassen müssen getrennt werden (IATA DGR Tabelle 9.3.A).`});
         }
         if ((f.cat === 'per' || f.cat === 'avi') && cls.some(c => c === '6.1' || c === '6.2')) W.push({id:p.id, lvl:'warn', t:`Giftiges oder ansteckendes Gefahrgut neben ${f.cat === 'per' ? 'Lebensmitteln' : 'Tieren'} auf ${q.id}. Nicht nebeneinander laden.`});
+        if (f.cat === 'avi' && /1845/.test(e.un || '')) W.push({id:p.id, lvl:'warn', t:`Trockeneis neben Tieren auf ${q.id}. Es gibt CO₂ ab und nimmt den Tieren die Luft. Nicht nebeneinander laden.`});
         if (f.cat === 'avi' && cls.includes('7')) W.push({id:p.id, lvl:'warn', t:`Radioaktiv neben Tieren auf ${q.id}. Abstand nach Transportkennzahl (TI) einhalten.`});
       }
     }
@@ -1513,6 +1514,7 @@ function renderSpec(){
 function konturOrt(contour, uld){
   const alt = {ac:state.ac, mainCfg:state.mainCfg, lowerCfg:state.lowerCfg}, passt = () => buildPositions().find(p => A300F.contourFor(p, uld) === contour && p.uld.includes(uld)); let r = '';
   const wahl = [[state.ac, state.mainCfg, state.lowerCfg]]; Object.keys(A300F.FLEET).forEach(ac => ['a21','sbs','single'].forEach(m => ['pal','ld3'].forEach(l => { if (ac === 'A300F' || (m === 'a21' && l === 'pal')) wahl.push([ac, m, l]); })));
+  if (uld === 'AKH'){ const klein = w => A300F.FLEET[w[0]].cargoMain ? 1 : 0; wahl.sort((a, b) => klein(a) - klein(b)); } // der AKH ist für A320 und A319 gemacht
   for (const [ac, m, l] of wahl){ state.ac = ac; state.mainCfg = m; state.lowerCfg = l; applyAircraftGlobals(); const p = passt(); if (!p) continue;
     const knopf = (k, v) => $(`#toolbar [data-key="${k}"] [data-val="${v}"]`).textContent; r = 'Flugzeug ' + knopf('ac', ac) + (ac !== 'A300F' ? '' : p.deck === 'main' ? ' und Hauptdeck ' + knopf('mainCfg', m) : ' und Unterdeck ' + knopf('lowerCfg', l)); break; }
   Object.assign(state, alt); applyAircraftGlobals(); return r;
@@ -1703,7 +1705,7 @@ function renderQuick(){
 function intro(){
   return `<div class="card"><h3 style="font-size:24px">So geht's</h3>
   <ol class="steps" style="margin:12px 0 0;display:flex;flex-direction:column;gap:8px;padding:0">
-    <li><span>Tippe im Modell oder unten im Plan auf eine Position.</span></li>
+    <li><span>Tippe im Modell oder im Reiter Ladeplan auf eine Position.</span></li>
     <li><span>Wähle die Frachtart. Die Farbe ändert sich sofort.</span></li>
     <li><span>Trag ULD, Gewicht und bei Gefahrgut die Klasse ein.</span></li>
     <li><span>Im Reiter Ladeplan siehst du alles auf einen Blick, mit Hinweisen zu Gefahrgut und Express.</span></li>

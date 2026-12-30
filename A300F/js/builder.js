@@ -430,6 +430,7 @@ window.A300F = window.A300F || {};
       if (a === 'assign'){
         const pid = root.querySelector('#b-pos').value, out = root.querySelector('#b-assign');
         if (!pid){ out.innerHTML = `<p class="lead">Im aktuellen Ladeplan gibt es keine Position für diese Kontur. ${esc(woPasst(b))}</p>`; return; }
+        if (!b.pieces.some(p => !p.unplaced)){ out.innerHTML = `<ul class="warns"><li class="w w-warn"><span class="w-pos">Leer</span><span>${b.pieces.length ? 'Kein Packstück hat in der Kontur Platz.' : `Auf der ${esc(b.uld)} liegt noch nichts.`} Leg zuerst ein Packstück ${A300F.CONTOURS[b.contour].container ? 'hinein' : 'darauf'}. Eine leere ULD trägst du im Reiter Position mit der Frachtart ULD leer ein.</span></li></ul>`; return; }
         const res = R().checkBuild(b), bad = res.list.filter(m => m.lvl === 'bad');
         b.offen = false; const r = ctx.assign(pid, b, res);
         b.assignedTo = pid; ctx.save();

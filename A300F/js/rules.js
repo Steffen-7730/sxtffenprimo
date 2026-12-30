@@ -163,6 +163,11 @@ window.A300F = window.A300F || {};
     // Gefahrgut, das nicht zusammen auf eine ULD darf
     const kl = [...new Set(pcs.filter(p => !p.unplaced && p.cat === 'dgr' && p.dg).map(p => p.dg))];
     for (let i = 0; i < kl.length; i++) for (let j = i + 1; j < kl.length; j++) if (R.segConflict(kl[i], kl[j])) add(null, 'bad', `Klasse ${kl[i]} und Klasse ${kl[j]} liegen auf derselben ULD. Diese Klassen müssen getrennt werden (IATA DGR Tabelle 9.3.A).`, 'ok');
+    // Tiere und Lebensmittel vertragen sich nicht mit jedem Gefahrgut
+    const da = pcs.filter(p => !p.unplaced), tier = da.some(p => p.cat === 'avi'), essen = da.some(p => p.cat === 'per');
+    if ((tier || essen) && kl.some(c => c === '6.1' || c === '6.2')) add(null, 'bad', `Giftiges oder ansteckendes Gefahrgut liegt mit ${tier ? 'Tieren' : 'Lebensmitteln'} auf derselben ULD. Das gehört getrennt.`, 'ok');
+    if (tier && kl.includes('7')) add(null, 'warn', 'Radioaktiv und Tiere liegen auf derselben ULD. Der Abstand richtet sich nach der Transportkennzahl (TI). Besser trennen.', 'ok');
+    if (tier && da.some(p => p.cat === 'dgr' && /1845/.test(p.un || ''))) add(null, 'warn', 'Trockeneis und Tiere liegen auf derselben ULD. Trockeneis gibt CO₂ ab und nimmt den Tieren die Luft. Besser trennen.', 'ok');
     // Überlappung bei gleicher Höhe (nach Handverschiebung)
     for (let i = 0; i < pcs.length; i++) for (let j = i + 1; j < pcs.length; j++) {
       const a = pcs[i], b = pcs[j]; if (a.unplaced || b.unplaced) continue; const fa = R.footprint(a), fb = R.footprint(b);

@@ -618,7 +618,7 @@
     const tx = -sa * cw * vz, ty = -sa * sw * vz, tz = ca * vz; hand(Z, D, sd, 0, x + r * ca * cw, y + r * ca * sw, g * (z + r * sa), 0.90, 0.20, -0.25, tx, ty, g * tz, 0.92, 0.9, 0.85, -0.35, -0.75, 0.55);
   }
   const G1P = new Float64Array(3), G2P = new Float64Array(3);
-  function lehnen(Z, D) { for (let k = 0; k < 3; k++) { G1P[k] = Z[HA + k]; G2P[k] = Z[HA + 16 + k]; } rumpfFK(D, Z); reichen(D, Z, G1P, G2P, 1, 1, 1); } // Oberkörper kommt mit, wenn der Arm nicht reicht
+  function lehnen(Z, D) { for (let k = 0; k < 3; k++) { G1P[k] = Z[HA + k]; G2P[k] = Z[HA + 16 + k]; } rumpfFK(D, Z); reichen(D, Z, G1P, G2P, 1, 1, 1, 1); } // Oberkörper kommt mit, wenn der Arm nicht reicht
   const LENK = 0.9;
 
   /* ---------- Gehen und Laufen ---------- */
@@ -732,7 +732,7 @@
     if (o.blick) { // Oberkörper dreht etwas mit, hinter dem Rücken wieder weniger
       bx = o.blick[0]; by = o.blick[1]; bz = o.blick[2]; const y = Math.atan2(-bz, bx), w = y * smooth(PI, 2.3, abs(y)); Z[BG] += clamp(w * 0.26, -0.40, 0.40) * bk;
     }
-    rumpfFK(D, Z); if (gf > 0 && (hl || hr && wr > 0)) reichen(D, Z, hl, wr > 0 ? hr : null, wr, sitzt, gf);
+    rumpfFK(D, Z); if (gf > 0 && (hl || hr && wr > 0)) reichen(D, Z, hl, wr > 0 ? hr : null, wr, sitzt, gf, o.knie == null ? 1 : o.knie);
     for (let i = 0; i < 2; i++) {
       const H = i ? P.hr : P.hl, ziel = i ? hr : hl; schulter(D, i); handLage(D, ZA, WA, gA, act, i, ziel, H, gf); if (mi > 0) { handLage(D, ZB, WB, gB, act2, i, ziel, H1, gf); mischHand(H, H1, mi, i, !ziel && gA * ANTEIL[act][i] < 0.5 && gB * ANTEIL[act2][i] < 0.5 ? drehsinn(HA + i * 16) : 0); } arm(D, H, i);
     }
@@ -743,14 +743,14 @@
     }
     kopfFK(D, Z); boden(D, Z, sitzt < 1 ? o.boden : null, 1 - sitzt); bein(D, Z, 0); bein(D, Z, 1); schreibe(P, Z);
   }
-  // Reicht der Arm nicht, hilft der Körper: vorbeugen, in die Knie, strecken
-  function reichen(D, Z, hl, hr, wr, sitzt, gf) {
+  // Reicht der Arm nicht, hilft der Körper: vorbeugen, in die Knie, strecken. kn 0: die Beine bleiben gerade, zum Beispiel vor einer Bordwand
+  function reichen(D, Z, hl, hr, wr, sitzt, gf, kn) {
     const s = D.s, L = (D.l1 + D.l2 + 0.080) * s;
     for (let n = 0; n < 3; n++) {
       let e = 0, tief = 0, su = 0; for (let i = 0; i < 2; i++) { const h = i ? hr : hl; if (!h) continue; schulter(D, i); const x = h[0] - SO[0], y = h[1] - SO[1], z = h[2] - SO[2], d = (sqrt(x * x + y * y + z * z) - L) * (i ? wr : 1) * gf; if (d > 0) { if (d > e) e = d; su += d; tief += d * clamp(-y / (d + L), -1, 1); } }
       // hoch 1: das Ziel liegt über der Schulter, strecken. hoch 0: vorbeugen. Dazwischen weich gemischt, sonst springt der Kopf
       if (e <= 0) return; tief /= su; const hoch = smooth(0.12, -0.30, tief), vor = 1 - hoch, ab = max(0, tief), q = min(e, 0.35);
-      Z[PY] += hoch * min(0.05 * s, e * 0.4) * max(0, -tief) - vor * (1 - sitzt) * q * 0.75 * ab * smooth(-0.62, -0.30, Z[PY] / s); Z[PX] -= vor * (1 - sitzt) * q * 0.20 * ab;
+      Z[PY] += hoch * min(0.05 * s, e * 0.4) * max(0, -tief) - vor * (1 - sitzt) * q * 0.75 * ab * kn * smooth(-0.62, -0.30, Z[PY] / s); Z[PX] -= vor * (1 - sitzt) * q * 0.20 * ab;
       Z[BN] += vor * q * 0.95 - hoch * e * 0.2; Z[PN] += vor * q * 0.95 + hoch * e * 0.35 * (1 + min(0, tief)); rumpfFK(D, Z);
     }
   }

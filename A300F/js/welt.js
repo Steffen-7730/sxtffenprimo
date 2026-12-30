@@ -218,7 +218,7 @@
         const p = X.leute[id], o = S.leute[id], Q = p.P, r = Q.root, t = uhr + p.t, da = !!o && o.vis !== false; p.da = da; if (r.visible !== da) r.visible = da; if (!da) continue;
         if (o.sitzt) { const g = sitzGeraet(o.sitzt); if (p.auf !== g) { g.root.add(r); p.auf = g; p.blob.off = true; r.rotation.set(0, 0, 0); } const q = A.people.sitzPose(g, g._l || 0, t); r.position.set(q.pos[0], q.pos[1], q.pos[2]); if (p.ding) { Q.prop(p.ding, false); p.ding = null; } Q.pose(q.pose); continue; }
         if (p.auf) { vf.add(r); p.auf = null; p.blob.off = false; } r.position.set(o.x, o.y, o.z); r.rotation.set(0, o.h, o.neig || 0); const d = o.steigt ? null : ding(id, o); if (d !== p.ding) { if (p.ding) Q.prop(p.ding, false); if (d) Q.prop(d, true); p.ding = d; }
-        _o.act = o.act; _o.act2 = o.act2; _o.mix = o.mix; _o.k = o.k; _o.k2 = o.k2; _o.t = t; _o.gehen = o.gehen; _o.schwung = o.schwung; _o.weg = o.weg; _o.tempo = o.tempo; _o.hl = o.hl; _o.hr = o.hr; _o.griff = o.griff; _o.blick = o.blick; _o.blickK = o.blickK; _o.beuge = o.beuge; _o.richt = o.richt; _o.flach = o.flach; _o.boden = o.boden; _o.takt = o.takt;
+        _o.act = o.act; _o.act2 = o.act2; _o.mix = o.mix; _o.k = o.k; _o.k2 = o.k2; _o.t = t; _o.gehen = o.gehen; _o.schwung = o.schwung; _o.weg = o.weg; _o.tempo = o.tempo; _o.hl = o.hl; _o.hr = o.hr; _o.griff = o.griff; _o.knie = o.knie; _o.blick = o.blick; _o.blickK = o.blickK; _o.beuge = o.beuge; _o.richt = o.richt; _o.flach = o.flach; _o.boden = o.boden; _o.takt = o.takt;
         // Ein und aussteigen: vom Sitz weich an den Boden daneben
         if (o.steigt) { const g = sitzGeraet(o.steigt), f = o.steigt === 'cockpit' ? P.pilot : S.fz[o.steigt], q = A.people.sitzPose(g, g._l || 0, t), l = R.lok(f, q.pos[0], q.pos[2]), k = M.weich(o.steigK), cp = f === P.pilot, E = AUS[o.steigt] || AUS.x, ks = [0, 1, 2].map(i => M.weich((o.steigK - E[i][0]) / E[i][1])); r.position.set(lerp(l[0], o.x, ks[0]), lerp((cp ? f.y : BODEN) + q.pos[1], o.y, ks[1]), lerp(l[1], o.z, ks[2])); r.rotation.y = M.lerpA(f.h, o.h, E[4] ? M.weich(o.steigK / E[4]) : k); Object.assign(_o, q.pose); _o.act = o.act; _o.act2 = q.pose.act; _o.mix = 1 - o.steigK; _o.beuge = (o.beuge || 0) * (cp ? M.weich(o.steigK / 0.5) * (1 + 1.5 * (1 - k)) : k) + (E[3] || 0) * 4 * k * (1 - k); }
         Q.pose(_o);
@@ -257,16 +257,16 @@
     };
 
     /* ---------- Phasen ---------- */
-    let tuer = st.doors ? 1 : 0; const ph = {n:'turn', u:0, lauf:false, t0:0, bis:0}; X.ph = ph;
+    let tuer = st.doors ? 1 : 0; const ph = {n:'turn', soll:'turn', u:0, lauf:false, t0:0, bis:0}; X.ph = ph;
     let blende = null; // {k, fn, raus, rein}
     const nachholen = () => { const f = blende && blende.fn; blende = null; deck(1); if (f) f(); }; // wartet noch etwas in der Blende, passiert es jetzt
     const ueber = (fn, sofort) => { if (sofort || host.reduced || X.sofort) { nachholen(); fn(); X.dirty = true; return; } if (blende && !blende.fn) { blende = {k:1 - blende.al, fn, al:blende.al}; return; } if (blende) { const g = blende.fn; blende.fn = () => { g(); fn(); }; return; } blende = {k:0, fn, al:1}; };
     const deck = a => { cv.style.opacity = a >= 1 ? '' : a.toFixed(3); schilder.canvas.style.opacity = cv.style.opacity; };
     function blenden(dt) { if (!blende) return; const b = blende; if (b.fn) { b.k += dt / 0.2; b.al = clamp(1 - b.k, 0, 1); if (b.k >= 1) { const f = b.fn; b.fn = null; b.k = 0; f(); X.dirty = true; } } else { b.k += dt / 0.32; b.al = clamp(b.k, 0, 1); if (b.k >= 1) blende = null; } deck(blende ? b.al : 1); }
     X.setPhase = (name, sofort) => {
-      const von = ph.n, setz = (n, u, lauf, bis) => () => { ph.n = n; ph.u = u; ph.lauf = lauf; ph.bis = bis || 0; ph.nach = null; ph.t0 = uhr; };
-      if (sofort || host.reduced || !st.apron) { nachholen(); setz(name, name === 'dep' ? R.dauer(P, 'dep') : 0, false)(); X.dirty = true; return; }
-      if (name === 'arr') ueber(setz('arr', -R.TROLL, true, 0)); else if (name === 'turn') { if (von === 'arr') { ph.bis = R.dauer(P, 'arr'); ph.nach = 'turn'; ph.lauf = true; } else if (von !== 'turn') ueber(setz('turn', 0, false)); } else ueber(setz('dep', 0, true, R.dauer(P, 'dep')));
+      const von = ph.soll, setz = (n, u, lauf, bis) => () => { ph.n = n; ph.u = u; ph.lauf = lauf; ph.bis = bis || 0; ph.nach = null; ph.t0 = uhr; };
+      if (sofort || host.reduced || !st.apron) { nachholen(); ph.soll = name; setz(name, name === 'dep' ? R.dauer(P, 'dep') : 0, false)(); X.dirty = true; return; }
+      ph.soll = name; if (name === 'arr') ueber(setz('arr', -R.TROLL, true, 0)); else if (name === 'turn') { if (von === 'arr') { const weiter = () => { ph.bis = R.dauer(P, 'arr'); ph.nach = 'turn'; ph.lauf = true; }; if (blende && blende.fn) { const g = blende.fn; blende.fn = () => { g(); weiter(); }; } else weiter(); } else if (von !== 'turn') ueber(setz('turn', 0, false)); } else ueber(setz('dep', 0, true, R.dauer(P, 'dep')));
     };
     function phase(dt) { if (!ph.lauf || (blende && blende.fn)) return; ph.u += dt * (ph.nach && ph.u < 0 ? 3.2 : 1.3); if (ph.u >= ph.bis) { ph.u = ph.bis; ph.lauf = false; if (ph.nach === 'turn') { ph.n = 'turn'; ph.t0 = uhr; ph.u = 0; ph.nach = null; } } }
 
@@ -281,7 +281,7 @@
       const drin = {}, spaeter = {}; liste.forEach(p => { drin[p.id] = true; }); const fest = POS.filter(p => !drin[p.id] && host.entry(p.id)).map(p => R.teil(p, host.prof(p.prof))).filter(b => !(items.some(it => it.tuer === b.tuer && b.order > it.order) && (spaeter[b.id] = true))), f = R.film(P, mode, items, geist ? [] : fest); return {f, items:f.items, geist:!!geist, spaeter, idx:Object.fromEntries(f.items.map((it, i) => [it.id, i]))};
     };
     // F aus filmPlan. dann wird aufgerufen, sobald das Bild dunkel ist
-    X.filmStart = (F, u, dann) => ueber(() => { film = F; filmU = u || 0; ph.n = 'turn'; ph.lauf = false; ph.t0 = uhr; X.film = film; filmCam.key = null; fest = null; Object.keys(alt).forEach(k => { if (/an$/.test(k)) delete alt[k]; }); S.uld.length = 0; if (dann) dann(); });
+    X.filmStart = (F, u, dann) => ueber(() => { film = F; filmU = u || 0; ph.n = ph.soll = 'turn'; ph.lauf = false; ph.t0 = uhr; X.film = film; filmCam.key = null; fest = null; Object.keys(alt).forEach(k => { if (/an$/.test(k)) delete alt[k]; }); S.uld.length = 0; if (dann) dann(); });
     X.filmZeit = u => { filmU = u; X.dirty = true; };
     X.filmStop = sofort => { if (!film && !(blende && blende.fn)) return; const nr = plaeneNr; ueber(() => { film = null; X.film = null; if (nr === plaeneNr) geisterWeg(); S.uld.length = 0; S.cur = null; S.cam = null; ph.t0 = uhr; Object.keys(alt).forEach(k => { if (/an$/.test(k)) delete alt[k]; }); X.dirty = true; }, sofort); };
     X.jetzt = () => S.cur;

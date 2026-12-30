@@ -5433,7 +5433,7 @@ float seil(float d, float w, float px) { return clamp((w - d) / px + 0.5, 0.0, 1
     }
 
     // 4b. Palettenbauer im Lager. Erik und Fatma legen einige Stücke von Hand auf, der Rest kommt im Zeitraffer. Netz, Gurte und Türen machen beide
-    const bau = kette ? R.palettenbauer(P, items) : null, jana = kette ? R.pruefer(P, items) : null;
+    const bau = kette ? R.palettenbauer(P, items) : null, jana = kette ? R.pruefer(P, items) : null, carina = kette ? R.aufsicht(P, items) : null;
 
     // 5. Zeitpunkt auswerten
     const alleSegs = []; items.forEach(it => it.segs.forEach(q => alleSegs.push(q))); alleSegs.sort((a, b) => a.t0 - b.t0); film.segs = alleSegs; const _cur = {}, _m = {}, bulkIt = items.find(q => q.bulk);
@@ -5473,7 +5473,7 @@ float seil(float d, float w, float px) { return clamp((w - d) / px + 0.5, 0.0, 1
     const wegB = (q, w) => W((q - w) / 0.8); // Schiebebleche fahren in 0.8 s aus und ein
     function halle(u, S, sg, it, o) {
       const c = hole(S, 'chk'), g = it && it.lehre, sx = it && it.st; S.halle.roll = 0; S.halle.lehre = 'aus'; S.halle.waage = null;
-      person(bau.a.sp, u, hole(S, 'bld1')); person(bau.b.sp, u, hole(S, 'bld2'));
+      person(bau.a.sp, u, hole(S, 'bld1')); person(bau.b.sp, u, hole(S, 'bld2')); person(carina, u, hole(S, 'bsup'));
       const B = S.halle.bleche = [0, 0, 0, 0, 0, 0]; items.forEach(q => { if (q.bulk || u < q.ab) return; const k = site.stationen.indexOf(q.st) * 2, v = q.blech * wegB(u, q.ab) * (1 - wegB(u, q.lehre[0] + 0.75)); B[k] = Math.max(B[k], v); B[k + 1] = B[k]; });
       { const j = it && it.jana; person(jana, u, c); if (j && o) { const bk = Math.max(W((u - j[0]) / 0.6) * (1 - W((u - j[1] + 0.4) / 0.4)), W((u - j[2]) / 0.6) * (1 - W((u - j[3] + 0.4) / 0.4))); if (bk > 0) { c.blick = zuPerson(c, o.x, o.y + 1.2, o.z); c.blickK = bk; } } }
       if (!sg) return;
@@ -5491,17 +5491,23 @@ float seil(float d, float w, float px) { return clamp((w - d) / px + 0.5, 0.0, 1
       g.geh([[x2, z]], 1.5, 'klemmbrett').steh(0.5, 'klemmbrett', H); j.push(g.t); g.bis(it.wiegEnde, 'klemmbrett'); j.push(g.t); g.schritt(x0, z, H, 'klemmbrett', 1.2); });
     g.bis(1e6, 'klemmbrett'); return g.sp;
   };
+  // Carina steht im Film vorne an der Ecke der Halle, dort läuft sie nicht durchs Bild. Ist eine ULD gewogen, gibt sie sie mit dem Daumen für das Vorfeld frei
+  R.aufsicht = (P, items) => {
+    const s = P.site, x = s.halle ? s.halle.x1 - 2.4 : -30.4, z = s.halle ? s.halle.z1 - 3.4 : 57.6, h0 = M.heading(-1, -0.95), h1 = M.heading(s.dolly - 1 - x, s.z - z), g = new Gang(x, z, h0);
+    items.forEach(it => { if (it.lehre) g.bis(it.wiegEnde - 1.8, 'tablet').schritt(x + 0.1, z - 0.05, h1).bis(it.wiegEnde - 0.2, 'warten').steh(1.9, 'daumen').schritt(x, z, h0); });
+    g.bis(1e6, 'tablet'); return g.sp;
+  };
 
   /* ---------- Aufbau im Lager: Stücke von Hand, Netz, Gurte, Türen ----------
      Erik (0) und Fatma (1) haben je einen Rollwagen auf der Bühne. An der Palette stehen beide Wagen vorne, am Container einer vorne und einer hinten an der offenen Seite.
      GASSE ist der freie Weg auf der Bühne neben der ULD, ab Mitte der Bahn. Bei x = Station + UEBER geht es über die Trittbleche auf die andere Seite */
-  const GASSE = 1.82, UEBER = 2.2, STEH = 0.42, BLATT = 0.5; // so weit stehen sie vor der Vorderseite vom Stück und vor dem Türblatt
+  const GASSE = 1.845, UEBER = 2.2, STEH = 0.42, BLATT = 0.5; // so weit stehen sie vor der Vorderseite vom Stück und vor dem Türblatt
   // Boden in der Halle. Bühne und Schiebebleche liegen auf einer Höhe, die Trittbleche 6 cm tiefer. [für die Füße, weich für den Körper]
   R.hallenboden = (s, st, blech) => { const B = s.buehne, yB = BODEN + B.y, yT = BODEN + s.hoch; return [(x, z) => Math.abs(z - s.z) >= B.innen - (Math.abs(x - st) < 1.85 ? blech : 0) ? yB : yT, (x, z) => lerp(yT, yB, W((Math.abs(z - s.z) - B.innen + blech * (1 - W((Math.abs(x - st) - 1.6) / 0.5)) + 0.3) / 0.6))]; };
-  /* it.hand kommt aus cargo3d: von und nach im Raum der ULD, w h d, wer, zeit [absetzen, liegt] als Anteil der Bauzeit, vorn: was in Augenhöhe am weitesten vorsteht.
+  /* it.halb ist die halbe Länge der ULD selbst, it.len die Länge vom Platz im Flugzeug. it.hand kommt aus cargo3d: von und nach im Raum der ULD, w h d, wer, zeit [absetzen, liegt] als Anteil der Bauzeit, vorn: was in Augenhöhe am weitesten vorsteht.
      Gibt {T Bauzeit, S [Erik, Fatma] Spur mit Stücken oder null, um [Weg danach], netz Zeiten vom Sichern, lage(t)} */
   R.handplan = (P, it, einzeln) => {
-    const s = P.site, T = A.hand, G = s.buehne.wagen, st = it.st, y0 = BODEN + s.hoch, yD = BODEN + s.buehne.y, b1 = it.wz / 2, vorn = Math.max(b1, it.vorn || 0), hinten = Math.max(b1, it.hinten || 0), hl = it.len / 2, zM = s.z, con = it.con, hand = it.hand || [];
+    const s = P.site, T = A.hand, G = s.buehne.wagen, st = it.st, y0 = BODEN + s.hoch, yD = BODEN + s.buehne.y, b1 = it.wz / 2, vorn = Math.max(b1, it.vorn || 0), hinten = Math.max(b1, it.hinten || 0), hl = it.halb || it.len / 2, zM = s.z, con = it.con, hand = it.hand || [];
     it.blech = clamp(s.buehne.innen - b1 - 0.05, 0, 0.6); const O = it.orte = {yD, zurueck:[clamp(Math.max(1.92, vorn + 0.55), 0, 2.62), clamp(Math.max(1.92, hinten + 0.55), 0, 2.62)]}, boden = it.boden = R.hallenboden(s, st, it.blech), hat = [0, 1].map(w => hand.some(h => (h.wer || 0) === w));
     const vz = [1, -1], vL = 1.2, vF = 1.35, zv = zM + Math.max(b1 + 0.75, vorn + 0.35), ort = (x, z, h) => ({x, z, h});
     const amWagen = [0, 1].map(w => Math.max(con ? 0.66 : 0.72, STEH + hand.reduce((m, h) => (h.wer || 0) === w ? Math.max(m, con ? h.w : h.d) : m, 0) / 2)); // Abstand zur Mitte vom Rollwagen
@@ -5533,7 +5539,7 @@ float seil(float d, float w, float px) { return clamp((w - d) / px + 0.5, 0.0, 1
     // Blick auf einen Punkt der Welt, weich an von t0 bis t1
     const auf = (t0, t1, f) => (t, o) => { const q = f(t); o.blick = zuPerson(o, q[0], q[1], q[2]); o.blickK = W((t - t0) / 0.6) * (1 - W((t - t1 + 0.6) / 0.6)); };
     L.forEach((it, i) => {
-      const O = it.orte, B = S1(it, 'build'), N = S1(it, 'net'), G = S1(it, 'gauge'), y0 = BODEN + s.hoch, st = it.st, hl = it.len / 2, hd = it.handplan, nz = it.netz, n0 = N.t0 + nz.vor, ho = it.hochBau || 1.6, nx = L[i + 1];
+      const O = it.orte, B = S1(it, 'build'), N = S1(it, 'net'), G = S1(it, 'gauge'), y0 = BODEN + s.hoch, st = it.st, hl = it.halb || it.len / 2, hd = it.handplan, nz = it.netz, n0 = N.t0 + nz.vor, ho = it.hochBau || 1.6, nx = L[i + 1];
       const stapel = t => [st, y0 + 0.3 + 0.7 * ho * W((t - B.t0) / B.d), zM], rein = t => [st + hl + 0.1, y0 + 0.75 + 0.15 * Math.sin((t - B.t0) * 1.1), zM - 0.1], weg = t => [st + (s.waage - st) * M.fahr((t - G.t0) / G.d, 0.2), y0 + 1.0, zM], ziel = it.con ? rein : stapel;
       // Zwischendurch vom Klemmbrett hochsehen
       const hoch = (a, b) => (t, o) => { const q = ziel(t), v = (((t - B.t0) % 3.6) + 3.6) % 3.6; o.blick = zuPerson(o, q[0], q[1], q[2]); o.blickK = W((v - 1.2) / 0.5) * (1 - W((v - 2.7) / 0.5)) * W((t - a) / 0.6) * (1 - W((t - b + 0.7) / 0.6)); };
@@ -5611,7 +5617,7 @@ float seil(float d, float w, float px) { return clamp((w - d) / px + 0.5, 0.0, 1
     const s = P.site, z = P.AC.L / 54.08;
     if (film.mode === 'chain') {
       // Container: schräg von der offenen Seite, damit man das Füllen sieht
-      if (it.con && (k === 'build' || k === 'net')) { const hl = it.len / 2, r = it.hinten > 1.3 ? 0.9 : 0; return setzC(C, 'cbau' + it.st, [Math.min(it.st + hl + 4.9 + r, s.lehre - 0.15), -0.4, 57.2 + r], [it.st + hl * 0.4 + 0.35, -3.55, 49.95], (k === 'net' ? lerp(3.5, 3.2, W(S.cur.e * 3)) : 3.5) + 0.6 * r); }
+      if (it.con && (k === 'build' || k === 'net')) { const hl = it.halb || it.len / 2, r = it.hinten > 1.3 ? 0.9 : 0; return setzC(C, 'cbau' + it.st, [Math.min(it.st + hl + 4.9 + r, s.lehre - 0.15), -0.4, 57.2 + r], [it.st + hl * 0.4 + 0.35, -3.55, 49.95], (k === 'net' ? lerp(3.5, 3.2, W(S.cur.e * 3)) : 3.5) + 0.6 * r); }
       if (k === 'build' || k === 'net') return setzC(C, 'bau' + it.st, [it.st + 4.5, -0.5, 58.8], [it.st - 0.15, -3.3, 49.7], k === 'net' ? lerp(4.2, 3.2, W(S.cur.e * 3)) : 4.2);
       if (k === 'gauge') { const o = S.uld[it.i], g = o && o.vis ? W((o.x - s.lehre) / (s.waage - s.lehre)) : 0; return setzC(C, 'lehre', [-23.4 + 3.2 * g, 0.4, 54], [-32.4 + 3.2 * g, -3.2 - 0.6 * g, 49.9], 6.2); } // schräg von vorn durch die Lehre, keine Stütze davor. Danach geht die Kamera mit
       if (k === 'weigh') return setzC(C, 'waage', [-14, 0.6, 60], [-25, -3.6, 50], 7);
@@ -6031,7 +6037,7 @@ float seil(float d, float w, float px) { return clamp((w - d) / px + 0.5, 0.0, 1
     X.filmPlan = (mode, liste, geist) => {
       plaeneNr++;
       const items = liste.map(p => { const t = R.teil(p, host.prof(p.prof)); let e = host.entry(p.id), o; if (geist) { e = {cat:'gen', uld:p.uld[0], kg:0}; o = geister.get(p.id); if (!o || o.key !== schluessel(p, e)) o = setzeFracht(geister, p.id, e, GEIST); } else { o = fracht.get(p.id); if (!o || o.key !== schluessel(p, e)) { o = setzeFracht(fracht, p.id, e, host.farbe(p)); wartet = wartet.filter(i => i !== p.id); } }
-        t.kg = +e.kg || 0; t.con = !!(o && o.F && o.F.con); { const bad = e.build ? A.rules.checkBuild(e.build).list.filter(m => m.lvl === 'bad') : []; t.passt = !bad.some(m => m.art === 'kontur'); const U = A.ULD[e.uld], g = U && U.mgw[p.deck === 'main' ? 'main' : 'lower']; t.grenze = g ? g.v : 0; t.schwer = !!(g && t.kg > g.v); } if (o && o.B) { t.n = o.B.n; t.teile = o.B.heim; t.raum = o.raum; } if (o && o.C) { const C = o.C; t.hand = C.hand; t.bauzeit = C.bauzeit; t.tueren = C.tueren; t.vorn = C.vorn; t.hinten = C.hinten; t.kalt = C.spec.kalt; t.hochBau = C.hoch; t.leer = C.spec.cat === 'uld' && !C.spec.pieces; } t.cat = geist ? '' : e.cat; return t; });
+        t.kg = +e.kg || 0; t.con = !!(o && o.F && o.F.con); { const bad = e.build ? A.rules.checkBuild(e.build).list.filter(m => m.lvl === 'bad') : []; t.passt = !bad.some(m => m.art === 'kontur'); const U = A.ULD[e.uld], g = U && U.mgw[p.deck === 'main' ? 'main' : 'lower']; t.grenze = g ? g.v : 0; t.schwer = !!(g && t.kg > g.v); } if (o && o.B) { t.n = o.B.n; t.teile = o.B.heim; t.raum = o.raum; } if (o && o.C) { const C = o.C; t.hand = C.hand; t.bauzeit = C.bauzeit; t.tueren = C.tueren; t.halb = C.spec.len / 2; t.vorn = C.vorn; t.hinten = C.hinten; t.kalt = C.spec.kalt; t.hochBau = C.hoch; t.leer = C.spec.cat === 'uld' && !C.spec.pieces; } t.cat = geist ? '' : e.cat; return t; });
       // Was nach der gewählten Position durch dieselbe Tür kommt, steht im Film noch nicht drin. Sonst führe die ULD durch andere hindurch
       const drin = {}, spaeter = {}; liste.forEach(p => { drin[p.id] = true; }); const fest = POS.filter(p => !drin[p.id] && host.entry(p.id)).map(p => R.teil(p, host.prof(p.prof))).filter(b => !(items.some(it => it.tuer === b.tuer && b.order > it.order) && (spaeter[b.id] = true))), f = R.film(P, mode, items, geist ? [] : fest); return {f, items:f.items, geist:!!geist, spaeter, idx:Object.fromEntries(f.items.map((it, i) => [it.id, i]))};
     };

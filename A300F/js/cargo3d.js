@@ -44,8 +44,11 @@ vec3 bewege(vec3 p) {
   if (ar < 5.5) { vec3 h = vec3(aZ.x, 0.0, aZ.y); return h + dreh(p - h, winkel()); }
   if (ar < 6.5) return uK >= aT.y ? vec3(0.0) : p - vec3(0.0, 0.35 * smoothstep(aT.y - aT.z, aT.y, uK), 0.0);
   if (ar < 7.5) { float v = clamp((uS - ${T_NETZ[0].toFixed(3)}) / ${(T_NETZ[1] - T_NETZ[0]).toFixed(3)}, 0.0, 1.0); if (v >= 1.0) return p;
-    float b = smoothstep(0.0, 0.36, v), t = smoothstep(0.24 + 0.2 * aT.y, 0.72 + 0.28 * aT.y, v); vec3 s = p + aZ.xyz;
-    s.xz *= mix(0.42, 1.0, b); s.y += 0.3 * (1.0 - b) + 0.05 * sin(s.x * 5.0 + s.z * 4.0 + v * 9.0) * (1.0 - t); vec3 c = vec3(s.x, p.y, s.z); return mix(mix(s, c, t), mix(c, p, t), t); }
+    // Oben ausbreiten und auflegen. aZ.xyz zeigt zur Kante der Ladung, aZ.w ist die Länge der Seite, aT.y der Weg ab der Kante, aT.z die Höhe beim Ausbreiten
+    float b = smoothstep(0.0, 0.34, v), t = smoothstep(0.16, 0.58, v), z = smoothstep(0.26, 1.0, v), r = aZ.w > 0.01 ? clamp((aT.y - aZ.w * (1.0 - z)) / max(aT.y, 0.001), 0.0, 1.0) : 1.0; vec3 e = p + aZ.xyz, n = vec3(normal.x, 0.0, normal.z);
+    vec3 k = vec3(e.x * mix(0.42, 1.0, b), mix(aT.z + 0.3 * (1.0 - b) + 0.05 * sin(e.x * 5.0 + e.z * 4.0 + v * 9.0), e.y, t), e.z * mix(0.42, 1.0, b));
+    // Seiten: der Saum geht voran, der Rest liegt so lange gefaltet an der Kante
+    return k - aZ.xyz * r + (1.0 - r) * (n * (0.03 + 0.05 * fract(aT.y * 1.7)) - vec3(0.0, 0.10 * fract(aT.y * 2.3), 0.0)) + n * 0.07 * sin(3.14159 * r) * (1.0 - z); }
   return p;
 }
 `;
@@ -133,19 +136,19 @@ float seil(float d, float w, float px) { return clamp((w - d) / px + 0.5, 0.0, 1
  float ar = vL.x, hoehe = 0.0, rR = 0.5, rW = 0.0, glanz = 0.0; vec2 bm = vec2(0.0);
  if (ar > 6.5 && ar < 7.5) { // Netz: Rauten aus Seil mit Knoten, dazu ein weicher dunkler Saum als Kontaktschatten
   float v = (uS - ${T_NETZ[0].toFixed(3)}) / ${(T_NETZ[1] - T_NETZ[0]).toFixed(3)}; if (v <= 0.0) discard;
-  float a = vF.x + vF.y, b = vF.x - vF.y, w = 0.0062, da = (0.5 - abs(fract(a) - 0.5)) * vF.z, db = (0.5 - abs(fract(b) - 0.5)) * vF.z;
-  float pa = length(vec2(dFdx(a), dFdy(a))) * vF.z + 1e-5, pb = length(vec2(dFdx(b), dFdy(b))) * vF.z + 1e-5, pr = length(vec2(dFdx(vF.w), dFdy(vF.w))) + 1e-5, p = max(pa, pb);
-  float ca = seil(da, w, pa), cb = seil(db, w, pb), cr = seil(vF.w, 0.010, pr), kn = 1.0 - smoothstep(w * 1.9 - p * 0.5, w * 1.9 + p * 0.5, length(vec2(da, db)));
+  float a = vF.x + vF.y, b = vF.x - vF.y, wn = clamp(uN - 1.0, 0.0, 1.0), da = (0.5 - abs(fract(a) - 0.5)) * vF.z, db = (0.5 - abs(fract(b) - 0.5)) * vF.z;
+  float pa = length(vec2(dFdx(a), dFdy(a))) * vF.z + 1e-5, pb = length(vec2(dFdx(b), dFdy(b))) * vF.z + 1e-5, pr = length(vec2(dFdx(vF.w), dFdy(vF.w))) + 1e-5, p = max(pa, pb), w = max(0.0062, 0.55 * p * wn); // uN über 1: Seile mindestens so breit, dass man sie sieht
+  float ca = seil(da, w, pa), cb = seil(db, w, pb), cr = seil(vF.w, max(0.010, 0.9 * pr * wn), pr), kn = 1.0 - smoothstep(w * 1.9 - p * 0.5, w * 1.9 + p * 0.5, length(vec2(da, db)));
   float c = max(max(ca, cb), max(cr, kn * min(1.0, 0.03 / p))), mi = min(min(da, db), vF.w - 0.004), ho = (1.0 - smoothstep(w * 0.5, w + 0.026, mi)) * 0.42 * clamp(0.02 / p, 0.0, 1.0), al = c + ho * (1.0 - c);
   float nah = clamp(0.006 / p, 0.0, 1.0), laengs = da < db ? b : a; float dr = sin((laengs * vF.z + min(da, db) * 0.8) * 300.0); diffuseColor.rgb *= 1.0 + (0.22 * dr - 0.35 * pow(clamp(min(da, db) / w, 0.0, 1.0), 2.0)) * nah;
   hoehe = nah * w * sqrt(max(0.0, 1.0 - pow(min(1.0, min(da, db) / w), 2.0))) * 0.9;
-  diffuseColor.rgb *= c / max(al, 1e-3); diffuseColor.a = al * smoothstep(0.0, 0.12, v) * mix(0.35, 1.0, clamp(0.012 / p, 0.0, 1.0)); // aus der Ferne tritt das Netz zurück
+  diffuseColor.rgb *= c / max(al, 1e-3); diffuseColor.a = al * smoothstep(0.0, 0.12, v) * mix(mix(0.35, 1.0, clamp(0.012 / p, 0.0, 1.0)), 1.0, wn); // aus der Ferne tritt das Netz zurück
  } else if (ar > 7.5 && ar < 8.5) { // Folie: wickelt sich in Bahnen von unten nach oben
   float P = uS / ${T_FOLIE.toFixed(3)} * vL.z, m = floor(P - vF.z), g = 0.30; if (uS <= 0.0 || (uS < ${T_FOLIE.toFixed(3)} && (m < 0.0 || vF.w > g * (m + vF.z) + 0.46))) discard;
   vec2 q = vF.xy; float n0 = texture2D(tDetail, vec2(q.x * 0.10, q.y * 0.75 + q.x * 0.04)).g, n1 = texture2D(tDetail, vec2(q.x * 0.10 + 0.004, q.y * 0.75 + q.x * 0.04)).g, n2 = texture2D(tDetail, vec2(q.x * 0.10, q.y * 0.75 + q.x * 0.04 + 0.012)).g; bm = vec2(n0 - n1, n0 - n2) * 1.5;
   float ba = abs(fract((vF.w - g * vF.z) / g) - 0.5) * g, px = length(vec2(dFdx(vF.w), dFdy(vF.w))) + 1e-5; diffuseColor.a = 0.05 + 0.07 * smoothstep(0.5, 0.75, n0) + 0.13 * seil(ba, 0.004, px); rR = 0.13; rW = 1.0; glanz = 0.8;
  } else if (ar > 8.5) { float v = smoothstep(0.66, 0.76, uS); if (v <= 0.0) discard; diffuseColor.a *= v; }
- diffuseColor.a *= uN; if (diffuseColor.a < 0.004) discard; // uN blendet mit der Entfernung
+ diffuseColor.a *= min(uN, 1.0); if (diffuseColor.a < 0.004) discard; // uN blendet mit der Entfernung
 `;
   const F_NORMAL2 = `
  if (hoehe > 0.0 || rW > 0.0) {
@@ -155,7 +158,7 @@ float seil(float d, float w, float px) { return clamp((w - d) / px + 0.5, 0.0, 1
   roughnessFactor = mix(roughnessFactor, rR, rW);
  }
 `;
-  const F_GLANZ = ' if (glanz > 0.0) { vec3 sp = reflectedLight.directSpecular + reflectedLight.indirectSpecular; diffuseColor.a = clamp(diffuseColor.a + max(sp.r, max(sp.g, sp.b)) * glanz * uN, 0.0, 0.92); }\n';
+  const F_GLANZ = ' if (glanz > 0.0) { vec3 sp = reflectedLight.directSpecular * 0.3 + reflectedLight.indirectSpecular * 0.15; diffuseColor.a = clamp(diffuseColor.a + max(0.0, max(sp.r, max(sp.g, sp.b)) - 0.02) * glanz * min(uN, 1.0), 0.0, 0.92); }\n'; // Glanz nur schwach, sonst liegt ein weißer Schleier auf der Fracht
 
   // Material aus dem Baukasten holen und die eigenen Oberflächen einhängen. Alle ULD teilen sich die Programme
   function stoffFest(uni) {
@@ -550,7 +553,7 @@ float seil(float d, float w, float px) { return clamp((w - d) / px + 0.5, 0.0, 1
   function netzzug(H, K, d, mx) {
     const f = Math.min(FUSS, H[0][1] * 0.6), g = Math.min(FUSS, H[H.length - 1][1] * 0.6), V = versetzt([[H[0][0], f], ...H, [H[H.length - 1][0], g]], d), P = [[K.b0 + 0.028, 0.038, -0.8, 0.6], ...V, [K.b1 - 0.028, 0.038, 0.8, 0.6]], n = P.length, o = []; let l = 0;
     P.forEach((p, i) => { if (i) { const v = P[i - 1], a = Math.hypot(p[0] - v[0], p[1] - v[1]), m = Math.max(1, Math.ceil(a / mx)); for (let k = 1; k < m; k++) o.push({z:v[0] + (p[0] - v[0]) * k / m, y:v[1] + (p[1] - v[1]) * k / m, nz:0, ny:0, l:l + a * k / m, i:i - k / m}); l += a; } o.push({z:p[0], y:p[1], nz:p[2], ny:p[3], l, i}); });
-    o.forEach((p, i) => { if (!p.nz && !p.ny) { const a = o[i - 1], b = o[i + 1], dz = b.z - a.z, dy = b.y - a.y, q = Math.hypot(dz, dy); p.nz = -dy / q; p.ny = dz / q; } }); const li = o.find(p => p.i === 2), re = o.find(p => p.i === n - 3); o.forEach(p => { p.s = p.l < li.l ? -1 : p.l > re.l ? 1 : 0; p.d = p.s < 0 ? li.l - p.l : p.s > 0 ? p.l - re.l : 0; p.zs = p.s < 0 ? li.z - p.d : p.s > 0 ? re.z + p.d : p.z; }); o.L = l; o.fuss = [o.findIndex(p => p.i === 1), o.findIndex(p => p.i === n - 2)]; return o;
+    o.forEach((p, i) => { if (!p.nz && !p.ny) { const a = o[i - 1], b = o[i + 1], dz = b.z - a.z, dy = b.y - a.y, q = Math.hypot(dz, dy); p.nz = -dy / q; p.ny = dz / q; } }); const li = o.find(p => p.i === 2), re = o.find(p => p.i === n - 3); o.forEach(p => { p.s = p.l < li.l ? -1 : p.l > re.l ? 1 : 0; const k = p.s < 0 ? li : p.s > 0 ? re : p; p.d = Math.abs(p.l - k.l); p.D = p.s < 0 ? li.l : p.s > 0 ? l - re.l : 0; p.ky = k.y; p.kz = k.z; }); o.L = l; o.fuss = [o.findIndex(p => p.i === 1), o.findIndex(p => p.i === n - 2)]; return o;
   }
   // Zwei Punktreihen verbinden. Kein Dreieck darf nur aus Randpunkten bestehen, sonst wird es eine volle Fläche
   function naht(A, B, la, lb) {
@@ -560,13 +563,13 @@ float seil(float d, float w, float px) { return clamp((w - d) / px + 0.5, 0.0, 1
   }
   function netz(Hu, spec) {
     const X0 = Hu.x0 - 0.012, X1 = Hu.x1 + 0.012, xr = Hu.len / 2 - 0.028, Y0 = Hu.y1 + 0.55, K = Hu.K, B = K.b1 - K.b0, pu = Hu.len / Math.round(Hu.len / 0.27), pz = B / Math.round(B / 0.27); D.farbe(0xece8dc).stoff('fabric', 0).look(0, 0, 0, 0, 0); const w = ZELL.weiss, wu = (w[0] + w[2]) / 2, wv = (w[1] + w[3]) / 2;
-    let n = Hu.gleich ? Math.max(4, Math.round((X1 - X0) / 0.42)) : Hu.G.length - 1, G = []; for (let k = 0; k <= n; k++) { const g = Hu.gleich ? Hu.G[0] : Hu.G[k], x = X0 + (X1 - X0) * k / n; G.push({x, q:netzzug(g.H, K, 0.012, 0.55)}); } const L0 = G[0].q.L, pv = L0 / Math.round(L0 / 0.27), mm = 1 / Math.hypot(1 / pu, 1 / pv), pk = (x, y, z, a, b, c, S0, d, A0, A1, r) => { D.bew(7, d, 0, S0[0] - x, S0[1] - y, S0[2] - z, 0); D.s0 = A0; D.s1 = A1; D.s2 = mm; D.s3 = r; return D.ecke(x, y, z, a, b, c, wu, wv); };
+    let n = Hu.gleich ? Math.max(4, Math.round((X1 - X0) / 0.42)) : Hu.G.length - 1, G = []; for (let k = 0; k <= n; k++) { const g = Hu.gleich ? Hu.G[0] : Hu.G[k], x = X0 + (X1 - X0) * k / n; G.push({x, q:netzzug(g.H, K, 0.012, 0.55)}); } const L0 = G[0].q.L, pv = L0 / Math.round(L0 / 0.27), mm = 1 / Math.hypot(1 / pu, 1 / pv), pk = (x, y, z, a, b, c, k, d, l, A0, A1, r) => { D.bew(7, d, Y0, k[0] - x, k[1] - y, k[2] - z, l); D.s0 = A0; D.s1 = A1; D.s2 = mm; D.s3 = r; return D.ecke(x, y, z, a, b, c, wu, wv); };
     // Mantel über die Längsseiten und oben
-    G.forEach((g, k) => { const xk = k === 0 ? 0 : k === n ? 0 : Math.min(g.x - X0, X1 - g.x), fl = g.q[g.q.fuss[0]].l, fr = g.q[g.q.fuss[1]].l; g.v = g.q.map(p => { const am = Math.min(1, p.l < fl ? p.l / fl : p.l > fr ? (g.q.L - p.l) / (g.q.L - fr) : 1), x = k === 0 ? -xr * (1 - am) + g.x * am : k === n ? xr * (1 - am) + g.x * am : g.x; return pk(x, p.y, p.z, 0, p.ny, p.nz, [x, Y0, p.zs], Math.min(1, p.d / 2.2), x / pu + 0.5, p.l / pv * g.q.L / g.q.L, Math.min(xk + 0.001, Math.abs(p.l - fl), Math.abs(p.l - fr))); }); });
+    G.forEach((g, k) => { const xk = k === 0 ? 0 : k === n ? 0 : Math.min(g.x - X0, X1 - g.x), fl = g.q[g.q.fuss[0]].l, fr = g.q[g.q.fuss[1]].l; g.v = g.q.map(p => { const am = Math.min(1, p.l < fl ? p.l / fl : p.l > fr ? (g.q.L - p.l) / (g.q.L - fr) : 1), x = k === 0 ? -xr * (1 - am) + g.x * am : k === n ? xr * (1 - am) + g.x * am : g.x; return pk(x, p.y, p.z, 0, p.ny, p.nz, [g.x, p.ky, p.kz], p.d, p.D, x / pu + 0.5, p.l / pv * g.q.L / g.q.L, Math.min(xk + 0.001, Math.abs(p.l - fl), Math.abs(p.l - fr))); }); });
     for (let k = 0; k < n; k++) naht(G[k].v, G[k + 1].v, i => G[k].q[i].l / G[k].q.L, j => G[k + 1].q[j].l / G[k + 1].q.L, false);
     // Stirnseiten
     [[G[0], -1, X0], [G[n], 1, X1]].forEach(([g, s, xe]) => {
-      const C = g.q.filter((p, i) => p.s === 0), z0 = C[0].z, z1 = C[C.length - 1].z, sp = []; const R = 4; C.forEach(p => { const fz = K.b0 + 0.028 + (p.z - z0) / (z1 - z0) * (B - 0.056), ro = Math.min(p.z - z0, z1 - p.z) + 0.001, F = Math.min(FUSS, p.y * 0.6), r = []; for (let k = 0; k <= R; k++) { const y = k < R ? p.y + (F - p.y) * k / (R - 1) : 0.038, x = k < R ? xe : s * xr, z = k < R ? p.z : fz, d = k < R ? p.y - y : p.y - 0.038; r.push(pk(x, y, z, s, 0, 0, [xe + s * d, Y0, z], Math.min(1, d / 2.2), z / pz + 0.5, y / pv, Math.min(ro, k === R - 1 ? 0 : k === R ? F : Math.min(p.y - y + 0.001, y - F)))); } sp.push(r); });
+      const C = g.q.filter((p, i) => p.s === 0), z0 = C[0].z, z1 = C[C.length - 1].z, sp = []; const R = 4; C.forEach(p => { const fz = K.b0 + 0.028 + (p.z - z0) / (z1 - z0) * (B - 0.056), ro = Math.min(p.z - z0, z1 - p.z) + 0.001, F = Math.min(FUSS, p.y * 0.6), r = []; for (let k = 0; k <= R; k++) { const y = k < R ? p.y + (F - p.y) * k / (R - 1) : 0.038, x = k < R ? xe : s * xr, z = k < R ? p.z : fz, d = p.y - y; r.push(pk(x, y, z, s, 0, 0, [xe, p.y, p.z], d, p.y - 0.038, z / pz + 0.5, y / pv, Math.min(ro, k === R - 1 ? 0 : k === R ? F : Math.min(p.y - y + 0.001, y - F)))); } sp.push(r); });
       for (let c = 0; c < sp.length - 1; c++) for (let k = 0; k < R; k++) { const a = sp[c][k], b = sp[c + 1][k], d = sp[c][k + 1], e = sp[c + 1][k + 1]; const R4 = v => D.s[v * 4 + 3], q = Math.max(R4(a), R4(e)) >= Math.max(R4(b), R4(d)) ? [a, b, e, a, e, d] : [b, e, d, b, d, a]; if (s > 0) { D.drei(q[0], q[1], q[2]); D.drei(q[3], q[4], q[5]); } else { D.drei(q[0], q[2], q[1]); D.drei(q[3], q[5], q[4]); } }
     }); D.fest(); return {pu, pz};
   }

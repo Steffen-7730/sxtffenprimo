@@ -85,8 +85,19 @@
     const dunst = (() => { const N = 34, p = [], a = [], rnd = kit.rng('dunst'); for (let k = 0; k < N; k++) { p.push(0, 0, 0); a.push((k + rnd()) / N, rnd() * 6.28); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('aP', new THREE.Float32BufferAttribute(a, 2));
       const m = new THREE.Points(g, new THREE.ShaderMaterial({transparent:true, depthWrite:false, uniforms:{uT:{value:0}, uQ:{value:new V3()}, uF:{value:900}, uC:{value:new THREE.Color(1, 1, 1)}}, vertexShader:'attribute vec2 aP; uniform float uT, uF; uniform vec3 uQ; varying float vA; void main(){ float l = fract(uT * 0.3 + aP.x); vec3 q = uQ + vec3(-0.9 * l * l, 0.05 + 1.5 * l, 0.5 * l * l) + vec3(sin(aP.y + l * 3.0), 0.0, cos(aP.y * 1.7 + l * 2.0)) * (0.03 + 0.16 * l); vA = 0.17 * smoothstep(0.0, 0.1, l) * (1.0 - l); vec4 v = modelViewMatrix * vec4(q, 1.0); gl_Position = projectionMatrix * v; gl_PointSize = uF * (0.12 + 0.62 * l) / max(0.5, -v.z); }', fragmentShader:'uniform vec3 uC; varying float vA; void main(){ gl_FragColor = vec4(uC, vA * smoothstep(0.5, 0.05, length(gl_PointCoord - 0.5))); }'}));
       m.frustumCulled = false; m.renderOrder = 6; m.visible = false; vf.add(m); return m; })();
-    X.setMood = () => { const m = st.apron ? (st.mood || 'tag') : 'studio'; if (L.mood !== m) L.setMood(m); lachen.visible = st.apron && L.night > 0.2; lachen.material.opacity = L.night > 0.5 ? 0.3 : 0.12; regen.visible = st.apron && L.wet > 0; X.dirty = true; };
-    X.setQuality = q => { L.setQuality(q); dichte = null; probe = null; satt = false; zeiten = []; X.resize(); };
+    // Warme Luft hinter laufenden Triebwerken und über dem Bodenstromgerät. Nur hohe Qualität und nur, wenn sie im Bild liegt
+    const luft = A.look.waerme(3), luA = new V3(), luB = new V3(), luC = new V3(); scene.add(luft.mesh);
+    const imBild = (x, y, z, weit) => { if (luC.set(x, y, z).distanceTo(camera.position) > weit) return false; luC.project(camera); return luC.z < 1 && Math.abs(luC.x) < 1.15 && Math.abs(luC.y) < 1.15; };
+    function waermen() {
+      const an = st.apron && L.quality === 'hoch', h = an && !film && ph.n !== 'turn' ? S.flug.heiss || 0 : 0, E = plane.eng; let da = false;
+      [-1, 1].forEach((s, i) => { let k = 0; if (h > 0.01 && E) { luA.set(flug.position.x + E.x + E.len * 0.5, AC.cy + E.y, s * E.z); luB.set(E.r * 9, E.r * 0.35, 0); if (imBild(luA.x, luA.y, luA.z, 150) || imBild(luA.x + luB.x, luA.y, luA.z, 150)) { k = 0.085 * h; da = true; } } luft.set(i, luA, luB, E ? E.r * 0.62 : 1, E ? E.r * 1.9 : 1, k); });
+      { let k = 0; if (an && dunst.visible) { luA.copy(dunst.material.uniforms.uQ.value); luB.set(-0.5, 2.3, 0.3); if (imBild(luA.x, luA.y, luA.z, 34)) { k = 0.045; da = true; } } luft.set(2, luA, luB, 0.13, 0.5, k); }
+      luft.mesh.visible = da; if (da) luft.uhr.value = uhr % 1000;
+    }
+    // Lampen strahlen bei Dunkelheit, nur in hoher Qualität
+    const strahlen = () => { const s = st.apron && L.quality === 'hoch' ? L.night > 0.5 ? 1 : L.night > 0.2 ? 0.55 : L.wet > 0 ? 0.45 : 0 : 0; kit.SCHEIN.value = s; if (s) camera.layers.enable(1); else camera.layers.disable(1); };
+    X.setMood = () => { const m = st.apron ? (st.mood || 'tag') : 'studio'; if (L.mood !== m) L.setMood(m); lachen.visible = st.apron && L.night > 0.2; lachen.material.opacity = L.night > 0.5 ? 0.3 : 0.12; regen.visible = st.apron && L.wet > 0; strahlen(); X.dirty = true; };
+    X.setQuality = q => { L.setQuality(q); strahlen(); dichte = null; probe = null; satt = false; zeiten = []; X.resize(); };
 
     /* ---------- Flugzeug wechseln ---------- */
     X.setAircraft = () => {
@@ -149,11 +160,11 @@
     const naheTuer = q => { const t = q.t, x = t.tuer === 'main' ? P.xM : t.tuer === 'lfwd' ? P.xF : t.tuer === 'laft' ? P.xA : P.xB; return Math.abs(t.x - x) < (t.main ? 5.2 : 3.6); };
     function zeigeFracht() {
       const lack = hull === 'lack', im = film ? film.idx : null, Z = film && film.geist ? geister : fracht;
-      fracht.forEach((o, id) => { if (film && (film.geist || im[id] != null)) return; o.root.visible = (o.pl.d ? st.showLower : st.showMain) && (!lack || naheTuer(o.pl)); if (o.root.visible) amPlatz(o); setFrei(o.pl, false); setRiegel(o.pl, 1); });
+      fracht.forEach((o, id) => { if (film && (film.geist || im[id] != null)) return; const noch = !!(film && film.spaeter[id]); o.root.visible = !noch && (o.pl.d ? st.showLower : st.showMain) && (!lack || naheTuer(o.pl)); if (o.root.visible) amPlatz(o); setFrei(o.pl, noch); setRiegel(o.pl, noch ? 0 : 1); });
       if (film && film.geist) fracht.forEach(o => { o.root.visible = false; }); geister.forEach(o => { if (!film || !film.geist) o.root.visible = false; });
       if (film) film.items.forEach((it, i) => { const o = Z.get(it.id), s = S.uld[i], q = PL[it.id]; if (!o || !s || !q) return; o.root.visible = s.vis && ((q.d ? st.showLower : st.showMain) || Math.abs(s.z) > AC.R);
         if (o.B) { const l = s.lage; o.heim = false; stell(o, 0, 0, 0, 0); let zu = 0; if (l) for (let n = 0, nn = Math.min(o.B.n, l.length); n < nn; n++) { const a = l[n]; o.B.set(n, a.x, a.y, a.z, a.ry, a.rz); if (a.phase === 4) zu++; } setFrei(q, !s.vis || zu < o.B.n); return; }
-        o.gleich = false; stell(o, s.x, s.y, s.z, s.ry); if (o.bk !== s.bau) { o.C.setBuild(s.bau); o.bk = s.bau; if (s.hand && s.bau < 1) s.hand.forEach((a, n) => o.C.setHand(n, a.x, a.y, a.z, a.ry)); } if (o.sk !== s.sich) { o.C.setSecure(s.sich); o.sk = s.sich; }
+        o.gleich = false; stell(o, s.x, s.y, s.z, s.ry); if (o.bk !== s.bau) { o.C.setBuild(s.bau); o.bk = s.bau; o.blob.off = s.bau < 0.6; if (s.hand && s.bau < 1) s.hand.forEach((a, n) => o.C.setHand(n, a.x, a.y, a.z, a.ry)); } if (o.sk !== s.sich) { o.C.setSecure(s.sich); o.sk = s.sich; }
         const da = s.vis && Math.abs(s.x - it.x) + Math.abs(s.y - it.y) + Math.abs(s.z - it.z) < 0.04, lo = it.segs[it.segs.length - 1], l1 = film.f.mode === 'unload' ? it.segs[0] : lo; setFrei(q, !da); const e = clamp((filmU - l1.t0) / l1.d * 1.5 - 0.25, 0, 1); setRiegel(q, !da ? 0 : film.f.mode === 'unload' ? 1 - e : e); });
       for (const id in PL) if (!Z.has(id) && !(film && im[id] != null)) { setFrei(PL[id], true); setRiegel(PL[id], 0); }
       for (const o of demos) if (o.wo === 'halle') o.root.visible = st.apron && !(film && film.f.mode === 'chain');
@@ -162,8 +173,8 @@
     // Nahe ULD fein, ferne grob. Netz, Folie und Etikett blenden mit der Entfernung weich ein
     function detail(dt, sofort) {
       const nah = L.quality === 'hoch' ? 30 : 17, tun = o => {
-        if (!o.C || !o.root.visible) return; const d = _d.setFromMatrixPosition(o.root.matrixWorld).distanceTo(camera.position), z = film && S.cur && S.cur.it.id === o.id ? 1 : M.weich((nah * 1.15 - d) / (nah * 0.25));
-        const n = sofort || o.n == null ? z : o.n + clamp(z - o.n, -3 * dt, 3 * dt); if (n === o.n) return; o.n = n; o.detail = n > 0 ? 'voll' : 'einfach'; o.C.setDetail(o.detail, n);
+        if (!o.C || !o.root.visible) return; const d = _d.setFromMatrixPosition(o.root.matrixWorld).distanceTo(camera.position), z = film && S.cur && S.cur.it.id === o.id ? 1 + (S.cur.k === 'net' ? W((o.sk || 0) / 0.32) * (1 - W(((o.sk || 0) - 0.86) / 0.14)) : 0) : M.weich((nah * 1.15 - d) / (nah * 0.25));
+        const n = sofort || o.n == null ? z : o.n + clamp(z - o.n, -3 * dt, 3 * dt); if (n !== z) X.dirty = true; if (n === o.n) return; o.n = n; o.detail = n > 0 ? 'voll' : 'einfach'; o.C.setDetail(o.detail, n);
       }; fracht.forEach(tun); geister.forEach(tun); demos.forEach(tun);
     }
     // ULD für andere Flüge: auf den Zügen und in der Halle
@@ -226,7 +237,7 @@
     function schilderPlaetze() {
       schilder.remove(q => q.fest !== true); const tafel = (text, col, ab, get, rang) => schilder.add({art:'tafel', rang:rang || 4, get, text:px => px > ab ? {a:text, col} : null});
       POS.forEach(p => { const q = PL[p.id], h = p.hMax + (p.deck === 'main' ? 0.32 : 0.2); schilder.add({art:'platz', id:p.id, rang:3, wahl:() => st.selected === p.id, get(v) {
-          const sel = st.selected === p.id, i = film ? film.idx[p.id] : null, o = i != null ? S.uld[i] : null; if (!st.labels || (!sel && hull === 'lack') || !(q.d ? st.showLower : st.showMain)) return false; if (o && !o.it.bulk) { if (!o.vis) return false; v.set(o.x, o.y + h, o.z); if (film.f.mode === 'chain' && !sel && S.cur && S.cur.it !== o.it && o.x < 0) return false; } else v.set(q.t.x, p.y0 + h, (p.z0 + p.z1) / 2); v.x += flug.position.x; return true; },
+          const sel = st.selected === p.id, i = film ? film.idx[p.id] : null, o = i != null ? S.uld[i] : null; if (!st.labels || (!sel && hull === 'lack') || !(q.d ? st.showLower : st.showMain) || (film && film.spaeter[p.id])) return false; if (o && !o.it.bulk) { if (!o.vis) return false; v.set(o.x, o.y + h, o.z); if (film.f.mode === 'chain' && !sel && S.cur && S.cur.it !== o.it && o.x < 0) return false; } else v.set(q.t.x, p.y0 + h, (p.z0 + p.z1) / 2); v.x += flug.position.x; return true; },
           text(px) { const l = p.len * px, sel = st.selected === p.id; if (l < 26 && !sel) return null; const f = host.farbe(p); return l < 46 && !sel ? {a:p.label || p.id, col:f || ''} : {a:p.label || p.id, b:host.code(p) || 'frei', col:f || ''}; }}); });
       for (const k in HIN) if (AC.doors[k]) { const t = plane.tueren[k]; if (t) tafel(HIN[k], '#a3231b', 6.5, v => { if (!st.labels || film || (k === 'main' && !st.showMain)) return false; v.set(t.schild[0] + flug.position.x, t.schild[1] + AC.cy + 0.25, t.schild[2] + (t.seite || 0) * 0.5); return true; }); }
       if (AC.cargoMain) tafel('9g Barriere', '#6b5a10', 15, v => { if (!st.labels || film || hull === 'lack' || !st.showMain) return false; v.set((AC.barrier || AC.noseLen || 5.6) + flug.position.x + 0.2, AC.cy + AC.mainOff + 2.9, 0); return true; }, 5);
@@ -265,7 +276,8 @@
       plaeneNr++;
       const items = liste.map(p => { const t = R.teil(p, host.prof(p.prof)); let e = host.entry(p.id), o; if (geist) { e = {cat:'gen', uld:p.uld[0], kg:0}; o = geister.get(p.id); if (!o || o.key !== schluessel(p, e)) o = setzeFracht(geister, p.id, e, GEIST); } else { o = fracht.get(p.id); if (!o || o.key !== schluessel(p, e)) { o = setzeFracht(fracht, p.id, e, host.farbe(p)); wartet = wartet.filter(i => i !== p.id); } }
         t.kg = +e.kg || 0; t.con = !!(o && o.F && o.F.con); { const bad = e.build ? A.rules.checkBuild(e.build).list.filter(m => m.lvl === 'bad') : []; t.passt = !bad.some(m => m.art === 'kontur'); const U = A.ULD[e.uld], g = U && U.mgw[p.deck === 'main' ? 'main' : 'lower']; t.grenze = g ? g.v : 0; t.schwer = !!(g && t.kg > g.v); } if (o && o.B) { t.n = o.B.n; t.teile = o.B.heim; t.raum = o.raum; } if (o && o.C) { const C = o.C; t.hand = C.hand; t.vorn = C.vorn; t.hinten = C.hinten; t.kalt = C.spec.kalt; t.hochBau = C.hoch; } return t; });
-      const drin = {}; liste.forEach(p => { drin[p.id] = true; }); const fest = POS.filter(p => !drin[p.id] && host.entry(p.id)).map(p => R.teil(p, host.prof(p.prof))), f = R.film(P, mode, items, geist ? [] : fest); return {f, items:f.items, geist:!!geist, idx:Object.fromEntries(f.items.map((it, i) => [it.id, i]))};
+      // Was nach der gewählten Position durch dieselbe Tür kommt, steht im Film noch nicht drin. Sonst führe die ULD durch andere hindurch
+      const drin = {}, spaeter = {}; liste.forEach(p => { drin[p.id] = true; }); const fest = POS.filter(p => !drin[p.id] && host.entry(p.id)).map(p => R.teil(p, host.prof(p.prof))).filter(b => !(items.some(it => it.tuer === b.tuer && b.order > it.order) && (spaeter[b.id] = true))), f = R.film(P, mode, items, geist ? [] : fest); return {f, items:f.items, geist:!!geist, spaeter, idx:Object.fromEntries(f.items.map((it, i) => [it.id, i]))};
     };
     // F aus filmPlan. dann wird aufgerufen, sobald das Bild dunkel ist
     X.filmStart = (F, u, dann) => ueber(() => { film = F; filmU = u || 0; ph.n = 'turn'; ph.lauf = false; ph.t0 = uhr; X.film = film; filmCam.key = null; fest = null; Object.keys(alt).forEach(k => { if (/an$/.test(k)) delete alt[k]; }); S.uld.length = 0; if (dann) dann(); });
@@ -283,7 +295,20 @@
       tgt.fromArray(v.tgt); pos.fromArray(v.pos); if (v.fit) { const r = pos.clone().sub(tgt).multiplyScalar(k); tgt.x *= k; pos.copy(tgt).add(r.setLength(weite(r.length(), v.fit * k))); } else if (camera.aspect < 1.2) { const r = pos.clone().sub(tgt); pos.copy(tgt).add(r.multiplyScalar(Math.min(1.7, 1.25 / camera.aspect))); } return {pos, tgt}; };
     function fliege(pos, tgt, dauer, sofort) { if (sofort || host.reduced || X.sofort) { camera.position.copy(pos); controls.target.copy(tgt); controls.update(); tween = null; } else tween = {fp:camera.position.clone(), ft:controls.target.clone(), tp:pos.clone(), tt:tgt.clone(), k:0, d:dauer || 1.0}; X.dirty = true; }
     X.goView = (name, sofort) => { folge = null; fest = name; const v = X.viewPose(name); fliege(v.pos, v.tgt, 1.05, sofort); };
-    X.focusWorker = (id, sofort) => { const p = X.leute[id]; if (!p) return; if (blende && blende.fn) { const g = blende.fn; blende.fn = () => { g(); X.focusWorker(id, true); }; return; } schritt(0); if (!p.da) { X.goView(/^(bsup|bld|chk|dgc|fork|shut)/.test(id) ? 'lager' : 'apron', sofort); return; } p.P.root.updateWorldMatrix(true, false); const o = new V3().setFromMatrixPosition(p.P.root.matrixWorld); p.ort.copy(o); const halle = o.x < -27 && o.z > 38, s = halle ? 1 : o.z >= -0.5 ? 1 : -1, d = camera.aspect < 1 ? 9.5 : 8, t = o.clone().add(vA.set(0, 1.05, 0)); fliege(t.clone().add(vB.set(-0.45, 0.36, s * 0.9).setLength(d)), t, 1.1, sofort); folge = {id, alt:o.clone()}; fest = null; };
+    // Freie Sicht auf eine Person. Strahlen von ihr zur Kamera gegen Fahrzeuge, Fracht, Halle und Flugzeug
+    const strahl = new THREE.Raycaster(), luftM = new THREE.Matrix4(), luftR = new THREE.Ray(), treffer = [];
+    const kisten = g => g.userData.kisten || (g.userData.kisten = (() => { const p = g.attributes.position, s = g.attributes.skinIndex, k = []; for (let i = 0; i < p.count; i++) { const j = s.getX(i); (k[j] || (k[j] = new THREE.Box3())).expandByPoint(vA.fromBufferAttribute(p, i)); } return k; })());
+    function versperrt(a, b, ich, innen) {
+      const r = b.clone().sub(a), weit = r.length(); r.divideScalar(weit); strahl.set(a, r); strahl.near = 0.3; strahl.far = weit; let n = 0;
+      const pruef = q => { if (n || !q.isMesh || q.isInstancedMesh || q === dunst || !q.castShadow) return; const m = Array.isArray(q.material) ? q.material[0] : q.material; if (!m || m.transparent) return;
+        if (!q.isSkinnedMesh) { treffer.length = 0; q.raycast(strahl, treffer); if (treffer.length) n = 1; return; }
+        const K = kisten(q.geometry); for (let i = 0; i < K.length && !n; i++) { if (!K[i]) continue; const B = q.skeleton.bones[i]; luftM.copy(B.matrixWorld); if (Math.abs(luftM.determinant()) < 1e-6) continue; luftR.copy(strahl.ray).applyMatrix4(luftM.invert()); if (K[i].containsPoint(luftR.origin)) continue; const h = luftR.intersectBox(K[i], vA); if (h && h.applyMatrix4(B.matrixWorld).distanceTo(a) < weit) n = 1; } };
+      const lauf = g => { if (n || !g.visible || g === ich || /^Figur/.test(g.name)) return; pruef(g); for (const c of g.children) lauf(c); };
+      vf.children.forEach(lauf); ladung.children.forEach(lauf); if (plane) lauf(plane.root); [ort.solid, ort.regal].forEach(q => { if (q && q.visible && !n) pruef(q); }); return n; }
+    // Die Kamera steht zuerst schräg vorne. Ist dort etwas im Weg, probiert sie andere Seiten, höher und näher
+    const BLICK = [[-0.45, 0.36, 0.9], [0.45, 0.36, 0.9], [-0.9, 0.36, 0.45], [0.9, 0.36, 0.45], [-0.45, 0.7, 0.8], [0.45, 0.7, 0.8], [-0.95, 0.36, -0.3], [0.95, 0.36, -0.3], [-0.45, 0.36, -0.9], [0.45, 0.36, -0.9]];
+    function blickAuf(ich, o, s, d) { let gut = null, min = 9; for (const f of [1, 0.72, 0.5]) for (const q of BLICK) { const t = o.clone(); t.y += 1.05; const p = t.clone().add(vB.set(q[0], q[1], q[2] * s).setLength(d * f)); let n = 0; for (const y of [0.55, 1.1, 1.65]) { const a = o.clone(); a.y += y; n += versperrt(a, p, ich); } if (n < min) { min = n; gut = p; } if (!n) return p; } return gut; }
+    X.focusWorker = (id, sofort) => { const p = X.leute[id]; if (!p) return; if (blende && blende.fn) { const g = blende.fn; blende.fn = () => { g(); X.focusWorker(id, true); }; return; } schritt(0); if (!p.da) { X.goView(/^(bsup|bld|chk|dgc|fork|shut)/.test(id) ? 'lager' : 'apron', sofort); return; } p.P.root.updateWorldMatrix(true, false); const o = new V3().setFromMatrixPosition(p.P.root.matrixWorld); p.ort.copy(o); const halle = o.x < -27 && o.z > 38, s = halle ? 1 : o.z >= -0.5 ? 1 : -1, d = camera.aspect < 1 ? 9.5 : 8, t = o.clone().add(vA.set(0, 1.05, 0)); fliege(blickAuf(p.P.root, o, s, d), t, 1.1, sofort); folge = {id, alt:o.clone()}; fest = null; };
     X.folgeAus = () => { folge = null; };
     function kamera(dt) {
       if (folge) { const p = X.leute[folge.id]; if (!p || !p.da || (film && host.folgt())) folge = null; else { vA.copy(p.ort).sub(folge.alt); folge.alt.copy(p.ort); if (vA.lengthSq() < 25) { if (tween) { tween.tp.add(vA); tween.tt.add(vA); } else { camera.position.add(vA); controls.target.add(vA); } } } }
@@ -311,7 +336,7 @@
 
     /* ---------- Ein Bild ---------- */
     let bw = 0, bh = 0, dichte = null, zeiten = [], sicht = true;
-    X.resize = () => { const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; bw = w; bh = h; const pr = dichte || Math.min(root.devicePixelRatio || 1, L.quality === 'hoch' ? 2 : 1.5); renderer.setPixelRatio(pr); renderer.setSize(w, h, false); camera.aspect = w / h; camera.setViewOffset(w, h, randX, randY, w, h); schilder.size(w, h); X.dirty = true; const a = w / h, neu = altA && Math.abs(Math.log(a / altA)) > 0.2; if (neu || !altA) altA = a; if (neu && fest && !film) { frei(true); X.goView(fest, true); } };
+    X.resize = () => { const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; bw = w; bh = h; const pr = dichte || Math.min(root.devicePixelRatio || 1, L.quality === 'hoch' ? 2 : 1.5); renderer.setPixelRatio(pr); renderer.setSize(w, h, false); camera.aspect = w / h; camera.setViewOffset(w, h, randX, randY, w, h); schilder.size(w, h); X.dirty = true; const a = w / h, neu = altA && Math.abs(Math.log(a / altA)) > 0.2; if (neu || !altA) altA = a; if (neu && fest && !film) { frei(true); X.goView(fest, true); } if (X.bilder) malen(); };
     if (root.ResizeObserver) new ResizeObserver(() => X.resize()).observe(stage); if (root.IntersectionObserver) new IntersectionObserver(l => { sicht = l[l.length - 1].isIntersecting; if (sicht) X.dirty = true; }).observe(stage);
     // Zustand für diesen Augenblick rechnen und zeigen
     function schritt(dt) {
@@ -325,10 +350,13 @@
       uhr += dt; host.vorBild(dt); blenden(dt); phase(dt); if (wartet.length) schlange(X.auto ? 12 : null); schritt(dt); kamera(dt); scene.updateMatrixWorld(); detail(dt, X.sofort);
       if (regen.visible) { regen.material.uniforms.uT.value = uhr % 1000; regen.material.uniforms.uC.value.copy(camera.position); }
       { const g = X.fz.gpu, an = st.apron && L.quality !== 'sparsam' && g && g.root.visible && S.fz.gpu.kabel > 0.5; dunst.visible = !!an; if (an) { const u = dunst.material.uniforms; u.uT.value = uhr % 1000; g.root.localToWorld(u.uQ.value.set(-0.92, 1.85, 0.1)); u.uF.value = renderer.domElement.height / (2 * Math.tan(camera.fov * Math.PI / 360)); u.uC.value.setScalar(0.82 - 0.55 * L.night); } }
+      waermen();
       // Weit weg sieht man vom Regal nur die Wand. Sparsam: Schatten nur in jedem zweiten Bild
       ort.setVerkehr(uhr); ort.regal.visible = vA.set(-45, 0, 45).distanceTo(camera.position) < (L.quality === 'sparsam' ? 70 : 120); const sm = renderer.shadowMap; sm.autoUpdate = L.quality !== 'sparsam'; if (!sm.autoUpdate && (X.sofort || X.bilder % 2 === 0)) sm.needsUpdate = true;
-      L.tick(camera, controls.target); renderer.info.reset(); renderer.render(scene, camera); X.bilder++; X.ruhig = schilder.draw(camera, true, host.sperr()); if (!X.ruhig) rest = Math.max(rest, 2);
+      malen();
     };
+    // Eine neue Größe leert die Leinwand. Darum malt X.resize gleich noch einmal, sonst blitzt das Bild schwarz
+    function malen() { L.tick(camera, controls.target); renderer.info.reset(); renderer.render(scene, camera); X.bilder++; X.ruhig = schilder.draw(camera, true, host.sperr()); if (!X.ruhig) rest = Math.max(rest, 2); }
     let letzt = 0; function bild(now) {
       if (X.tot) return; root.requestAnimationFrame(bild); if (!X.auto) return; const ms = now - letzt; if (L.quality === 'sparsam' && ms < 30) return; letzt = now; if (!sicht || document.hidden || !bw) return; const dt = Math.min(0.1, Math.max(0.001, ms / 1000)); if (rest > 0) rest--; else if (!st.apron && !film && !tween && !blende && !wartet.length && !controls.update()) { host.vorBild(dt); return; }
       X.takt(dt); if (X.adapt) anpassen(ms);

@@ -16,7 +16,8 @@
     tag:{zen:0x4c7eb4, hor:0xccd9e4, gnd:0x8d8f90, sunC:0xfff1dc, sunI:2.1, dir:[-0.42, 0.72, 0.56], envI:1.0, glow:0.9, cloud:0.55, fog:[170, 520], exp:0.80},
     abend:{zen:0x3d5f94, hor:0xf2c9a4, gnd:0x7a746f, sunC:0xffd8b0, sunI:2.1, dir:[-0.72, 0.36, 0.6], glow:1.3, cloud:0.5, fog:[150, 460], exp:0.92, envOf:'abendlicht'},
     abendlicht:{zen:0x4f73aa, hor:0xaeb6cc, gnd:0x6c6f78, sunC:0xffdcbc, dir:[-0.72, 0.36, 0.6], glow:0.7, cloud:0.4}, // nur Streulicht: kühle Schatten zur warmen Sonne
-    nacht:{zen:0x060b16, hor:0x182338, gnd:0x15181d, sunC:0xe2ecff, sunI:0.72, dir:[-0.38, 0.82, 0.43], envI:1.0, glow:0.0, cloud:0.12, fog:[120, 380], exp:1.0},
+    nacht:{zen:0x060b16, hor:0x182338, gnd:0x15181d, sunC:0xe2ecff, sunI:0.62, dir:[-0.38, 0.82, 0.43], glow:0.0, cloud:0.12, fog:[120, 380], exp:1.0, envOf:'nachtlicht'},
+    nachtlicht:{zen:0x424b5c, hor:0x78828e, gnd:0x7a756b, sunC:0xe2ecff, dir:[-0.38, 0.82, 0.43], glow:0.0, cloud:0.1}, // nur Streulicht: die Masten hellen die Schatten auf
     regen:{zen:0x75828e, hor:0xb3bec8, gnd:0x6d7276, sunC:0xe9f0f6, sunI:0.42, dir:[-0.3, 0.86, 0.4], envI:1.05, glow:0.1, cloud:1.0, fog:[90, 330], exp:1.0},
     studio:{zen:0x33475a, hor:0x1c2a37, gnd:0x0f171f, sunC:0xfff4e4, sunI:1.9, dir:[-0.42, 0.72, 0.56], envI:1.0, glow:0.0, cloud:0.0, fog:[150, 420], exp:0.80, envOf:'tag'}
   };
@@ -27,7 +28,7 @@
     'float ns(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), f.x), f.y); }',
     'float fbm(vec2 p){ float s = 0.0, a = 0.5; for (int i = 0; i < 5; i++){ s += a * ns(p); p = p * 2.03 + 7.1; a *= 0.5; } return s; }',
     'void main(){ vec3 d = normalize(vD); float h = d.y; vec3 c = mix(hor, zen, pow(clamp(h, 0.0, 1.0), 0.52));',
-    ' c = mix(c, gnd, smoothstep(0.012, -0.05, h));',
+    ' c = mix(c, gnd, smoothstep(0.012 - disc * 0.072, -0.05 - disc * 0.2, h));', // im Bild bleibt der Horizont hell wie der Dunst
     ' float sd = max(0.0, dot(d, sunD)); c += sunC * glow * (0.22 * pow(sd, 8.0) + 0.55 * pow(sd, 90.0)) * smoothstep(-0.06, 0.06, h); c += sunC * disc * smoothstep(0.99955, 0.9998, sd) * 9.0;',
     ' if (h > 0.02 && cloud > 0.0){ vec2 q = d.xz / (h + 0.16) * 1.15; float f = fbm(q + 3.7); float g = fbm(q + 3.7 + sunD.xz * 0.16); float k = smoothstep(0.62 - cloud * 0.30, 0.92 - cloud * 0.22, f) * smoothstep(0.02, 0.22, h); vec3 cl = mix(hor * 0.72, vec3(1.02, 1.01, 1.0) * (0.55 + 0.6 * dot(hor, vec3(0.333))), clamp(0.62 + (f - g) * 2.6, 0.0, 1.0)); c = mix(c, cl, k * 0.86); }',
     ' if (stars > 0.0 && h > 0.05){ vec2 s = floor(d.xz / (h + 0.4) * 130.0); float r = h2(s); c += vec3(0.8, 0.88, 1.0) * step(0.9965, r) * stars * h2(s + 3.0) * smoothstep(0.05, 0.4, h); }',
@@ -111,5 +112,18 @@
     for (let k = -Math.round(W / o.raster); k * o.raster <= W + 1e-6; k++) { put(k * o.raster, -W, k * o.raster, W, o.stark); put(-W, k * o.raster, W, k * o.raster, o.stark); }
     const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(n, 3)); q.setAttribute('color', new THREE.Float32BufferAttribute(c, 4)); const l = new THREE.LineSegments(q, new THREE.LineBasicMaterial({vertexColors:true, transparent:true, depthWrite:false, toneMapped:false})); l.renderOrder = -1; g.add(l); return g;
   }
-  A.look = {setup, boden, MOODS};
+  /* Warme Luft hinter Triebwerken und über einem Auspuff. Das fertige Bild wird dort leicht verzerrt gezeichnet, die Kopie davon entsteht direkt davor.
+     set(i, Ort, Richtung mal Länge, Radius vorn, Radius hinten, Stärke in m) */
+  function waerme(n) {
+    const p = [], e = [], ix = [], N = 10; for (let i = 0; i < n; i++) for (let k = 0; k <= N; k++) { p.push(0, 0, 0, 0, 0, 0); e.push(k / N, -1, i, k / N, 1, i); if (k < N) { const o = (i * (N + 1) + k) * 2; ix.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('aE', new THREE.Float32BufferAttribute(e, 3)); g.setIndex(ix);
+    const V = () => Array.from({length:n}, () => new THREE.Vector3()), U = {tB:{value:null}, uB:{value:new THREE.Vector2(1, 1)}, uT:{value:0}, uP:{value:V()}, uD:{value:V()}, uR:{value:V()}};
+    const m = new THREE.Mesh(g, new THREE.ShaderMaterial({depthWrite:false, transparent:true, side:THREE.DoubleSide, uniforms:U,
+      vertexShader:'attribute vec3 aE; uniform vec3 uP[' + n + '], uD[' + n + '], uR[' + n + ']; varying vec3 vE; varying vec2 vK; void main() { int i = int(aE.z + 0.5); vec3 P = uP[i], D = uD[i], R = uR[i]; vec4 v = viewMatrix * vec4(P + D * aE.x, 1.0); vec3 a = normalize((viewMatrix * vec4(D, 0.0)).xyz), s = cross(a, normalize(v.xyz)); float l = length(s), r = mix(R.x, R.y, aE.x); v.xyz += s / max(l, 0.05) * aE.y * r; vK = vec2(projectionMatrix[0][0], projectionMatrix[1][1]) * 0.5 * R.z * smoothstep(0.06, 0.3, l) / max(0.5, -v.z); vE = vec3(aE.x * length(D), aE.y * r, aE.x + float(i) * 7.0); gl_Position = R.z > 0.0 ? projectionMatrix * v : vec4(2.0, 2.0, 2.0, 1.0); vE.y = aE.y; }',
+      fragmentShader:'uniform sampler2D tB; uniform vec2 uB; uniform float uT; varying vec3 vE; varying vec2 vK; void main() { float s = fract(vE.z / 7.0) * 7.0, i = vE.z - s, y = vE.y * 3.0 + i, x = vE.x, q = 1.0 - vE.y * vE.y, k = q * q * smoothstep(0.0, 0.05, s) * (1.0 - smoothstep(0.35, 1.0, s)); vec2 o = vec2(sin(x * 7.3 - uT * 31.0 + 1.7 * sin(y * 1.9 + uT * 5.0)) + 0.6 * sin(x * 13.1 - uT * 53.0 + y * 3.1), sin(x * 6.1 - uT * 27.0 + y * 2.3) + 0.6 * sin(x * 15.7 - uT * 61.0 - y * 2.7)) * vK * k * 0.6; vec2 f = gl_FragCoord.xy * uB; gl_FragColor = vec4(0.5 * (texture2D(tB, f + o).rgb + texture2D(tB, f + o * 0.5).rgb), 1.0); }'}));
+    m.frustumCulled = false; m.renderOrder = 15; m.visible = false; m.name = 'waerme'; let b = null; const q = new THREE.Vector2(), null2 = new THREE.Vector2();
+    m.onBeforeRender = r => { r.getDrawingBufferSize(q); if (!b || b.image.width !== q.x || b.image.height !== q.y) { if (b) b.dispose(); b = new THREE.DataTexture(null, q.x, q.y, THREE.RGBFormat); b.minFilter = b.magFilter = THREE.LinearFilter; b.generateMipmaps = false; b.needsUpdate = true; U.tB.value = b; U.uB.value.set(1 / q.x, 1 / q.y); } r.copyFramebufferToTexture(null2, b); };
+    return {mesh:m, uhr:U.uT, set(i, p, d, r0, r1, s) { U.uP.value[i].copy(p); U.uD.value[i].copy(d); U.uR.value[i].set(r0, r1, s); }};
+  }
+  A.look = {setup, boden, waerme, MOODS};
 })(typeof window !== 'undefined' ? window : this);

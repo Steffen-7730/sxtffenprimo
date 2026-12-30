@@ -119,11 +119,11 @@ window.A300F = window.A300F || {};
     bindPointer(v); size(v);
     return v;
   }
-  function malen(v){ v.L.tick(v.camera, v.controls.target); v.renderer.render(v.scene, v.camera); if (v.schilder && !v.schilder.draw(v.camera, true, v.sperr || [])) v.dirty = true; }
+  function malen(v){ v.da = true; v.L.tick(v.camera, v.controls.target); v.renderer.render(v.scene, v.camera); if (v.schilder && !v.schilder.draw(v.camera, true, v.sperr || [])) v.dirty = true; }
   function size(v){
     const w = v.stage.clientWidth, h = v.stage.clientHeight; if (!w || !h) return;
     v.renderer.setSize(w, h, false); v.camera.aspect = w / h; v.camera.updateProjectionMatrix(); if (v.schilder) v.schilder.size(w, h);
-    const r = v.stage.getBoundingClientRect(); v.sperr = [...v.stage.querySelectorAll('.bviews,.bsel')].filter(e => !e.hidden).map(e => { const q = e.getBoundingClientRect(); return [q.left - r.left, q.top - r.top, q.width, q.height]; }); v.dirty = true;
+    const r = v.stage.getBoundingClientRect(); v.sperr = [...v.stage.querySelectorAll('.bviews,.bsel')].filter(e => !e.hidden).map(e => { const q = e.getBoundingClientRect(); return [q.left - r.left, q.top - r.top, q.width, q.height]; }); v.dirty = true; if (v.da) malen(v); // sonst blitzt das Bild leer
     const a = w / h, neu = v.alt && Math.abs(Math.log(a / v.alt)) > 0.2; if (neu || !v.alt) v.alt = a; if (neu && V === v && v.view && !v.bewegt) setView(v.view, true);
   }
   // Kanten und Kontur nur zeigen, wenn nichts läuft und kein Netz davor liegt

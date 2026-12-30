@@ -123,6 +123,8 @@
         .replace('#include <color_fragment>', '#include <color_fragment>\n vec3 dt1 = texture2D(tDetail, vDuv * 0.37).rgb; vec3 dt2 = texture2D(tDetail, vDuv * 1.9 + 0.31).rgb;\n float drt = vM.z * clamp(dt1.r * 0.75 + dt2.r * 0.35, 0.0, 1.0);\n diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.42 + vec3(0.012, 0.010, 0.008), drt * 0.55);\n diffuseColor.rgb += vec3(0.10) * dt2.b * vM.z * 0.5;')
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(vM.x * roughness + (dt1.g + dt2.g - 1.0) * 0.16 + drt * 0.22, 0.04, 1.0);')
         .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = clamp(vM.y * metalness * (1.0 - drt * 0.6), 0.0, 1.0);')
+        // Wenig Himmelslicht nah am Boden, vor allem an Flächen, die nach unten zeigen. Der Boden vom Vorfeld liegt bei -5
+        .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n float bnH = max(0.0, cameraPosition.y - dot(viewMatrix[1].xyz, vViewPosition) + 5.0), bnA = 1.0 - exp(-1.7 * bnH) * mix(0.6, 0.0, smoothstep(-0.55, 0.85, inverseTransformDirection(normal, viewMatrix).y));\n reflectedLight.indirectDiffuse *= bnA; reflectedLight.indirectSpecular *= mix(1.0, bnA, 0.7);')
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * vM.w * 1.6;');
       m.userData.shader = sh;
     };
@@ -134,6 +136,20 @@
     const m = new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking, skinning:!!o.skinning});
     m.onBeforeCompile = sh => { if (o.uniforms) Object.assign(sh.uniforms, o.uniforms); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + (o.defs || '')).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (o.vert || '')); };
     m.customProgramCacheKey = () => 'dep|' + (o.key || '') + (o.vert || '').length; return m;
+  };
+  /* Schein um Lampen: weiche Lichtpunkte in einem Aufruf je Gruppe. Liegt in Ebene 1, die Kamera schaltet sie bei Dunkelheit ein.
+     L: [{p Ort, d Richtung, c Farbe, g Größe in m, k Kanal 0 immer, 1 Lampe, 2 Rundumlicht, s Stärke}] */
+  kit.SCHEIN = {value:0};
+  kit.scheinForm = function (L) {
+    const a = {position:[], aE:[], aC:[], aD:[]}, ix = [], c = new THREE.Color(); let m = 0;
+    L.forEach((l, i) => { c.set(l.c).convertLinearToSRGB().multiplyScalar(l.s == null ? 1 : l.s); m = Math.max(m, l.g); [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(e => { a.position.push(l.p[0], l.p[1], l.p[2]); a.aE.push(e[0], e[1], l.g, l.k || 0); a.aC.push(c.r, c.g, c.b); a.aD.push(...(l.d || [0, 0, 0])); }); ix.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3); });
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(a.position, 3)); g.setAttribute('aE', new THREE.Float32BufferAttribute(a.aE, 4)); g.setAttribute('aC', new THREE.Float32BufferAttribute(a.aC, 3)); g.setAttribute('aD', new THREE.Float32BufferAttribute(a.aD, 3)); g.setIndex(ix); g.computeBoundingSphere(); g.boundingSphere.radius += m * 2; return g;
+  };
+  kit.schein = function (form, kanal) {
+    const m = new THREE.ShaderMaterial({transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, uniforms:{uS:kit.SCHEIN, uG:{value:kanal || new THREE.Vector3(1, 1, 0)}},
+      vertexShader:'attribute vec4 aE; attribute vec3 aC, aD; uniform float uS; uniform vec3 uG; varying vec2 vE; varying vec3 vC; void main() { vec4 p = modelViewMatrix * vec4(position, 1.0); float d = length(p.xyz); vec3 z = -p.xyz / d; float k = uS * (aE.w < 0.5 ? 1.0 : aE.w < 1.5 ? uG.x : uG.y); if (dot(aD, aD) > 0.5) k *= smoothstep(-0.12, 0.8, dot(normalize(normalMatrix * aD), z)); k *= exp(-d * 0.0035); float g = aE.z * clamp(d / 7.0, 0.3, 1.7) * step(0.004, k); vE = aE.xy; vC = aC * k; p.xyz += z * min(0.35 * g, d * 0.3); p.xy += aE.xy * g; gl_Position = projectionMatrix * p; }',
+      fragmentShader:'varying vec2 vE; varying vec3 vC; void main() { float r = min(1.0, length(vE)); gl_FragColor = vec4(vC * (0.42 * pow(1.0 - r, 2.6) + 0.5 * pow(max(0.0, 1.0 - r * 3.4), 2.0)), 1.0); }'});
+    const o = new THREE.Mesh(form, m); o.layers.set(1); o.renderOrder = 5; o.name = 'schein'; return o;
   };
   let mSolid = null, mGlass = null;
   kit.solidMat = () => mSolid || (mSolid = kit.uber());

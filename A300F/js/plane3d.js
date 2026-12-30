@@ -483,7 +483,7 @@
     const raeder = () => { fw.raeder.forEach((w, i) => { q1.setFromAxisAngle(eZ, weg / w.r + i * 0.7); vP.set(w.x, w.y, w.z); if (w.bug) { q2.setFromAxisAngle(eY, lenkW); vP.set(w.x + Math.sin(lenkW) * w.z, w.y, Math.cos(lenkW) * w.z); q1.premultiply(q2); } M4.compose(vP, q1, vS.set(w.r, w.r, w.w)); rad.setMatrixAt(i, M4); }); rad.instanceMatrix.needsUpdate = true; };
     P.rollen = d => { weg = d; raeder(); }; P.bug = w => { lenkW = w; lenk.rotation.y = w; raeder(); }; P.bug(0);
     // Triebwerksschaufeln, zuerst rechts
-    const E = fl.eng, fan = inst(fanForm(E.r * 0.80), 2, 'fan'); P.fan = w => { q1.setFromAxisAngle(eX, w); [-1, 1].forEach((sd, i) => { M4.compose(vP.set(E.x - E.len / 2 + 1.28 * E.len / 5.8, E.y, sd * E.z), q1, vS.set(1, 1, 1)); fan.setMatrixAt(i, M4); }); fan.instanceMatrix.needsUpdate = true; }; P.fan(0);
+    const E = fl.eng, fan = inst(fanForm(E.r * 0.80), 2, 'fan'); P.eng = E; P.fan = w => { q1.setFromAxisAngle(eX, w); [-1, 1].forEach((sd, i) => { M4.compose(vP.set(E.x - E.len / 2 + 1.28 * E.len / 5.8, E.y, sd * E.z), q1, vS.set(1, 1, 1)); fan.setMatrixAt(i, M4); }); fan.instanceMatrix.needsUpdate = true; }; P.fan(0);
 
     // Türen mit Zylindern und Scharnierarmen. Alle Stangen liegen in einem Aufruf
     if (!geoStab) { const b = new kit.Batch(); b.cyl(1, 1, 0, 0, 0, 0xffffff, {seg:6, m:'metal', b:0}); geoStab = b.geometry(); }

@@ -34,6 +34,32 @@
   function macroTex() { const n = 256, a = kit.noise(n, 5, 5, 'mac'); return kit.canvasTex(n, n, x => { const im = x.createImageData(n, n); for (let i = 0; i < n * n; i++) { im.data[i * 4 + 1] = 255 * kit.clamp((a[i] - 0.25) * 2, 0, 1); im.data[i * 4 + 3] = 255; } x.putImageData(im, 0, 0); }, {data:true}); }
   function flat(x0, z0, x1, z1, y, rep) { const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0); g.rotateX(-Math.PI / 2); g.translate((x0 + x1) / 2, y, (z0 + z1) / 2); const u = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < u.count; i++) u.setXY(i, p.getX(i) / rep, p.getZ(i) / rep); return g; }
 
+  /* ---------- Wiese und Waldrand ---------- */
+  function wieseTex() { const n = 256, a = kit.noise(n, 6, 4, 'gras1'), b = kit.noise(n, 24, 3, 'gras2'), r = kit.rng('halme'); return kit.canvasTex(n, n, x => { const im = x.createImageData(n, n); for (let i = 0; i < n * n; i++) { const g = kit.clamp((a[i] - 0.5) * 2.4 + 0.5, 0, 1), f = 0.80 + b[i] * 0.34 + (r() - 0.5) * 0.12; im.data[i * 4] = (112 + 40 * g) * f; im.data[i * 4 + 1] = (134 + 22 * g) * f; im.data[i * 4 + 2] = (80 + 22 * g) * f; im.data[i * 4 + 3] = 255; } x.putImageData(im, 0, 0); }, {aniso:8}); }
+  // Der Wald am Horizont ist gemalt. Laubflecken werden zu Bäumen gestempelt, unten dunkel, oben und links hell
+  function waldTex() {
+    const n = 2048, h = 256, r = kit.rng('waldrand'), leer = (w, q) => { const c = document.createElement('canvas'); c.width = w; c.height = q; return c; };
+    const ton = [[31, 42, 28], [43, 59, 35], [58, 77, 43], [77, 97, 53], [101, 119, 67]], fleck = ton.map(c => { const s = leer(40, 40), x = s.getContext('2d'); for (let i = 0; i < 48; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * 15, q = 0.8 + r() * 0.4; x.fillStyle = `rgb(${c[0] * q | 0},${c[1] * q | 0},${c[2] * q | 0})`; x.beginPath(); x.arc(20 + Math.cos(a) * d, 20 + Math.sin(a) * d, 1.2 + r() * 2.6, 0, 6.283); x.fill(); } return s; });
+    const cv = leer(n, h), x = cv.getContext('2d'), stempel = (t, px, py, g) => { const s = fleck[Math.max(0, Math.min(4, Math.round(t)))]; [0, px < 60 ? n : px > n - 60 ? -n : null].forEach(d => { if (d != null) x.drawImage(s, px + d - g / 2, py - g / 2, g, g); }); };
+    const baum = (cx, H, B, spitz, dunkel) => { x.fillStyle = 'rgb(38,33,27)'; x.fillRect(cx - B * 0.03, h - H * 0.42, B * 0.06, H * 0.42); const N = Math.round(H * B / 210); for (let i = 0; i < N; i++) { const v = Math.min(1, (i + r()) / N), y = spitz ? 0.1 + 0.9 * v : 0.2 + 0.8 * v, w = B / 2 * (spitz ? Math.pow(1 - v, 0.85) * (0.8 + 0.2 * Math.abs(Math.sin(v * 21))) + 0.03 : Math.sqrt(Math.max(0, 1 - Math.pow(2 * v - 0.86, 2))) + 0.05), u = r() * 2 - 1; stempel((spitz ? 0.2 : 0.6) + v * 2.3 - u * 0.75 + (r() - 0.5) * 1.3 - dunkel, cx + u * w, h - H * y, (spitz ? 14 : 20) + r() * 14); } };
+    // Hintere Reihe, ein Hauch Dunst darüber, dann die vordere Reihe und Büsche am Boden
+    for (let k = 0; k < 44; k++) baum(k * n / 44 + r() * 26, 150 + r() * 88, 62 + r() * 46, r() < 0.42, 0.7);
+    x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(150,170,186,.20)'; x.fillRect(0, 0, n, h); x.globalCompositeOperation = 'source-over';
+    for (let k = 0; k < 40; k++) baum(k * n / 40 + r() * 34, 104 + r() * 84, 66 + r() * 56, r() < 0.28, 0);
+    for (let k = 0; k < 420; k++) { const y = r(); stempel(0.2 + y * 1.7 + r() * 0.8, r() * n, h - 4 - y * 34, 16 + r() * 16); }
+    // Leere Bildpunkte bekommen Waldgrün, sonst werden die Ränder in der Ferne schwarz
+    const im = x.getImageData(0, 0, n, h).data, d = new Uint8Array(im.length); for (let j = 0; j < h; j++) for (let i = 0; i < n; i++) { const q = (j * n + i) * 4, z = ((h - 1 - j) * n + i) * 4, a = im[q + 3]; d[z] = a ? im[q] : 62; d[z + 1] = a ? im[q + 1] : 80; d[z + 2] = a ? im[q + 2] : 52; d[z + 3] = a; }
+    const t = new THREE.DataTexture(d, n, h, THREE.RGBAFormat); t.encoding = THREE.sRGBEncoding; t.wrapS = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
+  }
+  function waldrand() {
+    const p = [], u = [], nn = [], ix = [], wand = (x0, z0, x1, z1, H, s) => { const k = p.length / 3, l = Math.hypot(x1 - x0, z1 - z0) / (H * 8); p.push(x0, -0.5, z0, x1, -0.5, z1, x1, H, z1, x0, H, z0); u.push(s, 0, s + l, 0, s + l, 0.99, s, 0.99); for (let i = 0; i < 4; i++) nn.push(0, 1, 0); ix.push(k, k + 1, k + 2, k, k + 2, k + 3); };
+    // Geschlossene Ringe von außen nach innen. So liegt nie ein ferner Baum vor einem nahen
+    const ring = (xa, za, xb, zb, H, s) => [[xa, za, xb, za], [xb, za, xb, zb], [xb, zb, xa, zb], [xa, zb, xa, za]].forEach(q => { wand(...q, H, s); s += (Math.abs(q[2] - q[0]) + Math.abs(q[3] - q[1])) / (H * 8); });
+    wand(306, -290, 306, 304, 25, 0.13); ring(-196, -262, 272, 276, 22, 0.55); ring(-174, -232, 244, 246, 17, 0.8);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nn, 3)); g.setIndex(ix);
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({map:waldTex(), roughness:1, metalness:0, transparent:true, alphaTest:0.12, depthWrite:false, side:THREE.DoubleSide})); m.renderOrder = -50; m.frustumCulled = false; return m;
+  }
+
   /* ---------- Markierung: flache Streifen in einer Geometrie ---------- */
   function Paint() { this.p = []; this.c = []; this.i = []; this.col = new THREE.Color(); }
   Paint.prototype = {
@@ -67,7 +93,7 @@
     b.box(L, 0.36, 0.2, (x0 + x1) / 2, h, z1 - 0.1, 0x6b757d); b.box(0.2, 0.36, z1 - z0, x1 - 0.2, h, (z0 + z1) / 2, 0x6b757d);
     // Dachbinder als Fachwerk. Dach bleibt offen, damit man hineinsieht
     for (let k = 0; k <= 4; k++) { const x = x0 + 0.3 + k * (L - 0.6) / 4, n = 8, dz = (z1 - z0) / n; b.box(0.14, 0.14, z1 - z0, x, h + 0.02, (z0 + z1) / 2, 0x77818a); b.box(0.14, 0.14, z1 - z0, x, h + 0.92, (z0 + z1) / 2, 0x77818a); for (let j = 0; j < n; j++) b.beam([x, h + 0.02, z0 + j * dz], [x, h + 0.92, z0 + (j + 0.5) * dz], 0.07, 0.07, 0x77818a).beam([x, h + 0.92, z0 + (j + 0.5) * dz], [x, h + 0.02, z0 + (j + 1) * dz], 0.07, 0.07, 0x77818a); }
-    for (let k = 0; k < 4; k++) for (let j = 0; j < 3; j++) { const x = x0 + 4.5 + k * 8.2, z = z0 + 4 + j * 7; b.box(0.02, 0.8, 0.02, x, h - 0.35, z, DK, {b:0}); b.box(1.5, 0.12, 0.34, x, h - 0.8, z, 0xe8ecef, {m:'clean'}); lamp.box(1.4, 0.03, 0.26, x, h - 0.875, z, 0xfff4dc, {m:'lamp', b:0}); }
+    for (let k = 0; k < 4; k++) for (let j = 0; j < 3; j++) { const x = x0 + 4.5 + k * 8.2, z = z0 + 4 + j * 7; b.box(0.02, 0.8, 0.02, x, h - 0.35, z, DK, {b:0}); b.box(1.5, 0.12, 0.34, x, h - 0.8, z, 0xe8ecef, {m:'clean'}); lamp.box(1.4, 0.03, 0.26, x, h - 0.875, z, 0xfff4dc, {m:'lamp', b:0}); lamp.schein.push({p:[x, h - 0.9, z], d:[0, -1, 0], c:0xfff4dc, g:1.5, s:0.7}); }
     // Fassade zum Vorfeld: drei Rolltore und Fenster
     [x0 + 5, x0 + 14, x0 + 23].forEach(x => { b.box(4.6, 4.7, 0.1, x, 2.35, z0 - 0.16, 0x9fa9b0, {m:'clean', b:0}); for (let j = 0; j < 11; j++) b.box(4.4, 0.05, 0.04, x, 0.3 + j * 0.42, z0 - 0.22, 0x7f8a92, {m:'clean', b:0}); b.box(0.22, 4.9, 0.3, x - 2.35, 2.45, z0 - 0.2, Y, {m:'matte'}); b.box(0.22, 4.9, 0.3, x + 2.35, 2.45, z0 - 0.2, Y, {m:'matte'}); b.box(4.9, 0.3, 0.3, x, 4.95, z0 - 0.2, 0x59636b); });
     for (let k = 0; k < 9; k++) { b.box(2.4, 1.1, 0.05, x0 + 2.6 + k * 3.6, 6.7, z0 - 0.12, 0x1d2a35, {m:'gloss', b:0.01}); b.box(2.52, 0.06, 0.1, x0 + 2.6 + k * 3.6, 6.12, z0 - 0.14, W, {m:'clean'}); }
@@ -111,14 +137,15 @@
 
   /* ---------- Umgebung: weit weg, wenige Flächen ---------- */
   // b wirft Schatten (Flugzeuge, Masten), h nicht (Häuser, Bäume)
-  function city(b, h2, lamp) {
-    const g = 0xb9c1c6;
-    const haus = (x, z, w, h, t, c, f) => { const b = h2; b.box(w, h, t, x, h / 2, z, c || g, {m:'clean', b:0}); b.box(w + 0.6, 0.5, t + 0.6, x, h + 0.2, z, 0x8b959b, {m:'clean', b:0}); if (f) { const n = Math.floor(h / 3.6); for (let k = 0; k < n; k++) { b.box(w + 0.12, 1.5, t - 2, x, 2.2 + k * 3.5, z, 0x2a3b49, {m:'gloss', b:0}); b.box(w - 2, 1.5, t + 0.12, x, 2.2 + k * 3.5, z, 0x2a3b49, {m:'gloss', b:0}); } } };
+  // fen: beleuchtete Fenster, nur bei Dunkelheit zu sehen
+  function city(b, h2, lamp, fen) {
+    const g = 0xb9c1c6, wuerfel = kit.rng('fenster'), scheibe = (x, y, z, w, h, ry) => { const u = wuerfel(); if (u < 0.46) fen.box(w, h, 0.02, x, y, z, u < 0.09 ? 0xdfe9f5 : u < 0.2 ? 0xffd9a0 : 0xffe9c8, {m:'lamp', glow:0.12 + 0.3 * wuerfel(), ry, b:0}); };
+    const reihe = (x, y, z, w, t) => { [-1, 1].forEach(s => { for (let q = -t / 2 + 2.6; q <= t / 2 - 2.6; q += 2.9) scheibe(x + s * (w / 2 + 0.075), y, z + q, 2.5, 1.36, Math.PI / 2); for (let q = -w / 2 + 2.6; q <= w / 2 - 2.6; q += 2.9) scheibe(x + q, y, z + s * (t / 2 + 0.075), 2.5, 1.36, 0); }); };
+    const haus = (x, z, w, h, t, c, f) => { const b = h2; b.box(w, h, t, x, h / 2, z, c || g, {m:'clean', b:0}); b.box(w + 0.6, 0.5, t + 0.6, x, h + 0.2, z, 0x8b959b, {m:'clean', b:0}); if (f) { const n = Math.floor(h / 3.6); for (let k = 0; k < n; k++) { b.box(w + 0.12, 1.5, t - 2, x, 2.2 + k * 3.5, z, 0x2a3b49, {m:'gloss', b:0}); b.box(w - 2, 1.5, t + 0.12, x, 2.2 + k * 3.5, z, 0x2a3b49, {m:'gloss', b:0}); reihe(x, 2.2 + k * 3.5, z, w, t); } } };
     haus(-104, -8, 26, 13, 92, 0xc9cfd3, 1); haus(-100, 72, 22, 9, 46, 0xbcc4c9, 1); haus(-118, 128, 40, 17, 52, 0xb4bdc3);
     haus(-50, 152, 30, 13, 34, 0xb0bac1, 1); haus(8, 178, 60, 12, 28, 0xbfc7cc, 1); haus(96, 184, 44, 16, 34, 0xa9b3ba); haus(30, -168, 80, 11, 26, 0xc3cacf, 1);
     h2.cyl([3.2, 2.5], 34, -86, 17, 46, 0xd5dadd, {m:'clean', seg:16}); h2.cyl([4.4, 5.6], 4, -86, 36, 46, 0x24333f, {m:'gloss', seg:16}); h2.cyl(5.9, 0.7, -86, 38.4, 46, 0xe4e8ea, {m:'clean', seg:16}); h2.cyl(0.18, 8, -86, 42.5, 46, R, {seg:6});
-    // Grünfläche, Bäume und Hügel hinter dem Rollweg
-    const rnd = kit.rng('wald'); for (let k = 0; k < 90; k++) { const x = 235 + rnd() * 40, z = -300 + k * 6.8 + rnd() * 4, h = 7 + rnd() * 8; h2.ball(1, x, h * 0.52, z, [0x4b6340, 0x566f47, 0x42583a][k % 3], {m:'matte', sx:4 + rnd() * 3, sy:h * 0.55, sz:4 + rnd() * 3, seg:7, rows:5}); }
+    fen.cyl([4.86, 5.36], 1.6, -86, 36.2, 46, 0xbfe0d6, {m:'lamp', glow:0.09, seg:16, open:true, b:0}); lamp.schein.push({p:[-86, 46.7, 46], c:0xff3a2a, g:1.7}, {p:[-86, 40.2, 46], c:0xff3a2a, g:0.7, s:0.7});
     // Abgestellte Flugzeuge als ruhige Silhouetten
     const jet = (x, z, ry, s, c) => b.at(x, 0, z, {ry, s}, q => { const y = 4.2; q.lathe([[0, 0], [0.9, 0.7], [1.55, 2.2], [1.95, 5], [1.95, 24], [1.5, 30], [0.45, 36], [0, 36.6]], 0, y, 0, c, {axis:'x', rx:0, seg:14, m:'gloss'}); [1, -1].forEach(e => { q.plate([[12, e * 1.4], [19.5, e * 16.8], [21, e * 16.8], [18.4, e * 1.4]], 0.32, 0, y - 0.9, 0, 0xaab4bb, {m:'gloss'}); q.cyl([0.95, 1.05], 3.6, 12, y - 2.0, e * 5.6, 0x8d99a2, {axis:'x', m:'gloss', seg:12}); q.plate([[31.2, e * 0.3], [34, e * 6], [35.4, e * 6], [34.6, e * 0.3]], 0.2, 0, y + 0.8, 0, 0xaab4bb, {m:'gloss'}); q.cyl(0.55, 0.9, 16.4, 0.55, e * 2.6, 0x15181a, {axis:'z', m:'rubber', seg:10}); q.cyl(0.12, 3, 16.4, 2, e * 2.6, ST, {seg:6}); }); q.plate([[29.6, 1.5], [34, 8.4], [36, 8.4], [35.6, 1]], 0.26, 0, y, 0, [0x3b6ea5, 0x8a949c, 0x2f7f6d][Math.abs(Math.round(x + z)) % 3], {plane:'xy', m:'gloss'}); q.cyl(0.4, 0.5, 4.4, 0.4, 0, 0x15181a, {axis:'z', m:'rubber', seg:10}); q.cyl(0.1, 2.6, 4.4, 1.6, 0, ST, {seg:6}); });
     // Lagerhallen, Büros, Bäume und stehende Lkw aus dem freien Modell Katalog
@@ -130,7 +157,7 @@
       [43, 47.6, 56.8].forEach((z, k) => M.setze(b, 'lkw', P.halle.x0 - 4.35, 0, z, {ry:Math.PI, raeder:true})); M.setze(b, 'transporter', P.halle.x0 - 3.6, 0, 62.4, {ry:Math.PI, raeder:true});
       [-112, -92].forEach(z => M.setze(b, 'lkw', -80.6 - 1.2, 0, z + 5.4, {raeder:true}));
     }
-    jet(-6, 132, 0, 1.15, 0xe9edef); jet(2, -84, 0, 1.1, 0xdfe5e8); jet(8, -126, 0, 0.98, 0xe9edef); jet(150, 40, Math.PI / 2 + 0.05, 1.2, 0xe4e9ec);
+    jet(74, 132, 0, 1.15, 0xe9edef); jet(2, -84, 0, 1.1, 0xdfe5e8); jet(8, -126, 0, 0.98, 0xe9edef); jet(150, 40, Math.PI / 2 + 0.05, 1.2, 0xe4e9ec);
     [[-66, 66], [-70, -48], [70, 96], [66, -96]].forEach(([x, z]) => mast(b, lamp, x, z));
   }
   /* ---------- Verkehr auf der Straße hinter der Halle ---------- */
@@ -139,11 +166,12 @@
     const M = A.modelle; if (!M) return () => {}; const Z0 = -146, Z1 = 156, L = Z1 - Z0;
     const wagen = [['lkw', -77.4, 1, 8.4, 40], ['transporter', -73.4, -1, 9.2, 150], ['lkw', -73.4, -1, 9.2, 330], ['transporter', -77.4, 1, 8.4, 260]].map(q => {
       const g = new THREE.Group(), b = new kit.Batch(), m = M.mass(q[0]); M.setze(b, q[0], 0, 0, 0); [-1, 1].forEach(s => { b.box(0.05, 0.16, 0.26, m[0] - 0.02, 0.92, s * (m[2] - 0.42), 0xfff4dc, {m:'lamp', glow:0.8, b:0}); b.box(0.05, 0.14, 0.2, -m[0] + 0.04, 0.95, s * (m[2] - 0.3), 0xe0202a, {m:'lamp', glow:0.45, b:0}); });
-      const w = kit.wheels(M.raeder(q[0])); g.add(b.build(), w.mesh); g.visible = false; g.rotation.y = q[2] > 0 ? -Math.PI / 2 : Math.PI / 2; g.position.x = q[1]; rt.add(g); return {g, w, q}; });
+      const w = kit.wheels(M.raeder(q[0])), l = []; [-1, 1].forEach(s => l.push({p:[m[0], 0.92, s * (m[2] - 0.42)], d:[1, 0, 0], c:0xfff4dc, g:1.3}, {p:[-m[0], 0.95, s * (m[2] - 0.3)], d:[-1, 0, 0], c:0xe0202a, g:0.7, s:0.6})); g.add(b.build(), w.mesh, kit.schein(kit.scheinForm(l))); g.visible = false; g.rotation.y = q[2] > 0 ? -Math.PI / 2 : Math.PI / 2; g.position.x = q[1]; rt.add(g); return {g, w, q}; });
     return t => wagen.forEach(({g, w, q}) => { const s = (t * q[3] + q[4]) % (L + 120), an = s < L; if (g.visible !== an) g.visible = an; if (!an) return; g.position.z = q[2] > 0 ? Z0 + s : Z1 - s; w.set(s, 0); });
   }
   function mast(b, lamp, x, z) { b.cyl([0.34, 0.2], 24, x, 12, z, 0xaab3ba, {m:'metal', seg:10, b:0}); b.cyl(0.62, 0.5, x, 0.25, z, 0x8d9499, {m:'concrete', seg:12}); b.box(0.3, 0.3, 3.4, x, 23.8, z, 0x59636b); const a = Math.atan2(-(0 - z), 26 - x), n = 4;
-    for (let k = 0; k < n; k++) { const dz = (k - 1.5) * 0.85; b.at(x, 24.1, z, {ry:a}, q => { q.box(0.3, 0.5, 0.7, 0.2, 0, dz, DK, {rz:-0.6}); }); lamp.at(x, 24.1, z, {ry:a}, q => { q.box(0.03, 0.42, 0.62, 0.345, -0.09, dz, 0xfff0cf, {m:'lamp', rz:-0.6, b:0}); }); } }
+    for (let k = 0; k < n; k++) { const dz = (k - 1.5) * 0.85; b.at(x, 24.1, z, {ry:a}, q => { q.box(0.3, 0.5, 0.7, 0.2, 0, dz, DK, {rz:-0.6}); }); lamp.at(x, 24.1, z, {ry:a}, q => { q.box(0.03, 0.42, 0.62, 0.345, -0.09, dz, 0xfff0cf, {m:'lamp', rz:-0.6, b:0}); });
+      const c = Math.cos(a), s = Math.sin(a); lamp.schein.push({p:[x + c * 0.36 + s * dz, 24.0, z - s * 0.36 + c * dz], d:[c * 0.825, -0.565, -s * 0.825], c:0xfff0cf, g:2.1}); } }
 
   /* ---------- Bodenspuren: Reifen und Öl ---------- */
   function trackTex() { const rnd = kit.rng('spur'); return kit.canvasTex(256, 256, x => { x.clearRect(0, 0, 256, 256); for (let k = 0; k < 46; k++) { const y = 30 + rnd() * 196, a = 0.03 + rnd() * 0.10; x.strokeStyle = `rgba(20,19,18,${a})`; x.lineWidth = 3 + rnd() * 10; x.beginPath(); x.moveTo(-5, y); x.bezierCurveTo(80, y + (rnd() - 0.5) * 14, 170, y + (rnd() - 0.5) * 14, 261, y); x.stroke(); } }, {aniso:8}); }
@@ -152,7 +180,9 @@
     const S = {root:new THREE.Group(), plan:P}, rt = S.root, macro = macroTex(), tex = slabTex();
     const gm = groundMat(tex, macro), g = new THREE.Mesh(flat(-150, -190, 128, 190, 0, 30), gm); g.receiveShadow = true; rt.add(g); S.ground = g;
     // Wiese, Rollweg, Rasen vorne
-    const wiese = new THREE.MeshStandardMaterial({color:0x7f9163, roughness:1}), far = new THREE.Mesh(flat(-700, -700, 900, 700, -0.05, 40), wiese); wiese.map = tex; far.receiveShadow = false; rt.add(far); S.far = far;
+    // Die Wiese liegt tiefer und wird beim Zeichnen nach hinten gerückt. Sonst flimmert sie in der Ferne durch den Rollweg
+    const wiese = groundMat(wieseTex(), macro, {roughness:1, polygonOffset:true, polygonOffsetFactor:4, polygonOffsetUnits:32}), far = new THREE.Mesh(flat(-700, -700, 900, 700, -0.3, 26), wiese); far.receiveShadow = false; rt.add(far); S.far = far;
+    const wald = waldrand(); rt.add(wald);
     const asp = new THREE.Mesh(flat(128, -700, 196, 700, -0.02, 30), groundMat(tex, macro, {color:0x8b8f94})); rt.add(asp);
     const pm = paintMat(), st = new Paint();
     // Fahrstraße
@@ -165,11 +195,12 @@
     st.line(H.x0 + 0.8, 52.9, H.x1, 52.9, 0.1, Y).line(H.x0 + 0.8, 55.4, H.x1, 55.4, 0.1, Y); for (let k = 0; k < 11; k++) st.rect(H.x0 + 3 + k * 2.9, 54.05, H.x0 + 4.2 + k * 2.9, 54.2, W); st.frame(H.x0 + 1, 56.1, H.x0 + 6.6, 60.2, 0.14, 0xd01d2a); st.hatch(H.x0 + 1.2, 59.3, H.x0 + 6.4, 60.0, 0.7, 0.12, 0xd01d2a);
     const fl = new THREE.Mesh(flat(H.x0, H.z0, H.x1, H.z1, 0.006, 9), new THREE.MeshStandardMaterial({color:0xb7bcbf, roughness:0.42, metalness:0, map:tex, emissive:0xffdcae, emissiveMap:tex, emissiveIntensity:0, polygonOffset:true, polygonOffsetFactor:-0.5, polygonOffsetUnits:-1})); fl.receiveShadow = true; rt.add(fl); S.hallFloor = fl;
     // Rollweg hinten
-    st.line(162, -700, 162, 700, 0.5, Y); [128.6, 195.4].forEach(x => st.line(x, -700, x, 700, 0.35, W)); st.arc(150, 12, 12, -Math.PI / 2, 0, 0.35, Y);
+    // Breiter und blasser als echt. So bleiben die Linien aus der Ferne ruhig
+    st.line(162, -700, 162, 700, 1.2, 0xb8994a); [128.8, 195.2].forEach(x => st.line(x, -700, x, 700, 0.9, 0xacaeb0)); st.arc(150, 12, 12, -Math.PI / 2, 0, 0.8, 0xb8994a);
     const sm1 = st.mesh(pm); rt.add(sm1); S.pm = pm;
     [['LANGSAM', sm + 2.1, 22, Math.PI / 2, 5, '#f2f4f5'], ['STOPP', sm - 2.2, 34, -Math.PI / 2, 4.4, '#f2f4f5'], ['GEFAHRGUT', H.x0 + 3.8, 57.2, 0, 3.6, '#e23b3b'], ['ABHOLUNG', P.dolly + 2.6, 50, Math.PI / 2, 3.6, '#ffcc00']].forEach(q => { const m = groundText(q[0], q[4], q[5], {dreh:q[3]}); m.position.x = q[1]; m.position.z = q[2]; rt.add(m); });
     // Feste Bauten
-    const b = new kit.Batch(), lamp = new kit.Batch(), rg0 = new kit.Batch(); hall(b, lamp); racks(rg0); conveyor(b); buehne(b);
+    const b = new kit.Batch(), lamp = new kit.Batch(), rg0 = new kit.Batch(); lamp.schein = []; hall(b, lamp); racks(rg0); conveyor(b); buehne(b);
     [[-27.2, 35.6], [58, -46], [58, 46]].forEach(q => mast(b, lamp, q[0], q[1]));
     // Gefahrgut Ecke und Pult
     { const gx = H.x0 + 3.8, gz = 58.4; [-0.4, 0, 0.4].forEach(d => b.box(1.18, 0.09, 0.1, gx - 1.3, 0.045, gz + d, 0x9a7650, {m:'wood'})); b.box(1.2, 0.03, 1.0, gx - 1.3, 0.11, gz, 0xa98358, {m:'wood'}); [[-0.29, -0.24], [0.29, -0.24], [-0.29, 0.24], [0.29, 0.24]].forEach(q => { b.cyl(0.255, 0.8, gx - 1.3 + q[0], 0.53, gz + q[1], 0x2e6fb0, {m:'metal', rough:0.45, metal:0.3, seg:16}); [0.36, 0.7].forEach(y => b.cyl(0.264, 0.03, gx - 1.3 + q[0], y, gz + q[1], 0x25598f, {m:'metal', rough:0.5, metal:0.3, seg:16, b:0})); });
@@ -178,8 +209,8 @@
     const lx = P.lehre; [-1, 1].forEach(s => { b.box(0.24, 3.9, 0.24, lx, 1.95, P.z + s * 2.35, Y); [0.4, 0.8, 1.2].forEach(y => b.box(0.25, 0.16, 0.25, lx, y, P.z + s * 2.35, 0x1c2024, {m:'matte', b:0.004})); b.box(0.5, 0.04, 0.5, lx, 0.03, P.z + s * 2.35, DK, {m:'steel'}); b.box(0.12, 2.9, 0.06, lx + 0.14, 2.1, P.z + s * 2.2, 0x23292e, {m:'gloss'}); }); b.box(0.24, 0.26, 4.94, lx, 3.98, P.z, Y); b.box(0.3, 0.42, 0.7, lx, 4.32, P.z, DK);
     // Waage: Rahmen und Anzeige
     const wx = P.waage; [-1.75, 1.75].forEach(d => { for (let k = 0; k < 10; k++) b.box(0.34, 0.06, 0.15, wx - 1.53 + k * 0.34, P.hoch + 0.012, P.z + d, k % 2 ? 0x1c2024 : Y, {m:'matte', b:0.004}); }); b.box(3.5, 0.12, 3.2, wx, 0.12, P.z, 0x7f8a92, {m:'steel'}); b.box(0.13, 2.5, 0.13, wx, 1.25, P.z - 2.45, 0x59646e, {m:'steel'}); b.box(0.36, 0.03, 0.36, wx, 0.02, P.z - 2.45, DK, {m:'steel'}); b.box(2.3, 0.92, 0.16, wx, 2.75, P.z - 2.45, 0x15191c, {m:'plastic'});
-    const c2 = new kit.Batch(), h2 = new kit.Batch(); city(c2, h2, lamp);
-    const solid = b.build(), lights = lamp.build({cast:false, receive:false, mat:kit.uber({key:'lampe'})}); rt.add(solid, lights, c2.build(), h2.build({cast:false})); S.solid = solid; S.lights = lights; S.regal = rg0.build(); rt.add(S.regal); // von weit weg ausgeblendet
+    const c2 = new kit.Batch(), h2 = new kit.Batch(), fen = new kit.Batch(); city(c2, h2, lamp, fen); const fenster = fen.build({cast:false, receive:false, mat:kit.uber({key:'lampe'})}); fenster.visible = false; rt.add(fenster);
+    const solid = b.build(), lights = lamp.build({cast:false, receive:false, mat:kit.uber({key:'lampe'})}); rt.add(solid, lights, c2.build(), h2.build({cast:false})); rt.add(kit.schein(kit.scheinForm(lamp.schein))); S.solid = solid; S.lights = lights; S.regal = rg0.build(); rt.add(S.regal); // von weit weg ausgeblendet
     // Rollen der Bahn
     S.setVerkehr = verkehr(rt); S.setVerkehr(0);
     const N = Math.floor((P.ende + 53.2) / 0.3), rg = rollerGeo(), ro = kit.weiss(new THREE.InstancedMesh(rg, kit.solidMat(), N)), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), E1 = new THREE.Vector3(1, 1, 1), AZ = new THREE.Vector3(0, 0, 1); ro.receiveShadow = true; ro.castShadow = false; ro.frustumCulled = false; rt.add(ro); let lastR = null;
@@ -220,7 +251,7 @@
       [[1, gx1], [-1, gx2]].forEach(q => { const m = groundText('GERÄTE', 8, '#f2f4f5'); m.position.x = q[1] - 6; m.position.z = q[0] * (g1 - 1.9); dyn.add(m); });
       dyn.add(p.mesh(pm)); const t = groundText('F 12', 9, '#ffcc00', {dreh:-Math.PI / 2}); t.position.x = -13.2; dyn.add(t); const u = groundText(AC.short || AC.id, 3.4, '#ffcc00', {dreh:-Math.PI / 2}); u.position.set(nx - 1.7, 0.016, 5.2); dyn.add(u);
     };
-    S.setMood = L2 => { gm.userData.u.uWet.value = asp.material.userData.u.uWet.value = L2.wet; fl.material.roughness = 0.42; fl.material.emissiveIntensity = 0.2 * L2.night; lights.material.color.setScalar(0.25 + 0.95 * Math.max(L2.night, L2.wet * 0.4)); far.material.color.set(L2.night > 0.5 ? 0x3c4636 : 0x7f9163); };
+    S.setMood = L2 => { gm.userData.u.uWet.value = asp.material.userData.u.uWet.value = L2.wet; fl.material.roughness = 0.42; fl.material.emissiveIntensity = 0.2 * L2.night; lights.material.color.setScalar(0.25 + 0.95 * Math.max(L2.night, L2.wet * 0.4)); fenster.visible = L2.night > 0.2; fenster.material.color.setScalar(L2.night > 0.5 ? 1.15 : 0.8); far.material.color.set(L2.night > 0.5 ? 0x646c74 : 0xc6c8c0); wald.material.color.set(L2.night > 0.5 ? 0x5c6672 : L2.wet ? 0xd2d8dc : 0xffffff); };
     if (L) { S.setMood(L); L.onMood.push(S.setMood); }
     return S;
   }

@@ -74,7 +74,7 @@ h2,h3,h4{font-family:var(--f-display);font-weight:700;letter-spacing:.01em;text-
 .gbtn:hover{border-color:rgba(255,255,255,.4)}
 .gbtn.on{background:var(--hazard);color:#141B22;border-color:var(--hazard)}
 .legend-toggle{top:10px;right:max(10px,env(safe-area-inset-right,0px))}
-.legend{top:52px;right:max(10px,env(safe-area-inset-right,0px));width:min(224px,calc(100% - 20px));background:var(--scene-glass);border:1px solid var(--scene-line);border-radius:10px;padding:8px 10px;font-size:12.5px;backdrop-filter:blur(6px);max-height:calc(100% - 130px);overflow:auto}
+.legend{top:52px;right:max(10px,env(safe-area-inset-right,0px));width:min(224px,calc(100% - 20px));background:var(--scene-glass);border:1px solid var(--scene-line);border-radius:10px;padding:8px 10px;font-size:12.5px;backdrop-filter:blur(6px);max-height:calc(100% - 52px - max(78px,var(--unten,0px)));overflow:auto}
 .legend h4{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--scene-muted);margin-bottom:5px}
 .legend ul{list-style:none;margin:0;padding:0;display:grid;gap:3px}
 .legend li{display:grid;grid-template-columns:14px 34px 1fr;gap:6px;align-items:center}
@@ -451,6 +451,7 @@ tbody tr:focus-visible{outline-offset:-2px}
     </div>
     <div class="tab-body" id="tab-team" role="tabpanel" aria-labelledby="t-team" hidden></div>
     <div class="tab-body info" id="tab-info" role="tabpanel" aria-labelledby="t-info" hidden>
+      <div class="card" id="info-ac" hidden></div>
 
       <details open>
         <summary>Steckbrief A300-600F</summary>
@@ -884,9 +885,9 @@ EX_MAIN.a21 = (() => { const o = {}, x = EX_MAIN.sbs; for (let r = 2; r <= 10; r
 const EX_LOWER = {
   pal:{'P1':['xps','PAG',1400],'P2':['gen','PAG',1800],'P3':['per','PAG',1600],'P4':['gen','PAG',1900],'P5':['gen','PAG',1700],'P6':['dgr','PAG',1200,'Lithium Ionen in Geräten',['9'],'UN3481'],'P7':['xps','PAG',1100]},
   ld3:{'11L':['xps','AKE',600],'11R':['xps','AKE',650],'12L':['gen','AKE',700],'12R':['gen','AKE',680],'13L':['gen','AKE',720],'13R':['per','AKE',900,'Medikamente, 2 bis 8 °C'],
-    '21L':['gen','AKE',800],'21R':['gen','AKE',760],'22L':['mal','AKE',500],'22R':['mal','AKE',450],'23L':['gen','AKE',820],'23R':['gen','AKE',790],
-    '31L':['gen','AKE',700],'31R':['gen','AKE',740],'32L':['gen','AKE',690],'32R':['dgr','AKE',500,'Lithium Ionen in Geräten',['9'],'UN3481'],'33L':['gen','AKE',710],'33R':['gen','AKE',650],
-    '41L':['uld','AKE',80],'41R':['per','AKE',600],'42L':['xps','AKE',520],'42R':['xps','AKE',560]}
+    '21L':['gen','AKE',740],'21R':['gen','AKE',700],'22L':['mal','AKE',500],'22R':['mal','AKE',450],'23L':['gen','AKE',720],'23R':['gen','AKE',690],
+    '31L':['gen','AKE',640],'31R':['gen','AKE',660],'32L':['gen','AKE',690],'32R':['dgr','AKE',500,'Lithium Ionen in Geräten',['9'],'UN3481'],'33L':['gen','AKE',710],'33R':['gen','AKE',650],
+    '41L':['uld','AKE',82],'41R':['per','AKE',600],'42L':['xps','AKE',520],'42R':['xps','AKE',560]}
 };
 function exampleEntry(a){ const e = {cat:a[0], uld:a[1], kg:a[2]}; if (a[3]) e.note = a[3]; if (a[4]) e.dg = a[4].slice(); if (a[5]) e.un = a[5]; return e; }
 function loadExample(){
@@ -1005,14 +1006,14 @@ function stats(){
 let T = null;
 function webglOK(){ try { const c = document.createElement('canvas'); return !!(window.WebGLRenderingContext && (c.getContext('webgl') || c.getContext('experimental-webgl'))); } catch (e) { return false; } }
 function host3D(){
-  const stage = $('#stage'); let felder = [], n = -1e9, m = 0, rd = [0, 0, 0, 0];
+  const stage = $('#stage'); let felder = [], n = -1e9, m = 0, rd = [0, 0, 0, 0], un = 0;
   return {state, team:TEAM, reduced, AC:curAC, pos:() => POS, prof:k => PROF[k], entry, farbe:colorFor, code:codeLine, kg, cg:() => stats().cg,
     name:id => { const w = TEAM_BY[id]; return {a:state.names[id] || w.name, b:w.short, col:w.vest}; },
     folgt:() => !!(anim && anim.follow), vorBild:animTick, onUserCam:() => { if (anim && anim.follow){ anim.follow = false; renderCaption(); } },
     // Knöpfe und Tafeln auf der Bühne. Dort sollen keine Schilder liegen
     sperr:() => { const z = performance.now(); if (z - n > 200){ n = z; const s = stage.getBoundingClientRect(); felder = $$('.ov', stage).filter(o => !o.hidden).map(o => { const r = o.getBoundingClientRect(); return [r.left - s.left, r.top - s.top, r.width, r.height]; }); } return felder; },
     // Platz, den Tafeln am Rand brauchen. Links, oben, rechts, unten
-    rand:neu => { if (neu || m++ % 15 === 0){ const w = stage.clientWidth, hoch = o => o.hidden ? 0 : o.offsetHeight + 14, l = $('#legend'); rd = [0, 48, !l.hidden && w > 820 ? l.offsetWidth + 14 : 0, Math.max(hoch($('#caption')), hoch($('#quick')))]; } return rd; },
+    rand:neu => { if (neu || m++ % 15 === 0){ const w = stage.clientWidth, hoch = o => o.hidden ? 0 : o.offsetHeight + 14, l = $('#legend'); rd = [0, 48, !l.hidden && w > 820 ? l.offsetWidth + 14 : 0, Math.max(hoch($('#caption')), hoch($('#quick')))]; if (rd[3] !== un){ un = rd[3]; stage.style.setProperty('--unten', un + 'px'); } } return rd; },
     // Der Browser hat den Grafikspeicher weggenommen oder zurückgegeben
     onKontext:da => { if (da) $('#nogl').hidden = true; else noglText('weg'); },
     onPick:(kind, id) => { if (kind === 'worker') selectWorker(id); else select(kind === 'pos' ? id : null, true); }};
@@ -1030,7 +1031,7 @@ function init3D(){
   T.setAircraft(); T.setPositions(); T.setPhase(state.phase, true); state.view = state.apron ? 'apron' : 'iso'; T.resize(); T.apply(); T.goView(state.view, true); T.start(); return T;
 }
 function goView(name){
-  state.view = name; state.showMain = name !== 'lower';
+  state.view = name; state.showMain = name !== 'lower'; if (name === 'lower' || (name === 'door' && !curAC().cargoMain)) state.showLower = true;
   if ((name === 'apron' || name === 'lager' || name === 'chain') && !state.apron){ state.apron = true; state.doors = state.phase === 'turn'; save(); renderTeamTab(); }
   if (anim && anim.follow){ anim.follow = false; renderCaption(); }
   renderViews(); renderToolbar(); apply3D(); if (T) T.goView(name);
@@ -1144,7 +1145,8 @@ function renderCaption(){
   c.hidden = false; const cur = A.cur, tx = cur ? segText(cur) : null, n = A.items.length;
   const title = A.mode === 'unload' ? 'Entladung' : A.mode === 'chain' ? 'Lager bis Flugzeug' : 'Beladung';
   let head, txt;
-  if (A.t >= A.T){ head = A.mode === 'unload' ? 'Alles entladen' : 'Alles geladen'; txt = A.mode === 'unload' ? 'Alle ULDs sind auf den Dollies. Die Positionen an der Tür kamen zuerst raus.' : 'Alle ULDs stehen auf ihren Positionen und sind verriegelt. Jetzt den Ladestatus mit der LIR vergleichen.'; }
+  if (A.t >= A.T && n === 1){ const p = BYID[A.items[0].id], l = esc((p && p.label) || A.items[0].id), lose = A.items[0].bulk; head = A.mode === 'unload' ? 'Entladen' : 'Geladen'; txt = A.mode === 'unload' ? `Position ${l} ist leer.` : lose ? 'Die losen Stücke liegen im Bulk und das Netz ist zu.' : `Die ULD steht auf Position ${l} und ist verriegelt.` + spaeterText(' Was später dran ist, fehlt im Film noch.'); }
+  else if (A.t >= A.T){ head = A.mode === 'unload' ? 'Alles entladen' : 'Alles geladen'; txt = A.mode === 'unload' ? 'Alle ULDs sind auf den Dollies. Die Positionen an der Tür kamen zuerst raus.' : 'Alle ULDs stehen auf ihren Positionen und sind verriegelt. Jetzt den Ladestatus mit der LIR vergleichen.'; }
   else if (cur){ const p = BYID[cur.it.id]; head = n > 1 ? `${cur.i + 1} von ${n} · ${esc((p && p.label) || cur.it.id)}` : `Position ${esc((p && p.label) || cur.it.id)}`; txt = `<b>${tx[0]}.</b> ${tx[1]}` + chainExtra(cur); }
   else if (A.t <= 0){ head = 'Bereit'; txt = 'Mit Start geht es los.'; }
   else { head = 'Nächste ULD'; txt = 'Die nächste ULD kommt.'; }
@@ -1157,11 +1159,14 @@ function renderCaption(){
 }
 // So viele Stücke liegen gerade auf der ULD, mit alle die ganze Zahl
 function stueckZahl(cur, alle){ const o = T.fracht.get(cur.it.id); return o && o.C ? alle ? o.C.n : o.C.zahl(cur.e) : 0; }
+// Läuft der Film nur für eine Position, fehlt alles, was nach ihr durch dieselbe Tür kommt
+function spaeterText(t){ return anim && anim.items.length === 1 && Object.keys(anim.F.spaeter).length ? t : ''; }
 function chainExtra(cur){
   if (!anim || anim.mode !== 'chain') return ''; const it = cur.it, e = entry(it.id) || {}, k = cur.k, p = BYID[it.id];
   if (k === 'build'){ const n = stueckZahl(cur, true), wo = ` ${it.con ? 'in' : 'auf'} ${esc(e.uld || '')} für Position ${esc((p && p.label) || it.id)}.`; return n > 1 ? ` <b><span id="cap-zahl">${stueckZahl(cur)}</span> von ${n}</b> Stücken${wo}` : n ? ' 1 Stück' + wo : ''; }
   if (k === 'gauge') return it.passt ? ' <b>Grün.</b> Die ULD liegt in der Kontur.' : ' <b>Rot.</b> Die ULD ragt über die Kontur und muss umgebaut werden. So fährt sie im echten Betrieb nicht raus.';
   if (k === 'weigh') return ` Angezeigt ${e.kg ? kg(e.kg) : 0} kg brutto.` + (it.schwer ? ` <b>Zu schwer.</b> Erlaubt sind ${kg(it.grenze)} kg. So darf die ULD nicht mit.` : '');
+  if (k === 'lift') return spaeterText(' Was später dran ist, fehlt noch.');
   return '';
 }
 
@@ -1532,9 +1537,11 @@ function buildPositionsFleet(){
 }
 function exampleFleetPlan(){
   const P = buildPositionsFleet(), plan = {}, cats = ['xps','gen','per','gen','dgr','gen','mal','gen','gen','uld','gen','xps'];
+  // Express gehört an die Tür. Liegt es tief im Raum, tauscht es mit anderer Fracht nah an der Tür, zuerst mit General Cargo
+  const art = P.map((p, i) => cats[i % cats.length]); P.forEach((p, i) => { if (p.id === 'BULK' || art[i] !== 'xps' || nearDoor(p)) return; const finde = (raum, ok) => P.findIndex((q, k) => q.id !== 'BULK' && (!raum || q.comp === p.comp) && nearDoor(q) && ok(art[k])), sonst = a => a !== 'xps' && a !== 'dgr', j = [finde(1, a => a === 'gen'), finde(1, sonst), finde(0, a => a === 'gen')].find(v => v >= 0); if (j >= 0){ art[i] = art[j]; art[j] = 'xps'; } });
   P.forEach((p, i) => {
     if (p.id === 'BULK'){ plan.BULK = {cat:'gen', uld:'BULK', kg:450, note:'Koffer und lose Stücke'}; return; }
-    const cat = cats[i % cats.length]; let uld = p.uld[0];
+    const cat = art[i]; let uld = p.uld[0];
     if (p.uld.includes('RAP') && cat === 'per') uld = 'RAP';
     if (p.uld.includes('RLP') && i % 7 === 3) uld = 'RLP';
     const base = uld === 'AKH' ? 420 : uld === 'RAP' ? 2600 : uld === 'RLP' ? 1700 : p.deck === 'main' ? 2300 : 2000;
@@ -1557,12 +1564,17 @@ function changeAircraft(id){
   state.wb = pv && pv.wb ? Object.assign({}, pv.wb) : {oew:curAC().oew.v, tof:22000, trip:15000}; state.selected = null; state.selWorker = null;
   POS = buildPositions(); BYID = Object.fromEntries(POS.map(p => [p.id, p]));
   if (T){ T.setAircraft(); T.setPositions(); setPhase(state.phase, true, true); }
-  save(); renderAll(); renderSpec(); goView(state.apron ? 'apron' : 'iso');
+  save(); renderAll(); renderSpec(); infoAc(); goView(state.apron ? 'apron' : 'iso');
 }
 function posContourTxt(p){
   if (!p.contour) return 'lose Fracht';
   const e = entry(p.id), C = A300F.CONTOURS[A300F.contourFor(p, (e && e.uld) || p.uld[0])];
   return C ? esc(C.name) + ', bis ' + C.hMax.toLocaleString('de-DE') + ' cm ' + stTag(C.st.h) : 'siehe ULD';
+}
+// Hinweis oben im Reiter Wissen, wenn nicht der A300F gewählt ist
+function infoAc(){
+  const a = curAC(), b = $('#info-ac'), d = a.doors.main; b.hidden = a.id === 'A300F'; if (b.hidden) return;
+  b.innerHTML = `<p><b>Diese Seite erklärt den A300F. Gewählt ist gerade ${esc(a.name)}.</b></p><p>${d ? `Dort sitzt die Tür vom Hauptdeck ${esc(d.side)}. Zuerst kommen die Positionen dran, die am weitesten von dieser Tür weg sind.` : 'Dort ist das Hauptdeck nur für Passagiere. Fracht kommt nur ins Unterdeck und in den Bulk.'} Die Türen vom Unterdeck sind auch dort rechts.</p><p>${esc(a.plan)}. Maße und Quellen stehen im Steckbrief unter Weitere Flugzeugtypen.</p>`;
 }
 function fleetSpecHtml(){
   const F = A300F.FLEET, S = A300F.SRC;
@@ -1793,10 +1805,10 @@ function planText(){
 
 /* Quiz */
 const QUIZ = [
-  {q:'Wo ist die große Tür vom Hauptdeck?', a:['Links vorne','Rechts vorne','Links hinten'], c:0, why:'Die Haupttür sitzt links vorne. Sie ist 3,58 m breit und 2,57 m hoch.'},
+  {q:'Wo ist beim A300F die große Tür vom Hauptdeck?', a:['Links vorne','Rechts vorne','Links hinten'], c:0, why:'Die Haupttür sitzt links vorne. Sie ist 3,58 m breit und 2,57 m hoch.'},
   {q:'Auf welcher Seite sind die Türen vom Unterdeck?', a:['Links','Rechts','Unten am Bauch'], c:1, why:'Unterdeck vorne, Unterdeck hinten und Bulk haben ihre Türen rechts.'},
-  {q:'Wie hoch darf Ladung im Unterdeck ungefähr sein?', a:['120 cm','162 cm','245 cm'], c:1, why:'Das Unterdeck ist 162,6 cm (64 in) hoch. LD3 Container sind genau für diese Höhe gebaut.'},
-  {q:'Wo fängst du auf dem Hauptdeck an zu laden?', a:['Direkt an der Tür','Ganz hinten im Heck','In der Mitte über dem Flügel'], c:1, why:'Erst ganz hinten (13, 12, 11), dann Reihe für Reihe nach vorne. Die Positionen an der Tür kommen zum Schluss.'},
+  {q:'Wie hoch darf Ladung im Unterdeck vom A300F ungefähr sein?', a:['120 cm','162 cm','245 cm'], c:1, why:'Das Unterdeck ist 162,6 cm (64 in) hoch. LD3 Container sind genau für diese Höhe gebaut.'},
+  {q:'Wo fängst du beim A300F auf dem Hauptdeck an zu laden?', a:['Direkt an der Tür','Ganz hinten im Heck','In der Mitte über dem Flügel'], c:1, why:'Erst ganz hinten (13, 12, 11), dann Reihe für Reihe nach vorne. Die Positionen an der Tür kommen zum Schluss.'},
   {q:'Wohin gehört Express (XPS)?', a:['Ganz hinten, weit weg von der Tür','Nah an die Tür','Egal'], c:1, why:'Express wird zuletzt geladen und zuerst entladen. Darum nah an die Tür.'},
   {q:'Darf Klasse 3 (entzündbare Flüssigkeit) direkt neben Klasse 5.1 (oxidierend)?', a:['Ja','Nein, trennen'], c:1, why:'Laut IATA DGR Tabelle 9.3.A müssen 3 und 5.1 getrennt werden. Oxidierende Stoffe machen einen Brand viel stärker.'},
   {q:'Was heißt CAO auf einem Packstück?', a:['Cargo Aircraft Only, nur im Frachter','Container Always Open','Check And Open'], c:0, why:'CAO darf nur im Frachtflugzeug fliegen, nie im Passagierflugzeug. Meist muss es erreichbar geladen werden.'},
@@ -1859,6 +1871,7 @@ function setTab(t){
   if (t === 'film') showFilm();
   if (t === 'build' && A300F.Builder){ A300F.Builder.refresh(); requestAnimationFrame(() => A300F.Builder.resize()); }
   if (t === 'quiz') renderQuiz();
+  if (t === 'info') infoAc();
 }
 
 function rebuild(){

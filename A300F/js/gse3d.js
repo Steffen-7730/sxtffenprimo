@@ -73,13 +73,15 @@
   }
   function Bau() {
     const b = new kit.Batch(), add0 = b.add, S = b.solid, T = [], R = [], I = [], W = [];
-    b.K = 0; b.misch = null; b.glasK = 0;
+    b.K = 0; b.misch = null; b.glasK = 0; b.lampen = [];
     b.add = function (f, x, y, z, c, o) {
       o = o || {}; add0.call(b, f, x, y, z, c, o); if (o.m === 'glass') return b; const a = o.at, r = o.rol, l = o.li || 0;
       for (let k = R.length / 3, j = 0; k < S.p.length / 3; k++, j++) {
         if (a) T.push(a[j * 2], a[j * 2 + 1], l); else T.push(0.01, 0.012, l); if (r) R.push(r[0], r[1], r[2]); else R.push(0, 0, 0);
         const w = b.misch ? clamp(b.misch(S.p[k * 3], S.p[k * 3 + 1]), 0, 1) : 0; I.push(b.K, b.K + (w ? 1 : 0), 0, 0); W.push(1 - w, w, 0, 0);
       }
+      if (o.m === 'lamp' && !a && (l === 1 || l === 2)) { const n = f.p.length, q = S.p.slice(-n), v = [0, 1, 2].map(j => { let lo = 1e9, hi = -1e9; for (let k = j; k < n; k += 3) { lo = Math.min(lo, q[k]); hi = Math.max(hi, q[k]); } return [(lo + hi) / 2, hi - lo]; }), m = v.map(e => e[1]), ax = m.indexOf(Math.min(...m));
+        b.lampen.push({K:b.K, k:l, c, s:(o.glow == null ? 1 : o.glow) * (l === 2 ? 1.6 : 1), p:v.map(e => e[0]), ax:l === 2 ? -1 : ax, g:l === 2 ? 0.8 : clamp(Math.sqrt(m.reduce((e, w, j) => j === ax ? e : e * w, 1)) * 5, 0.35, 1.6)}); }
       return b;
     };
     b.auf = (k, fn) => { const a = b.K; b.K = k; fn(b); b.K = a; return b; };
@@ -111,11 +113,13 @@
   /* ---------- Gerät zusammensetzen. Der Plan (Geometrie) wird je Art nur einmal gebaut ---------- */
   const PLAN = {}, farbe = (f, d) => f == null ? d : typeof f === 'number' ? f : {weiss:WEISS, blau:BLAU, gelb:GELB, rot:ROT, grau:HELL}[f] || new THREE.Color(f).getHex();
   function geraet(key, kugel, nK, rad, fn, o) {
-    let p = PLAN[key]; if (!p) { const b = Bau(), m = fn(b) || {}; p = PLAN[key] = {m, geo:b.fertig(kugel), glas:b.glass.i.length ? b.geometry('glass') : null, gK:b.glasK}; }
+    let p = PLAN[key]; if (!p) { const b = Bau(), m = fn(b) || {}; p = PLAN[key] = {m, geo:b.fertig(kugel), glas:b.glass.i.length ? b.geometry('glass') : null, gK:b.glasK, schein:{}};
+      b.lampen.forEach(l => { l.d = [0, 0, 0]; if (l.ax >= 0) l.d[l.ax] = l.p[l.ax] < kugel[l.ax] ? -1 : 1; (p.schein[l.K] || (p.schein[l.K] = [])).push(l); }); Object.keys(p.schein).forEach(k => { p.schein[k] = kit.scheinForm(p.schein[k]); }); }
     const R = new THREE.Group(), K = [], g3 = new THREE.Vector3(), g2 = new THREE.Vector2(); R.name = key.split('|')[0];
     for (let i = 0; i < nK; i++) { const k = new THREE.Bone(); K.push(k); R.add(k); }
     const netz = new THREE.SkinnedMesh(p.geo, stoff(g3, g2)); netz.castShadow = netz.receiveShadow = true; netz.bind(new THREE.Skeleton(K, K.map(() => new THREE.Matrix4())), new THREE.Matrix4()); R.add(netz);
     if (p.glas) { const g = new THREE.Mesh(p.glas, kit.glassMat()); g.renderOrder = 3; K[p.gK].add(g); }
+    Object.keys(p.schein).forEach(k => K[k].add(kit.schein(p.schein[k], g3)));
     const P = Object.assign({root:R, art:R.name, netz, K, g3}, p.m);
     P.nummer = t => { const i = Math.max(0, NR.indexOf(t)); g2.set(i % 6 * 160 / 1024, -Math.floor(i / 6) * 64 / 1024); }; P.nummer(o && o.nr);
     P.licht = (an, rund) => { g3.x = clamp(an, 0, 1); g3.y = clamp(rund == null ? an : rund, 0, 1); };

@@ -15,8 +15,9 @@
   --f-display:"Barlow Condensed","Arial Narrow","Roboto Condensed",sans-serif;
   --f-body:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
-  --top-h:64px; --train:#9C3F8A;
+  --top-h:64px; --train:#9C3F8A; --vh:100vh;
 }
+@supports (height:100dvh){:root{--vh:100dvh}}
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
     --bg:#0B1116; --surface:#131B23; --surface-2:#19232D; --ink:#E4EBF1; --muted:#95A4B2; --line:#25313C; --line-strong:#3E4D5B; --focus:#5AA2FF;
@@ -58,7 +59,7 @@ h2,h3,h4{font-family:var(--f-display);font-weight:700;letter-spacing:.01em;text-
 .viewer{display:flex;flex-direction:column;min-width:0;background:var(--scene-b)}
 @media (min-width:1000px){
   .app{grid-template-columns:minmax(0,1.55fr) minmax(390px,1fr);align-items:start}
-  .viewer{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--top-h));height:calc(100dvh - var(--top-h) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+  .viewer{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--top-h));height:calc(var(--vh) - var(--top-h) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
   .stage{flex:1 1 auto;height:auto!important;min-height:0}
 }
 
@@ -97,9 +98,9 @@ h2,h3,h4{font-family:var(--f-display);font-weight:700;letter-spacing:.01em;text-
 @media (max-width:820px){.caption{grid-template-columns:minmax(0,1fr);padding:7px 11px 5px;gap:3px;width:calc(100% - 16px);bottom:8px}.caption .cap-step{font-size:15.5px;padding-right:36px}.caption p::before{content:"";float:right;width:28px;height:15px}.caption p{font-size:12.5px;line-height:1.32;min-height:2.64em;margin-top:1px}.cap-ctrl{justify-content:space-between}.cap-ctrl .gbtn{width:auto;flex:1 1 0;height:36px}.cap-ctrl .gbtn.los{flex:1.5 1 0;width:auto}.cap-ctrl .gbtn.cam{margin-left:0}.cap-ctrl .cap-x{position:absolute;top:1px;right:2px;width:38px;height:38px;flex:none}.cap-range{height:16px;margin:0}}
 .quick{left:max(10px,env(safe-area-inset-left,0px));right:max(10px,env(safe-area-inset-right,0px));bottom:max(10px,env(safe-area-inset-bottom,0px));background:var(--scene-glass);border:1px solid var(--scene-line);border-radius:12px;padding:8px 10px 10px;backdrop-filter:blur(6px);max-width:560px;margin-inline:auto}
 .quick-head{display:flex;align-items:center;gap:10px;margin-bottom:7px}
-.quick-id{font-family:var(--f-display);font-weight:700;font-size:24px;line-height:1;color:var(--hazard)}
-.quick-sub{font-size:13px;color:var(--scene-muted);flex:1;min-width:0}
-.quick-x{appearance:none;border:0;background:transparent;color:var(--scene-ink);font-size:18px;width:36px;height:36px;border-radius:8px}
+.quick-id{font-family:var(--f-display);font-weight:700;font-size:24px;line-height:1;color:var(--hazard);min-width:0;overflow-wrap:anywhere}
+.quick-sub{font-size:13px;color:var(--scene-muted);flex:1 1 104px;min-width:78px;overflow-wrap:break-word}
+.quick-x{flex:none;appearance:none;border:0;background:transparent;color:var(--scene-ink);font-size:18px;width:36px;height:36px;border-radius:8px}
 .quick-x:hover{background:rgba(255,255,255,.1)}
 .quick-chips{display:flex;flex-wrap:wrap;gap:6px}
 @media (max-width:620px){.quick{padding:6px 9px 8px}.quick-head{margin-bottom:4px}.quick .quick-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-9px;padding-inline:9px}.quick .quick-chips::-webkit-scrollbar{display:none}.quick .qchip{flex:none}}
@@ -117,7 +118,7 @@ h2,h3,h4{font-family:var(--f-display);font-weight:700;letter-spacing:.01em;text-
 .nogl h3{font-size:22px;margin-bottom:6px}
 
 /* Handy quer: Kopf scrollt mit, die Bühne füllt den Schirm */
-@media (max-height:480px) and (max-width:999px){.top{position:static}.brand-sub{display:none}.top-inner{padding-block:4px}.tabs{top:0}.stage{height:calc(100dvh - var(--top-h));min-height:0}}
+@media (max-height:480px) and (max-width:999px){.top{position:static}.brand-sub{display:none}.top-inner{padding-block:4px}.tabs{top:0}.stage{height:calc(var(--vh) - var(--top-h));min-height:0}}
 
 /* Werkzeugleiste */
 .toolbar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-end;background:var(--surface);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding-block:10px 12px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
@@ -132,7 +133,7 @@ h2,h3,h4{font-family:var(--f-display);font-weight:700;letter-spacing:.01em;text-
 .tog::before{content:"";width:14px;height:14px;border-radius:3px;border:1.5px solid var(--line-strong);background:transparent}
 .tog[aria-pressed="true"]{border-color:var(--ink)}
 .tog[aria-pressed="true"]::before{background:var(--ink);border-color:var(--ink);box-shadow:inset 0 0 0 2px var(--surface)}
-.play{appearance:none;border:0;background:var(--hazard);color:#141B22;border-radius:8px;padding:8px 14px;min-height:38px;font-family:var(--f-display);font-weight:700;font-size:17px;letter-spacing:.03em;display:inline-flex;align-items:center;gap:8px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18)}
+.play{appearance:none;border:0;background:var(--hazard);color:#141B22;border-radius:8px;padding:8px 14px;min-height:38px;font-family:var(--f-display);font-weight:700;font-size:17px;letter-spacing:.03em;display:inline-flex;align-items:center;justify-content:center;gap:8px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18)}
 .play::before{content:"";width:0;height:0;border-left:10px solid #141B22;border-top:6px solid transparent;border-bottom:6px solid transparent}
 .play.stop::before{width:10px;height:10px;border:0;background:#141B22}
 
@@ -152,9 +153,9 @@ h2,h3,h4{font-family:var(--f-display);font-weight:700;letter-spacing:.01em;text-
 .film-wahl button{appearance:none;border:0;background:transparent;color:var(--ink);min-height:44px;padding:0 16px;font-family:var(--f-display);font-weight:600;font-size:17px;cursor:pointer}
 .film-wahl button[aria-pressed="true"]{background:var(--hazard);color:#141B22}
 .film-wahl button:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
-.film-bild{height:max(440px,calc(100dvh - var(--top-h) - 220px))}
+.film-bild{height:max(440px,calc(var(--vh) - var(--top-h) - 220px))}
 .film-bild[hidden]{display:none}
-@media (max-height:480px) and (max-width:999px){.film-bild{height:max(260px,calc(100dvh - 62px))}}
+@media (max-height:480px) and (max-width:999px){.film-bild{height:max(260px,calc(var(--vh) - 62px))}}
 .tabs{display:flex;gap:2px;background:var(--surface);border-bottom:1px solid var(--line);padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:max(10px,env(safe-area-inset-right,0px));position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--top-h));z-index:6;overflow-x:auto}
 /* Passen nicht alle Reiter hin, wird der rechte Rand weich. So sieht man, dass noch mehr kommt */
 .tabs::after{content:"";position:sticky;right:0;flex:none;width:26px;pointer-events:none;background:linear-gradient(90deg,transparent,var(--surface))}
@@ -184,6 +185,7 @@ h2,h3,h4{font-family:var(--f-display);font-weight:700;letter-spacing:.01em;text-
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 @media (max-width:420px){.grid2,.facts{grid-template-columns:minmax(0,1fr)}}
 input[type=text],input[type=number],select{width:100%;min-height:40px;padding:8px 10px;border-radius:8px;border:1px solid var(--line-strong);background:var(--surface-2)}
+input[readonly],select:disabled{color:var(--muted);border-style:dashed;opacity:1}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .cchip{appearance:none;border:1px solid var(--line-strong);background:var(--surface);border-radius:8px;padding:6px 10px;min-height:38px;display:inline-flex;align-items:center;gap:8px;font-size:13.5px}
 .cchip i{width:12px;height:12px;border-radius:3px;background:var(--c);flex:none}
@@ -557,14 +559,14 @@ tbody tr:focus-visible{outline-offset:-2px}
           <ol class="steps">
             <li><span>Ladeanweisung (LIR) von Load Control holen. Positionen, Gewichte und Gefahrgut ansehen.</span></li>
             <li><span>Boden prüfen. Rollen, Kugelmatte und Riegel. Riegel für die geplanten Positionen richtig stellen.</span></li>
-            <li><span>Hauptdeck. ULDs kommen durch die Tür links vorne. Erst ganz hinten anfangen (13, 12, 11). Dann Reihe für Reihe nach vorne. In jeder Reihe erst rechts, dann links. Zum Schluss 1, dann 2R und 2L in der Tür.</span></li>
-            <li><span>Unterdeck vorne. Tür rechts vorne. Erst P4, dann P3, P2 und P1.</span></li>
-            <li><span>Unterdeck hinten. Tür rechts hinten. Erst P5, dann P6 und P7.</span></li>
+            <li><span>Hauptdeck. ULDs kommen durch die Tür links vorne. <span id="fo-haupt">Erst ganz hinten anfangen, dann Reihe für Reihe nach vorne.</span></span></li>
+            <li><span>Unterdeck vorne. Tür rechts vorne. <span id="fo-vorne">Erst die Position, die am weitesten von der Tür weg ist.</span></span></li>
+            <li><span>Unterdeck hinten. Tür rechts hinten. <span id="fo-hinten">Erst die Position, die am weitesten von der Tür weg ist.</span></span></li>
             <li><span>Bulk. Lose Stücke von Hand laden und mit Netz sichern.</span></li>
             <li><span>Nach jeder ULD die Riegel schließen und prüfen, ob sie fest sitzt.</span></li>
             <li><span>Änderungen sofort an Load Control melden. LIR unterschreiben. Bei Gefahrgut geht die NOTOC an den Kapitän.</span></li>
           </ol>
-          <p>Entladen geht genau andersherum. Die Positionen an der Tür kommen zuerst raus.</p>
+          <p>Die Nummern gelten für die Einteilung, die oben gewählt ist. Entladen geht genau andersherum. Die Positionen an der Tür kommen zuerst raus.</p>
           <p>Je nach Firma gibt es Regeln, damit das Flugzeug beim Laden nicht nach hinten kippt. Zum Beispiel eine Heckstütze oder eine feste Reihenfolge zwischen vorne und hinten. Halte dich an eure Vorgabe.</p>
           <p>Hauptdeck und Unterdeck laden oft zwei Teams gleichzeitig. Der Knopf <b>Beladung abspielen</b> zeigt dir die Reihenfolge als Film.</p>
         </div>
@@ -615,7 +617,7 @@ tbody tr:focus-visible{outline-offset:-2px}
           <ul>
             <li>Express hat die höchste Priorität.</li>
             <li>Zuletzt geladen, zuerst entladen.</li>
-            <li>Darum gehört Express an die Türen. Hauptdeck 2L, 2R und 1. Unterdeck vorne P1, hinten P7 und Bulk.</li>
+            <li>Darum gehört Express an die Türen. <span id="fo-xps"></span></li>
             <li>Meist gibt es feste Zeiten (Cut Off), bis wann Express fertig sein muss.</li>
             <li>Das Modell gibt einen Hinweis, wenn Express tief im Raum liegt.</li>
           </ul>
@@ -917,14 +919,16 @@ function planPruefen(plan){
   return r;
 }
 const LS = 'a300f-ladeplan-v1';
-const state = {ac:'A300F', planByAc:{}, mainCfg:'a21', build:null, wb:{oew:78335, tof:22000, trip:15000}, lowerCfg:'pal', colorMode:'cat', hull:'xray', showMain:true, showLower:true, labels:true, doors:false, plan:{}, selected:null, isExample:true, tab:'pos', view:'iso', apron:true, phase:'turn', selWorker:null, names:{}, mood:'tag', quali:null};
+// Beispielwerte für Gewicht und Kraftstoff, bis jemand eigene einträgt. Die kleinen Typen tanken weniger
+function startWb(id){ const klein = !A300F.FLEET[id].cargoMain; return {oew:A300F.FLEET[id].oew.v, tof:klein ? 9000 : 22000, trip:klein ? 6000 : 15000}; }
+const state = {ac:'A300F', planByAc:{}, mainCfg:'a21', build:null, wb:startWb('A300F'), lowerCfg:'pal', colorMode:'cat', hull:'xray', showMain:true, showLower:true, labels:true, doors:false, plan:{}, selected:null, isExample:true, tab:'pos', view:'iso', apron:true, phase:'turn', selWorker:null, names:{}, mood:'tag', quali:null};
 let saved = null, neuesBeispiel = false; // das Beispiel wird erst ganz am Ende geladen, vorher fehlen noch die Daten vom Flugzeug
 try { saved = JSON.parse(localStorage.getItem(LS) || 'null'); } catch (e) { saved = null; }
 if (saved && typeof saved === 'object'){
   ['mainCfg','lowerCfg','colorMode','hull','labels','plan','selected','isExample','tab','apron','phase','selWorker','names','build','wb','ac','planByAc','mood','quali'].forEach(k => { if (saved[k] !== undefined) state[k] = saved[k]; });
   if (!A300F.FLEET[state.ac]) state.ac = 'A300F';
   if (!state.planByAc || typeof state.planByAc !== 'object') state.planByAc = {};
-  if (!saved.wb || typeof saved.wb !== 'object') state.wb = {oew:A300F.FLEET[state.ac].oew.v, tof:22000, trip:15000};
+  if (!saved.wb || typeof saved.wb !== 'object') state.wb = startWb(state.ac);
   if (saved.ver !== 3){
     const mapU = {AAX:'PAG', AAC:'PAJ', LAY:'PAG', AKN:'AKE', RKN:'AKE'};
     Object.values(state.plan || {}).forEach(e => { if (e && mapU[e.uld]) e.uld = mapU[e.uld]; });
@@ -937,7 +941,7 @@ if (saved && typeof saved === 'object'){
   if (state.isExample) neuesBeispiel = true; // ein Beispiel ist nie geändert, also immer das neueste zeigen
   Object.entries(state.planByAc).forEach(([id, v]) => { if (!A300F.FLEET[id] || !v || typeof v.plan !== 'object') delete state.planByAc[id]; else { v.plan = planPruefen(v.plan); if (v.wb && !['oew','tof','trip'].every(k => isFinite(parseFloat(v.wb[k])))) delete v.wb; } });
   if (!bauOK(state.build)) state.build = null;
-  ['oew','tof','trip'].forEach((k, i) => { if (!isFinite(parseFloat(state.wb[k]))) state.wb[k] = [A300F.FLEET[state.ac].oew.v, 22000, 15000][i]; });
+  { const w0 = startWb(state.ac); ['oew','tof','trip'].forEach(k => { if (!isFinite(parseFloat(state.wb[k]))) state.wb[k] = w0[k]; }); }
   if (!state.names || typeof state.names !== 'object') state.names = {};
   Object.keys(state.names).forEach(k => { if (typeof state.names[k] !== 'string') delete state.names[k]; });
   if (!['arr','turn','dep'].includes(state.phase)) state.phase = 'turn';
@@ -1097,8 +1101,29 @@ const SEGTXT_BULK_UN = {
   drive:['Fahrt übers Vorfeld','Rückwärts gespult. Der Wagen mit losen Stücken fährt zurück ins Lager.'],
   lock:['Netz auf','Erst geht das Netz auf. Dann kommen die losen Stücke auf das Band.']
 };
+// Leere Paletten tragen nur Gurte, ein leerer Container wird nur geprüft
+const SEGTXT_LEER = {
+  build:['Leere Paletten stapeln','Die Paletten kommen flach aufeinander. Die unterste trägt den Stapel.'],
+  net:['Gurte','Zwei Gurte halten den Stapel zusammen.']
+};
+const SEGTXT_LEER_UN = {
+  build:['Leere Paletten stapeln','Rückwärts gespult. Die Paletten gehen zurück auf den Wartestapel.'],
+  net:['Gurte','Rückwärts gespult.']
+};
+const SEGTXT_LEERCON = {
+  build:['Leerer Container','Innen ist keine Fracht. Boden, Wände und Tür werden geprüft.'],
+  net:['Tür zu','Die Tür geht zu. Offen würde sie bei der Fahrt schlagen.']
+};
+const SEGTXT_LEERCON_UN = {
+  build:['Leerer Container','Rückwärts gespult. Innen ist keine Fracht.'],
+  net:['Tür auf','Rückwärts gespult. Der Container ist leer.']
+};
+// Tiere bekommen keine Folie, Verderbliches eine Haube
+const NETZTXT = {avi:['Netz und Gurte','Ohne Folie, damit die Tiere Luft bekommen. Netz und Gurte halten die Boxen.'], per:['Haube, Netz und Gurte','Die Haube schützt die Ware vor Wärme. Das Netz hält die Ladung, die Gurte werden festgezogen.']};
 function segText(cur){
-  const un = (anim.mode === 'unload') !== (anim.dir < 0), k = cur.k; if (cur.it.bulk){ const b = (un ? SEGTXT_BULK_UN : SEGTXT_BULK)[k]; if (b) return b; } if (cur.it.con){ const b = (un ? SEGTXT_CON_UN : SEGTXT_CON)[k]; if (b) return b; }
+  const un = (anim.mode === 'unload') !== (anim.dir < 0), k = cur.k; if (cur.it.leer){ const b = (cur.it.con ? un ? SEGTXT_LEERCON_UN : SEGTXT_LEERCON : un ? SEGTXT_LEER_UN : SEGTXT_LEER)[k]; if (b) return b; }
+  if (k === 'net' && !cur.it.con && NETZTXT[cur.it.cat]) return un ? [NETZTXT[cur.it.cat][0], 'Rückwärts gespult.'] : NETZTXT[cur.it.cat];
+  if (cur.it.bulk){ const b = (un ? SEGTXT_BULK_UN : SEGTXT_BULK)[k]; if (b) return b; } if (cur.it.con){ const b = (un ? SEGTXT_CON_UN : SEGTXT_CON)[k]; if (b) return b; }
   return (un ? SEGTXT_UN : SEGTXT)[k] || ['', ''];
 }
 function startAnim(mode){
@@ -1127,7 +1152,7 @@ function stopAnim(sofort){ if (!anim) return; anim = null; if (T) T.filmStop(sof
 // Film schließen. Wer in der Leiste war, steht danach wieder auf dem Knopf, der den Film startet
 function filmZu(){ const k = anim.mode, drin = $('#caption').contains(document.activeElement); stopAnim(); if (!drin) return; const z = [$({load:'#playBtn', unload:'#unloadBtn', chain:'#chainBtn'}[k]), ...$$(`[data-film="${k}"]`)].find(q => q && q.getClientRects().length); if (z) z.focus({preventScroll:true}); }
 function animButtons(){
-  const a = anim && anim.mode; [['#playBtn','load','Beladung abspielen'],['#unloadBtn','unload','Entladung abspielen'],['#chainBtn','chain','Lager bis Flugzeug']].forEach(([s, m, t]) => { const b = $(s); b.classList.toggle('stop', a === m); b.textContent = a === m ? 'Stopp' : t; });
+  const a = anim && anim.mode; [['#playBtn','load','Beladung abspielen'],['#unloadBtn','unload','Entladung abspielen'],['#chainBtn','chain','Lager bis Flugzeug']].forEach(([s, m, t]) => { const b = $(s), an = a === m; if (an && !b.classList.contains('stop')){ const w = b.getBoundingClientRect().width; b.style.minWidth = w ? Math.ceil(w) + 'px' : ''; } else if (!an) b.style.minWidth = ''; b.classList.toggle('stop', an); b.textContent = an ? 'Stopp' : t; });
 }
 function capBau(c){
   c.innerHTML = `<div><span class="cap-step"><small></small><span></span></span><p></p></div>
@@ -1157,7 +1182,7 @@ function renderCaption(){
   else { head = 'Nächste ULD'; txt = 'Die nächste ULD kommt.'; }
   if (!$('#cap-range')) capBau(c); // nur einmal, sonst reißt das Ziehen am Regler ab
   const m = c.querySelector('.cap-step'), kn = a => c.querySelector(`[data-cap="${a}"]`), los = kn('play'), lauf = A.playing || !!A.zieht;
-  m.firstElementChild.textContent = title; m.lastElementChild.innerHTML = head; c.querySelector('p').innerHTML = txt + (A.ghost ? ' Dein Plan ist leer, darum laufen graue Platzhalter.' : '');
+  m.firstElementChild.textContent = title; m.lastElementChild.innerHTML = head; c.querySelector('p').innerHTML = txt + (A.ghost ? ' Dein Plan ist leer, darum läuft Beispielfracht.' : '');
   kn('back').classList.toggle('on', lauf && A.dir < 0); kn('fwd').classList.toggle('on', lauf && A.dir > 0); los.innerHTML = ico(lauf ? 'pause' : 'play'); los.setAttribute('aria-label', lauf ? 'Pause' : 'Weiter');
   const te = kn('speed'), ka = kn('follow'); te.textContent = A.speed + '×'; te.setAttribute('aria-label', `Tempo ${A.speed}fach`); ka.classList.toggle('on', A.follow); ka.setAttribute('aria-pressed', A.follow);
   A.key = capKey();
@@ -1168,9 +1193,9 @@ function stueckZahl(cur, alle){ const o = T.fracht.get(cur.it.id); return o && o
 function spaeterText(t){ return anim && anim.items.length === 1 && Object.keys(anim.F.spaeter).length ? t : ''; }
 function chainExtra(cur){
   if (!anim || anim.mode !== 'chain') return ''; const it = cur.it, e = entry(it.id) || {}, k = cur.k, p = BYID[it.id];
-  if (k === 'build'){ const n = stueckZahl(cur, true), wo = ` ${it.con ? 'in' : 'auf'} ${esc(e.uld || '')} für Position ${esc((p && p.label) || it.id)}.`; return n > 1 ? ` <b><span id="cap-zahl">${stueckZahl(cur)}</span> von ${n}</b> Stücken${wo}` : n ? ' 1 Stück' + wo : ''; }
+  if (k === 'build'){ const n = stueckZahl(cur, true), wo = ` ${it.con ? 'in' : 'auf'} ${esc(e.uld || '')} für Position ${esc((p && p.label) || it.id)}.`; return n > 1 ? ` <b><span id="cap-zahl">${stueckZahl(cur)}</span> von ${n}</b> ${it.leer ? 'leeren Paletten' : 'Stücken'}${wo}` : n ? (it.leer ? ' 1 leere Palette' : ' 1 Stück') + wo : ''; }
   if (k === 'gauge') return it.passt ? ' <b>Grün.</b> Die ULD liegt in der Kontur.' : ' <b>Rot.</b> Die ULD ragt über die Kontur und muss umgebaut werden. So fährt sie im echten Betrieb nicht raus.';
-  if (k === 'weigh') return ` Angezeigt ${e.kg ? kg(e.kg) : 0} kg brutto.` + (it.schwer ? ` <b>Zu schwer.</b> Erlaubt sind ${kg(it.grenze)} kg. So darf die ULD nicht mit.` : '');
+  if (k === 'weigh') return !e.kg ? anim.ghost ? '' : ' Im Plan steht hier noch kein Gewicht.' : ` Angezeigt ${kg(e.kg)} kg brutto.` + (it.schwer ? ` <b>Zu schwer.</b> Erlaubt sind ${kg(it.grenze)} kg. So darf die ULD nicht mit.` : '');
   if (k === 'lift') return spaeterText(' Was später dran ist, fehlt noch.');
   return '';
 }
@@ -1567,7 +1592,7 @@ function changeAircraft(id){
   const pv = state.planByAc[id];
   if (pv) Object.keys(EINTEILUNG).forEach(k => { if (EINTEILUNG[k].includes(pv[k])) state[k] = pv[k]; });
   if (pv && pv.plan && !pv.isExample){ state.plan = pv.plan; state.isExample = false; } else loadExample();
-  state.wb = pv && pv.wb ? Object.assign({}, pv.wb) : {oew:curAC().oew.v, tof:22000, trip:15000}; state.selected = null; state.selWorker = null;
+  state.wb = pv && pv.wb ? Object.assign({}, pv.wb) : startWb(id); state.selected = null; state.selWorker = null;
   POS = buildPositions(); BYID = Object.fromEntries(POS.map(p => [p.id, p]));
   if (T){ T.setAircraft(); T.setPositions(); setPhase(state.phase, true, true); }
   save(); renderAll(); renderSpec(); infoAc(); goView(state.apron ? 'apron' : 'iso');
@@ -1578,7 +1603,16 @@ function posContourTxt(p){
   return C ? esc(C.name) + ', bis ' + C.hMax.toLocaleString('de-DE') + ' cm ' + stTag(C.st.h) : 'siehe ULD';
 }
 // Hinweis oben im Reiter Wissen, wenn nicht der A300F gewählt ist
+function infoFolge(){
+  const h = {a21:['Erst ganz hinten anfangen (21, 20, 19). Dann Reihe für Reihe nach vorne. In jeder Reihe erst rechts, dann links. Zum Schluss 1 und 10, dann 2 und 11 in der Tür.', '2, 11, 1 und 10'],
+    sbs:['Erst ganz hinten anfangen (13, 12, 11). Dann Reihe für Reihe nach vorne. In jeder Reihe erst rechts, dann links. Zum Schluss 1, dann 2R und 2L in der Tür.', '2L, 2R und 1'],
+    single:['Erst ganz hinten anfangen (S15, S14, S13). Dann eine nach der anderen nach vorne. Zum Schluss S1, dann S2 in der Tür.', 'S2 und S1']}[state.mainCfg];
+  const u = {pal:['Erst P4, dann P3, P2 und P1.', 'Erst P5, dann P6 und P7.', 'vorne P1, hinten P7 und Bulk'],
+    ld3:['Erst 23L und 23R, dann 22, 21, 13, 12 und zuletzt 11.', 'Erst 31L und 31R, dann 32, 33, 41 und zuletzt 42.', 'vorne 11L und 11R, hinten 42L, 42R und Bulk']}[state.lowerCfg];
+  if (!h || !u) return; [['#fo-haupt', h[0]], ['#fo-vorne', u[0]], ['#fo-hinten', u[1]], ['#fo-xps', `Hauptdeck ${h[1]}. Unterdeck ${u[2]}.`]].forEach(([k, t]) => { $(k).textContent = t; });
+}
 function infoAc(){
+  infoFolge();
   const a = curAC(), b = $('#info-ac'), d = a.doors.main; b.hidden = a.id === 'A300F'; if (b.hidden) return;
   b.innerHTML = `<p><b>Diese Seite erklärt den A300F. Gewählt ist gerade ${esc(a.name)}.</b></p><p>${d ? `Dort sitzt die Tür vom Hauptdeck ${esc(d.side)}. Zuerst kommen die Positionen dran, die am weitesten von dieser Tür weg sind.` : 'Dort ist das Hauptdeck nur für Passagiere. Fracht kommt nur ins Unterdeck und in den Bulk.'} Die Türen vom Unterdeck sind auch dort rechts.</p><p>${esc(a.plan)}. Maße und Quellen stehen im Steckbrief unter Weitere Flugzeugtypen.</p>`;
 }
@@ -1707,11 +1741,11 @@ function renderPosTab(){
       </div></div>
     ${c ? `<div class="explain" style="--c:${c.color}"><i></i><span><b>${c.name}.</b> ${c.text}</span></div>` : ''}
     ${e ? `<div class="grid2">
-      <label class="field"><span class="flabel">ULD Typ</span><select id="f-uld">${p.uld.map(k => `<option value="${k}"${e.uld === k ? ' selected' : ''}>${esc(ULDS[k].name)}</option>`).join('')}</select></label>
-      <label class="field"><span class="flabel">Gewicht in kg</span><input id="f-kg" type="number" inputmode="numeric" min="0" step="10" value="${e.kg != null ? esc(e.kg) : ''}" placeholder="z. B. 2400"></label>
+      <label class="field"><span class="flabel">ULD Typ</span><select id="f-uld"${e.build ? ' disabled aria-describedby="f-fest"' : ''}>${p.uld.map(k => `<option value="${k}"${e.uld === k ? ' selected' : ''}>${esc(ULDS[k].name)}</option>`).join('')}</select></label>
+      <label class="field"><span class="flabel">Gewicht in kg</span><input id="f-kg" type="number" inputmode="numeric" min="0" step="10" value="${e.kg != null ? esc(e.kg) : ''}" placeholder="z. B. 2400"${e.build ? ' readonly aria-describedby="f-fest"' : ''}></label>
       <label class="field"><span class="flabel">ULD Nummer</span><input id="f-num" type="text" value="${esc(e.num)}" placeholder="z. B. ${p.uld[0] === 'BULK' ? 'lose' : p.uld[0] + ' 12345 AB'}" autocomplete="off"></label>
       <label class="field"><span class="flabel">Notiz oder Ziel</span><input id="f-note" type="text" value="${esc(e.note)}" placeholder="z. B. LEJ, 2 bis 8 °C" autocomplete="off"></label>
-    </div>
+    </div>${e.build ? '<p class="lead" id="f-fest" style="font-size:13px">Typ und Gewicht kommen aus dem Aufbau. Ändern kannst du sie unten über Aufbau öffnen.</p>' : ''}
     ${uldSpecHtml(p, e)}` : ''}
     ${e && e.cat === 'dgr' ? `<div class="dgbox">
       <div class="field"><span class="flabel" id="lbl-dg">Gefahrgut Klasse (mehrere möglich)</span>
@@ -1794,8 +1828,9 @@ function renderTabCount(){
 function planText(){
   const st = stats(); const lines = [curAC().name + ' Ladeplan', ''];
   ['main','lower'].forEach(d => {
+    const L = POS.filter(p => d === 'main' ? p.deck === 'main' : p.deck !== 'main').sort((a,b) => a.x0 - b.x0 || (a.side === 'R' ? -1 : 1)); if (!L.length) return;
     lines.push(d === 'main' ? 'HAUPTDECK' : 'UNTERDECK UND BULK');
-    POS.filter(p => d === 'main' ? p.deck === 'main' : p.deck !== 'main').sort((a,b) => a.x0 - b.x0 || (a.side === 'R' ? -1 : 1)).forEach(p => {
+    L.forEach(p => {
       const e = entry(p.id); const id = (p.label || p.id).padEnd(5);
       if (!e){ lines.push(id + ' frei'); return; }
       let s = id + ' ' + CATS[e.cat].code.padEnd(4) + ' ' + String(e.num || e.uld || '').padEnd(14) + ' ' + (e.kg ? kg(e.kg) + ' kg' : '').padStart(9);
@@ -1815,7 +1850,7 @@ const QUIZ = [
   {q:'Wo ist beim A300F die große Tür vom Hauptdeck?', a:['Links vorne','Rechts vorne','Links hinten'], c:0, why:'Die Haupttür sitzt links vorne. Sie ist 3,58 m breit und 2,57 m hoch.'},
   {q:'Auf welcher Seite sind die Türen vom Unterdeck?', a:['Links','Rechts','Unten am Bauch'], c:1, why:'Unterdeck vorne, Unterdeck hinten und Bulk haben ihre Türen rechts.'},
   {q:'Wie hoch darf Ladung im Unterdeck vom A300F ungefähr sein?', a:['120 cm','162 cm','245 cm'], c:1, why:'Das Unterdeck ist 162,6 cm (64 in) hoch. LD3 Container sind genau für diese Höhe gebaut.'},
-  {q:'Wo fängst du beim A300F auf dem Hauptdeck an zu laden?', a:['Direkt an der Tür','Ganz hinten im Heck','In der Mitte über dem Flügel'], c:1, why:'Erst ganz hinten (13, 12, 11), dann Reihe für Reihe nach vorne. Die Positionen an der Tür kommen zum Schluss.'},
+  {q:'Wo fängst du beim A300F auf dem Hauptdeck an zu laden?', a:['Direkt an der Tür','Ganz hinten im Heck','In der Mitte über dem Flügel'], c:1, why:'Erst ganz hinten im Heck, dann Reihe für Reihe nach vorne. Die Positionen an der Tür kommen zum Schluss.'},
   {q:'Wohin gehört Express (XPS)?', a:['Ganz hinten, weit weg von der Tür','Nah an die Tür','Egal'], c:1, why:'Express wird zuletzt geladen und zuerst entladen. Darum nah an die Tür.'},
   {q:'Darf Klasse 3 (entzündbare Flüssigkeit) direkt neben Klasse 5.1 (oxidierend)?', a:['Ja','Nein, trennen'], c:1, why:'Laut IATA DGR Tabelle 9.3.A müssen 3 und 5.1 getrennt werden. Oxidierende Stoffe machen einen Brand viel stärker.'},
   {q:'Was heißt CAO auf einem Packstück?', a:['Cargo Aircraft Only, nur im Frachter','Container Always Open','Check And Open'], c:0, why:'CAO darf nur im Frachtflugzeug fliegen, nie im Passagierflugzeug. Meist muss es erreichbar geladen werden.'},
@@ -1887,7 +1922,7 @@ function rebuild(){
   if (state.isExample){ loadExample(); save(); }
   if (anim) stopAnim(true);
   build3DPositions();
-  renderAll();
+  renderAll(); infoFolge();
 }
 function renderAll(){ renderTop(); renderViews(); renderToolbar(); renderLegend(); renderQuick(); renderPosTab(); renderPlanTab(); renderTeamTab(); renderTabCount(); apply3D(); if (A300F.Builder) A300F.Builder.refresh(); }
 
@@ -1907,9 +1942,8 @@ $('#toolbar').addEventListener('click', e => {
 });
 $('#filmrow').addEventListener('click', e => { const b = e.target.closest('[data-film]'); if (b) $('#' + b.dataset.film).click(); });
 stage.addEventListener('pointerup', e => { if (!hinweisWeg && e.target.tagName === 'CANVAS'){ hinweisWeg = true; renderQuick(); } });
-$('#playBtn').addEventListener('click', () => { if (!T){ setTab('info'); return; } startAnim('load'); });
-$('#unloadBtn').addEventListener('click', () => { if (!T){ setTab('info'); return; } startAnim('unload'); });
-$('#chainBtn').addEventListener('click', () => { if (!T){ setTab('info'); return; } startAnim('chain'); });
+// Der Film läuft in der Bühne. Liegt sie auf dem Handy außer Sicht, springt die Seite dorthin
+[['#playBtn','load'],['#unloadBtn','unload'],['#chainBtn','chain']].forEach(([s, m]) => $(s).addEventListener('click', () => { if (!T){ setTab('info'); return; } startAnim(m); if (anim) zurBuehne(); }));
 $('#tab-plan').addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.wb; if (!k) return; const v = parseFloat(e.target.value); state.wb[k] = isFinite(v) && v >= 0 ? Math.min(v, 999999) : 0; save(); const o = $('#wb-out'), h = $('#hinweise'); if (o) o.innerHTML = wbOut(); if (h) h.innerHTML = hinweise(computeWarnings()); renderTabCount(); });
 $('#legendToggle').addEventListener('click', () => { const L = $('#legend'); L.hidden = !L.hidden; $('#legendToggle').setAttribute('aria-expanded', !L.hidden); $('#legendToggle').classList.toggle('on', !L.hidden); });
 $('#caption').addEventListener('click', e => {

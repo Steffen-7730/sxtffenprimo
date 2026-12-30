@@ -101,14 +101,14 @@
     return mitFragment(kit.uber({key:'haut', defs:DEFS, vert:VERT, uniforms:u}), 'haut', [['#include <common>', '#include <common>\n' + LACKPARS], ['#include <color_fragment>', '#include <color_fragment>\n' + LACK],
       ['#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n roughnessFactor = mix(roughnessFactor, 0.06, hGl); vec3 hT = normalize(vTx - normal * dot(vTx, normal) + 1e-5), hBy = cross(normal, hT); vec2 hN = (hB.xy * 2.0 - 1.0) * hBl * 0.55; normal = normalize(normal + hT * hN.x + hBy * hN.y);']]);
   }
-  // Röntgen: klares Glas, am Rand dichter, dazu feine Spante. a: [Mitte, Rand, Exponent, Anteil Lackfarbe]
-  function glasMat(u, a, key, doppelt) {
+  // Röntgen: klares Glas, am Rand dichter, dazu feine Spante. a: [Mitte, Rand, Exponent, Anteil Lackfarbe]. blatt: Rand und Rippen einer Tür werden heller, je weiter sie auf ist
+  function glasMat(u, a, key, doppelt, blatt) {
     const m = new THREE.MeshStandardMaterial({color:0xffffff, vertexColors:true, roughness:0.16, metalness:0, transparent:true, depthWrite:false, side:doppelt ? THREE.DoubleSide : THREE.FrontSide, envMapIntensity:1.1});
-    m.onBeforeCompile = sh => { Object.assign(sh.uniforms, u, {uA:{value:new THREE.Vector4(...a)}});
+    m.onBeforeCompile = sh => { Object.assign(sh.uniforms, u, {uA:{value:a.isVector4 ? a : new THREE.Vector4(...a)}});
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aH; varying vec3 vH; varying vec2 vDuv;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vH = aH; vDuv = uv;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vH; varying vec2 vDuv; uniform vec4 uA; float gLin(float d, float w, float f) { return (1.0 - smoothstep(w, w + f * 1.2, d)) * min(1.0, w * 2.4 / f); }')
-        .replace('#include <color_fragment>', 'vec3 gC = mix(vec3(0.20, 0.36, 0.50), vColor, uA.w); diffuseColor.rgb = gC; float gFx = fwidth(vDuv.x) + 1e-5;')
-        .replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );', 'float gV = 1.0 - abs(dot(normalize(vViewPosition), normal)), gR = pow(gV, uA.z), gK = smoothstep(0.80, 0.97, gV);\n float gL = vH.x > 0.5 && vH.x < 1.5 ? gLin(abs(fract(vDuv.x / 1.066 + 0.5) - 0.5) * 1.066, 0.018, gFx) : 0.0;\n float al = clamp(mix(uA.x, uA.y, gR) + gL * 0.13, 0.0, 1.0);\n outgoingLight = mix(outgoingLight, outgoingLight * 0.6 + vec3(0.62, 0.76, 0.86) * 0.5, gK) + gC * 0.05;\n gl_FragColor = vec4(outgoingLight, al);'); };
+        .replace('#include <color_fragment>', 'vec3 gC = mix(vec3(0.20, 0.36, 0.50), vColor, uA.w); float gO = ' + (blatt ? 'vH.x < 0.5 ? clamp((uA.y - 0.6) / 0.35, 0.0, 1.0) : 0.0' : '0.0') + '; gC = mix(gC, vec3(1.0, 0.80, 0.32), gO); diffuseColor.rgb = gC; float gFx = fwidth(vDuv.x) + 1e-5;')
+        .replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );', 'float gV = 1.0 - abs(dot(normalize(vViewPosition), normal)), gR = pow(gV, uA.z), gK = smoothstep(0.80, 0.97, gV);\n float gL = vH.x > 0.5 && vH.x < 1.5 ? gLin(abs(fract(vDuv.x / 1.066 + 0.5) - 0.5) * 1.066, 0.018, gFx) : 0.0;\n float al = clamp(mix(uA.x, uA.y, gR) + gL * 0.13, 0.0, 1.0);\n outgoingLight = mix(outgoingLight, outgoingLight * 0.6 + vec3(0.62, 0.76, 0.86) * 0.5, gK) + gC * (0.05 + gO * 0.45);\n gl_FragColor = vec4(outgoingLight, max(al, gO * 0.95));'); };
     m.customProgramCacheKey = () => 'plane|glas' + key; return m;
   }
 
@@ -468,7 +468,7 @@
     while (uTu.length < 6) uTu.push(V4(0, 0, 0, 0));
     const txt = kit.textTex([AC.short], {w:256, h:64, bg:null, fg:'#000000', size:58}), kenn = pax ? [F.ts - 2.55, -0.32, 1.3, 0.325] : [F.ts - 4.4 * m, 0.9 * m, 2.4 * m, 0.6 * m];
     const u = {tBlech:{value:blechTex()}, tTxt:{value:txt}, uRot:{value:farbe(ROT)}, uR:{value:R}, uFe:{value:pax ? V4(...fe) : V4(1, 0, 1, 0)}, uTxB:{value:V4(...kenn)}, uTu:{value:uTu}};
-    const mH = hautMat(u), gR = glasMat(u, [0.05, 0.62, 2.2, 0.25], 'rumpf'), gT = glasMat(u, [0.34, 0.72, 1.8, 0.55], 'teile'), gK = glasMat(u, [0.13, 0.6, 2, 0.45], 'tuer'), mD = kit.solidMat(), mX = deckGlas();
+    const mH = hautMat(u), gR = glasMat(u, [0.05, 0.62, 2.2, 0.25], 'rumpf'), gT = glasMat(u, [0.34, 0.72, 1.8, 0.55], 'teile'), mD = kit.solidMat(), mX = deckGlas();
     const mesh = (geo, mat, name, ro, zu) => { const o = new THREE.Mesh(geo, mat); o.castShadow = o.receiveShadow = true; o.renderOrder = ro || 0; o.name = name; (zu || root).add(o); return o; };
     // Rumpf, Türrahmen, Flügel und Leitwerk
     const ru = rumpfBauen(F, T, AC), rumpf = mesh(ru.b.geometry(), mH, 'rumpf', 0), rb = new kit.Batch(); T.forEach(t => rahmen(rb, t, F, t.sd)); const rahm = mesh(rb.geometry(), mH, 'rahmen', 0);
@@ -492,7 +492,7 @@
     P.tueren = {};
     T.forEach(t => {
       const o = tuerBlatt(t, F), blatt = mesh(o.geo, mH, 'tuer_' + t.id), D = o.dreh, H = t.H, d = t.d, i0 = nS, istCrew = t.id === 'crew', innen = t.id === 'bulk'; let rein = 0, unterDecke = 0; nS += jeTuer(t); for (let i = 0; i < jeTuer(t); i++) stab.setColorAt(i0 + i, !istCrew && i < 4 && i % 2 ? C2 : C1);
-      const n0 = t.pt(t.xm, istCrew ? H / 2 : H).n, raus = 0.06, hoch = d + 0.035, S3 = []; let auf = t.auf, k = 0, yaw = 0;
+      const uG = new THREE.Vector4(0.13, 0.6, 2, 0.45), glas = glasMat(u, uG, 'tuer', false, true), n0 = t.pt(t.xm, istCrew ? H / 2 : H).n, raus = 0.06, hoch = d + 0.035, S3 = []; let auf = t.auf, k = 0, yaw = 0;
       const feld = (x, q, e, lokal) => { const p = t.pt(x, q, e).p; return lokal ? new THREE.Vector3(p[0] - D[0], p[1] - D[1], p[2] - D[2]) : new THREE.Vector3(...p); };
       if (istCrew) { const w = (t.x1 - t.x0) * 1.05, nb = F.nor(t.xm - w, t.w(t.xm - w, H / 2), t.sd), gw = n => Math.atan2(n[0], n[2]); yaw = gw(nb) - gw(n0); t.fahrt = [-w, 0, 0.02]; [0.3, 0.7].forEach(q => S3.push([feld(t.x0 + 0.03, H * q, -0.05), feld(t.xm - 0.1, H * q, -d - 0.03, true), 0.022])); }
       else if (innen) { // Die Bulk Tür geht von Hand nach innen auf und liegt dann flach unter der Decke
@@ -501,13 +501,13 @@
       else { // Öffnungswinkel so weit, dass über der Schwelle die ganze Türhöhe frei bleibt
         const p = o.geo.attributes.position, zu = w => { const c = Math.cos(w), s = Math.sin(w) * t.sd; let y = 9; for (let i = 0; i < p.count; i++) y = Math.min(y, p.getY(i) * c + p.getZ(i) * s); return y + D[1] + hoch + n0[1] * raus; }; while (auf < 2.6 && zu(auf) < t.y1 + 0.005) auf += 0.02;
         const W = t.x1 - t.x0, xs = [t.x0 + 0.035, t.x1 - 0.035]; xs.forEach(x => S3.push([feld(x, H * 0.3, -d - 0.10), feld(x, H * 0.75, -d - 0.04, true), 0.03 * m + 0.008])); [0.12, 0.5, 0.88].forEach(q => S3.push([feld(t.x0 + W * q, H + 0.05, 0.012), feld(t.x0 + W * q, H - 0.07, 0.012, true), 0.02])); S3.slice(0, 2).forEach(s => { s[3] = s[0].distanceTo(vB.copy(s[1]).add(vA.set(...D))) * 0.95; }); }
-      const stelle = () => { const an = !(modus === 'schnitt' && t.sd > 0); blatt.visible = an;
+      const stelle = () => { const an = !(modus === 'schnitt' && t.sd > 0), of = sm(0, 0.5, k); blatt.visible = an; uG.set(mix(0.13, 0.40, of), mix(0.6, 0.95, of), mix(2, 1.5, of), mix(0.45, 0.85, of)); // offen ist das Blatt im Röntgen dichter
         if (istCrew) { const a = sm(0, 0.45, k), c = sm(0.25, 1, k), e = 0.30 * a; blatt.position.set(D[0] + n0[0] * e + t.fahrt[0] * c, D[1], D[2] + n0[2] * e + t.fahrt[2] * c); blatt.rotation.y = yaw * c; }
         else if (innen) { const a = -rein * sm(0, 0.3, k); blatt.position.set(D[0], D[1] + n0[1] * a + unterDecke * sm(0.3, 1, k), D[2] + n0[2] * a); blatt.rotation.x = t.sd * auf * sm(0.12, 1, k); }
         else { const a = raus * sm(0, 0.12, k); blatt.position.set(D[0], D[1] + n0[1] * a + hoch * sm(0.08, 0.8, k), D[2] + n0[2] * a); blatt.rotation.x = -t.sd * auf * k; }
         blatt.updateMatrix(); S3.forEach((s, j) => { vB.copy(s[1]).applyMatrix4(blatt.matrix); vA.copy(s[0]); const r = an ? s[2] : 0;
           if (s[3]) { const l = vA.distanceTo(vB); stange(i0 + j * 2, vA, tmp.copy(vA).lerp(vB, s[3] / l), r); stange(i0 + j * 2 + 1, tmp.copy(vA).lerp(vB, 0.15), vB, r * 0.55); } else stange(i0 + (istCrew || innen ? j : j + 2), vA, vB, innen && k < 0.02 ? 0 : r); }); stab.instanceMatrix.needsUpdate = true; };
-      const ya = t.pt(t.xm, 0).p, yo = t.pt(t.xm, H).p, tuer = {x0:t.x0, x1:t.x1, y0:t.y0, y1:t.y1, seite:t.sd, winkel:auf, schwelle:[t.xm, t.y0, ya[2]], schild:[t.xm, t.y1 + 0.55 * m, yo[2] + t.sd * 0.35], blatt, k:0, set(v) { k = clamp(v, 0, 1); tuer.k = k; stelle(); }, stelle}; P.tueren[t.id] = tuer; });
+      const ya = t.pt(t.xm, 0).p, yo = t.pt(t.xm, H).p, tuer = {x0:t.x0, x1:t.x1, y0:t.y0, y1:t.y1, seite:t.sd, winkel:auf, schwelle:[t.xm, t.y0, ya[2]], schild:[t.xm, t.y1 + 0.55 * m, yo[2] + t.sd * 0.35], blatt, glas, k:0, set(v) { k = clamp(v, 0, 1); tuer.k = k; stelle(); }, stelle}; P.tueren[t.id] = tuer; });
     const cs = P.tueren.crew.schwelle; P.crewSchwelle = cs.slice();
 
     // Lampen
@@ -522,7 +522,7 @@
       rumpf.visible = teile.visible = fan.visible = beine.visible = lenk.visible = rad.visible = !aus; rahm.visible = aus || x; rahm.castShadow = !x;
       rumpf.material = x ? gR : mH; rumpf.renderOrder = x ? 5 : 0; rumpf.castShadow = !x; if (x) teil(rumpf, M[2], M[4]); else if (sn) teil(rumpf, 0, M[3]); else teil(rumpf, M[1], M[5]);
       teile.material = x ? gT : mH; teile.renderOrder = x ? 3 : 0; teile.castShadow = !x; teil(teile, 0, sn ? te.nR : nT); teil(beine, 0, sn ? fw.nR : fw.b.solid.i.length); rad.count = sn ? fw.nRad : fw.raeder.length; fan.count = sn ? 1 : 2; fan.castShadow = !x;
-      [[dU, 1], [dH, 2]].forEach(([o, r]) => { o.material = x ? mX : mD; o.renderOrder = x ? r : 0; o.castShadow = !x; }); T.forEach(t => { const q = P.tueren[t.id]; q.blatt.material = x ? gK : mH; q.blatt.renderOrder = x ? 4 : 0; q.blatt.castShadow = !x; q.stelle(); }); stab.castShadow = !x; uK.w = sn ? 1 : 0; zeigeLicht(); };
+      [[dU, 1], [dH, 2]].forEach(([o, r]) => { o.material = x ? mX : mD; o.renderOrder = x ? r : 0; o.castShadow = !x; }); T.forEach(t => { const q = P.tueren[t.id]; q.blatt.material = x ? q.glas : mH; q.blatt.renderOrder = x ? 4 : 0; q.blatt.castShadow = !x; q.stelle(); }); stab.castShadow = !x; uK.w = sn ? 1 : 0; zeigeLicht(); };
     // Halbe Breite der Außenhaut in Höhe y. Ohne x gilt der gerade Teil des Rumpfs
     P.masse = {R, gy, L:AC.L, aussenZ:(y, x) => { const v = x == null ? (F.nl + F.ts) / 2 : clamp(x, 0.01, F.L - 0.01), s = F.sec(v), d = y - s.c, k = d / (d > 0 ? s.o : s.u); return Math.abs(k) >= 1 ? 0 : s.w * Math.sqrt(1 - k * k); }, innenZ:(y, x) => F.breite(x == null ? (F.nl + F.ts) / 2 : x, y)};
     P.setMode('lack'); return P;

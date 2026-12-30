@@ -300,7 +300,7 @@
         if (i === 0) shut.start(sD); else { dA = shut.fahre(items[i - 1].gabe + 0.25, sD); if (it.bulk) { const sN = G.rund.a - 16; shut.tausch = shut.wann(sN, items[i - 1].gabe, dA); } }
         const st = site.stationen[2 - i % 3], wa = site.waage, y0 = BODEN + site.hoch; it.st = st; let q;
         if (!it.bulk) {
-          const hd = it.handplan = R.handplan(P, it, einzeln), nz = it.netz = it.con ? {vor:1.3, d:2.0, nach:0.6} : {vor:1.0, d:einzeln ? 4.4 : 3.4, nach:0.3}, nd = nz.vor + nz.d + nz.nach;
+          const hd = it.handplan = R.handplan(P, it, einzeln), nz = it.netz = it.con ? {vor:1.3, d:2.0, nach:0.6} : it.leer ? {vor:0.6, d:3.0, nach:0.3} : {vor:1.0, d:einzeln ? 4.4 : 3.4, nach:0.3}, nd = nz.vor + nz.d + nz.nach;
           q = seg(it, 'build', t, hd.T, null, (kk, o) => { o.x = st; o.y = y0; o.z = site.z; o.ry = 0; o.bau = kk; o.sich = 0; o.hand = hd.lage(kk * hd.T); }); q = seg(it, 'net', q.t1, nd, null, (kk, o) => { o.x = st; o.y = y0; o.z = site.z; o.ry = 0; o.sich = clamp((kk * nd - nz.vor) / nz.d, 0, 1); });
           q = seg(it, 'gauge', q.t1, (wa - st) / 2.2 + 1.2, null, (kk, o) => { o.x = lerp(st, wa, M.fahr(kk, 0.2)); o.y = y0; o.z = site.z; o.ry = 0; }); it.lehre = [q.t0, q.t1];
           const a = q.t1, dw = 1.7, dt = it.quer ? 0 : 1.6, dr = 2.4, ro = Math.max(a + dw + dt, dA + 0.3), ges = ro + dr - a; q = seg(it, 'weigh', a, ges, null, (kk, o) => { const u = kk * ges, e = W((u - (ro - a)) / dr); o.x = lerp(wa, SU, e); o.y = BODEN + lerp(site.hoch, hub, e); o.z = site.z; o.ry = it.quer ? 0 : H * W((u - dw) / 1.6); }); it.waage = [a, a + dw]; it.rollDock = [ro, ro + dr]; it.auf0 = it.wiegEnde = q.t1;
@@ -378,7 +378,7 @@
       { const j = it && it.jana; person(jana, u, c); if (j && o) { const bk = Math.max(W((u - j[0]) / 0.6) * (1 - W((u - j[1] + 0.4) / 0.4)), W((u - j[2]) / 0.6) * (1 - W((u - j[3] + 0.4) / 0.4))); if (bk > 0) { c.blick = zuPerson(c, o.x, o.y + 1.2, o.z); c.blickK = bk; } } }
       if (!sg) return;
       if (g && u >= g[0] && u < g[1] + 0.8) { const xx = o.x; if (xx > site.lehre - 1.9 && xx < site.lehre + 1.9) S.halle.lehre = it.passt === false ? 'rot' : 'ok'; S.halle.roll = xx - sx; }
-      if (it.waage && u >= it.waage[0] && u < (it.rollDock ? it.rollDock[1] : it.waage[1] + 1)) S.halle.waage = Math.round((it.kg || 0) * W((u - it.waage[0]) / 1.4) / 5) * 5; if (it.rollDock && u > it.rollDock[0] && u < it.rollDock[1]) S.halle.roll = o.x - sx;
+      if (it.waage && u >= it.waage[0] && u < (it.rollDock ? it.rollDock[1] : it.waage[1] + 1)) { const w = W((u - it.waage[0]) / 1.4), g = it.kg || 0; S.halle.waage = w < 1 ? Math.min(g, Math.round(g * w / 5) * 5) : Math.round(g); } if (it.rollDock && u > it.rollDock[0] && u < it.rollDock[1]) S.halle.roll = o.x - sx;
     }
     return film;
   };
@@ -425,11 +425,12 @@
       const dN = nz.d * 0.38 / 0.56, tN = n0 + nz.d * 0.28 - 0.28 * dN, ende = N.t1 - nz.nach;
       if (!hd.S) a.schritt(O.netz.x, O.netz.z, O.netz.h);
       if (it.con && !it.kalt) { const dV = nz.d * 1.4, tV = n0 + 0.1 * nz.d - 0.28 * dV; a.bis(tV, 'warten').bis(tV + dV, 'netz'); } // Vorhang mit nach unten ziehen
-      else if (it.con) a.bis(n0 - 0.3, 'warten').bis(ende, 'riegel'); else a.bis(tN, 'warten', auf(a.t + 0.2, tN, stapel)).bis(tN + dN, 'netz').bis(ende, 'gurt');
+      else if (it.con) a.bis(n0 - 0.3, 'warten').bis(ende, 'riegel'); else if (it.leer) a.bis(n0 + nz.d * 0.46, 'warten', auf(a.t + 0.2, n0 + nz.d * 0.46, stapel)).bis(ende, 'gurt'); // nur Gurte, kein Netz
+      else a.bis(tN, 'warten', auf(a.t + 0.2, tN, stapel)).bis(tN + dN, 'netz').bis(ende, 'gurt');
       // Fatma: schreibt mit und sieht zwischendurch hoch
       const hoch = (t, o) => { const q = it.con ? rein(t) : stapel(t), v = (((t - B.t0) % 3.6) + 3.6) % 3.6; o.blick = zuPerson(o, q[0], q[1], q[2]); o.blickK = W((v - 1.2) / 0.5) * (1 - W((v - 2.7) / 0.5)) * W((t - B.t0) / 0.6) * (1 - W((t - B.t1 + 1.3) / 0.6)); };
       b.bis(B.t1 - 0.6, 'klemmbrett', hoch).schritt(O.netzF.x, O.netzF.z, O.netzF.h);
-      if (it.con) b.bis(n0 - 0.3, 'warten').bis(ende, 'riegel'); else b.bis(tN, 'stehen').bis(tN + dN, 'netz').bis(ende, 'gurt');
+      if (it.con) b.bis(n0 - 0.3, 'warten').bis(ende, 'riegel'); else if (it.leer) b.bis(n0 + nz.d * 0.46, 'stehen').bis(ende, 'gurt'); else b.bis(tN, 'stehen').bis(tN + dN, 'netz').bis(ende, 'gurt');
       // Zurücktreten, bevor die ULD rollt und die Bleche einfahren. Dann zur nächsten Station
       const frei = G.t0 + 1.5; a.schritt(Math.min(a.x, st + hl + 0.38), zM + O.zurueck, H, 'stehen', 1.1).bis(frei, 'warten', auf(a.t, frei, weg)); b.schritt(b.x, zM - O.zurueckF, -H, 'stehen', 1.1).bis(frei, 'warten', auf(b.t, frei, weg));
       if (nx) { const Q = nx.orte, li = nx.st < st, ga = 1.88, gb = 2.42, e = li ? -1 : 1; a.geh([[a.x + e * 0.85, zM + ga], [Q.heim.x - e * 0.6, zM + ga], [Q.heim.x, Q.heim.z]], 1.3).schritt(Q.heim.x, Q.heim.z, Q.heim.h, 'stehen', 1.3); b.geh([[b.x + e * 0.8, zM - gb], [Q.heimF.x - e * 0.6, zM - gb], [Q.heimF.x, Q.heimF.z]], 1.3).schritt(Q.heimF.x, Q.heimF.z, Q.heimF.h, 'stehen', 1.3); }
